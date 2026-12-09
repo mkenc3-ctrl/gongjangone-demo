@@ -31,6 +31,56 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .nit .soon{margin-left:auto;font-size:11px;color:#8FA0B2;border:1px solid #4A5D72;border-radius:3px;padding:0 5px}
 .nit.dim{color:#93A2B3}
 .side .me{margin-top:auto;padding:14px 18px;border-top:1px solid var(--nav2);font-size:13px;color:#9FB0C2}
+/* 자주 보는 화면·접기 */
+.brand .bn{flex:1;min-width:0}
+.brand .bn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;letter-spacing:-.4px}
+.brand{padding-right:12px}
+.brand .mnb{background:none;border:1px solid #3A4D62;color:#9FB0C2;border-radius:4px;width:28px;height:28px;display:grid;place-items:center;cursor:pointer;flex:none;padding:0}
+.brand .mnb:hover{color:#fff;border-color:#8FA0B2}
+.brand .mnb svg.i{width:16px;height:16px}
+.ngrp.fv,.ngrp.tools{display:flex;justify-content:space-between;align-items:center}
+.ngrp.fv{color:#F0B58F}
+.ngrp.fv a,.ngrp.tools a{color:#9FB0C2;font-weight:500;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.ngrp.fv a:hover,.ngrp.tools a:hover{color:#fff}
+.ngrp.tools{border-top:1px solid var(--nav2);margin-top:8px;padding-top:12px}
+a.ngrp.gt{display:flex;justify-content:space-between;align-items:center;cursor:pointer;text-decoration:none;user-select:none}
+a.ngrp.gt:hover{color:#C9D2DC}
+a.ngrp.gt svg.i{width:14px;height:14px}
+a.ngrp.gt small{font-weight:500;color:#5F7389;margin-left:4px}
+.shell.mini .side{width:64px}
+.shell.mini .brand{flex-direction:column;padding:12px 0;gap:8px}
+.shell.mini .brand .bn,.shell.mini .ngrp,.shell.mini .nit span,.shell.mini .side .me span,.shell.mini .side .me br{display:none}
+.shell.mini .nit{justify-content:center;padding:11px 0}
+.shell.mini .side .me{padding:12px 4px;text-align:center;font-size:11px}
+.top .fvb{white-space:nowrap}
+.top .fvb.on{color:var(--acc);border-color:#E8B79A}
+.favrow{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:14px}
+.favrow .fvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
+.favrow .fvh b{display:flex;align-items:center;gap:6px}
+.favrow .fvh b svg.i{color:var(--acc);width:18px;height:18px}
+.favrow .fvh a{display:flex;align-items:center;gap:4px;color:var(--sub);cursor:pointer;font-size:13px}
+.favrow .fvh a svg.i{width:15px;height:15px}
+.favrow .fvl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.favrow .fvl a{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line);border-radius:5px;cursor:pointer;font-weight:700;font-size:15px;color:var(--tx);background:#FAFAF8}
+.favrow .fvl a:hover{border-color:var(--nav);background:#fff}
+.favrow .fvl a svg.i{color:var(--nav);flex:none}
+.fved .fvi{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid var(--line)}
+.fved .fvi:last-child{border-bottom:0}
+.fved .fvi .no{width:22px;height:22px;border:1px solid var(--line);border-radius:3px;display:grid;place-items:center;font-size:12px;color:var(--sub);flex:none}
+.fved .fvi .sp{display:none}
+.fved .fvi b{flex:1;min-width:0}
+.fved .fvi .tag{white-space:nowrap}
+.fved .fvi .btn{flex:none}
+.fved .fvi .no.bar{background:var(--acc);border-color:var(--acc);color:#fff}
+.fved .fvg{font-size:12px;color:var(--sub);font-weight:700;padding:12px 4px 2px}
+.fved .fvg:empty{display:none}
+.card.cf>h3{display:flex;align-items:center;gap:6px}
+.cfb{margin-left:auto;background:none;border:1px solid var(--line);border-radius:4px;padding:2px 8px;font-size:12px;color:var(--sub);cursor:pointer;display:flex;align-items:center;gap:3px;font-weight:500;font-family:inherit;flex:none}
+.cfb:hover{border-color:var(--nav);color:var(--tx)}
+.cfb svg.i{width:13px;height:13px}
+.card.fold>*:not(h3){display:none !important}
+.card.fold>h3{margin-bottom:0}
+body.big .favrow .fvl a{font-size:17px;padding:13px 12px}
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 .top{background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;padding:10px 20px;position:sticky;top:0;z-index:20}
 .top h1{font-size:19px;margin:0;font-weight:800;letter-spacing:-.4px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -132,6 +182,30 @@ input:focus,select:focus,textarea:focus{outline:2px solid #F3B08F;border-color:v
 .modal .box h2{margin:0 0 14px;font-size:19px}
 .modal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--nav);color:#fff;padding:11px 18px;border-radius:8px;z-index:60;font-weight:600;max-width:90vw;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+/* 로그인 첫 화면: 가상 3D 단지 배경 */
+body.lgb{background:#0f1823}
+.lg3{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,#0e1724 0%,#1c2a3d 46%,#3a3a48 70%,#7a4a35 88%,#b8642f 100%)}
+.lg3 canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1.4s}
+.lg3 canvas.on{opacity:1}
+.lg3v{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(10,16,24,.4) 0%,rgba(10,16,24,0) 30%,rgba(10,16,24,0) 55%,rgba(10,16,24,.5) 100%),linear-gradient(180deg,rgba(10,16,24,.35) 0%,rgba(10,16,24,0) 25%,rgba(10,16,24,0) 75%,rgba(10,16,24,.55) 100%)}
+.login.l3{position:relative;z-index:1;max-width:1240px;min-height:100vh;display:grid;grid-template-columns:1fr 430px;gap:28px;align-items:start;padding:44px 28px 30px}
+.login.l3 .hero{color:#fff;padding-top:6px}
+.login.l3 .hero h1{color:#fff;font-size:34px;letter-spacing:-.8px;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.login.l3 .hero .sub{color:#C9D2DC}
+.login.l3 .tg{font-size:24px;font-weight:700;line-height:1.45;margin:22px 0 0;letter-spacing:-.4px;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.login.l3 .h3n{margin-top:14px;font-size:12px;color:#9FB0C2;border-left:2px solid var(--acc);padding-left:8px}
+.login.l3 .lgc{display:grid;gap:14px}
+.login.l3 .lgc .card{background:rgba(255,255,255,.96);border-color:rgba(255,255,255,.6);box-shadow:0 10px 34px rgba(0,0,0,.28);margin:0}
+.login.l3 .lgf{grid-column:1/-1;color:#AEBBCB;margin:6px 0 0;font-size:12px}
+.login.l3 .lgf a{color:#fff}
+@media (max-width:900px){
+  .login.l3{grid-template-columns:1fr;padding:22px 14px 26px;gap:16px}
+  .login.l3 .hero{min-height:42vh;display:flex;flex-direction:column}
+  .login.l3 .hero h1{font-size:28px}
+  .login.l3 .tg{font-size:20px;margin-top:14px}
+  .login.l3 .h3n{margin-top:auto}
+  .lg3v{background:linear-gradient(180deg,rgba(10,16,24,.5) 0%,rgba(10,16,24,0) 22%,rgba(10,16,24,0) 40%,rgba(10,16,24,.65) 62%,rgba(10,16,24,.8) 100%)}
+}
 .login{max-width:980px;margin:0 auto;padding:40px 18px}
 .login .hd{display:flex;align-items:center;gap:14px;margin-bottom:26px}
 .login .hd .mk{width:50px;height:50px;background:var(--acc);border-radius:8px;display:grid;place-items:center;color:#fff}
@@ -160,6 +234,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #F3B08F;border-color:v
   .bnav a.on{color:var(--acc)}
   .top .who{display:none}
   .top .gdb span{display:none}
+  .top .fvb span{display:none}
+  .shell.mini .side{width:250px}
+  .shell.mini .brand{flex-direction:row;padding:18px 18px 14px}
+  .shell.mini .brand .bn,.shell.mini .ngrp,.shell.mini .nit span,.shell.mini .side .me span,.shell.mini .side .me br{display:revert}
+  .shell.mini .nit{justify-content:flex-start;padding:9px 18px}
+  .brand .mnb{display:none}
+  .favrow .fvl{grid-template-columns:repeat(2,1fr)}
+  .fved .fvi .tag{display:none}
+  .fved .fvi{gap:6px}
   .hbn{padding:12px 14px;gap:10px;margin:-2px 0 12px} .hbn b{font-size:21px} .hbn .mk{width:38px;height:38px} .hbn .who2{display:none}
   .bkb{padding:6px 9px} .bkb.hb span{display:none} .bkb.hb svg.i{margin:0}
   .grid{grid-template-columns:1fr}
@@ -180,31 +263,33 @@ input:focus,select:focus,textarea:focus{outline:2px solid #F3B08F;border-color:v
 </head>
 <body>
 <div id="app"></div>
-<script src="js/lang/ko.js"></script>
-<script src="js/lang/en.js"></script>
-<script src="js/lang/vi.js"></script>
-<script src="js/lang/ne.js"></script>
-<script src="js/core.js"></script>
-<script src="js/calc.js"></script>
-<script src="js/seed.js"></script>
-<script src="js/seed2.js"></script>
-<script src="js/home.js"></script>
-<script src="js/att.js"></script>
-<script src="js/prod.js"></script>
-<script src="js/bom.js"></script>
-<script src="js/qc.js"></script>
-<script src="js/equip.js"></script>
-<script src="js/safety.js"></script>
-<script src="js/appr.js"></script>
-<script src="js/notice.js"></script>
-<script src="js/staff.js"></script>
-<script src="js/pi.js"></script>
-<script src="js/stock.js"></script>
-<script src="js/sales.js"></script>
-<script src="js/pay.js"></script>
-<script src="js/guide.js"></script>
-<script src="js/import.js"></script>
-<script src="js/setup.js"></script>
+<script src="js/lang/ko.js?v=2612092217"></script>
+<script src="js/lang/en.js?v=2612092217"></script>
+<script src="js/lang/vi.js?v=2612092217"></script>
+<script src="js/lang/ne.js?v=2612092217"></script>
+<script src="js/core.js?v=2612092217"></script>
+<script src="js/calc.js?v=2612092217"></script>
+<script src="js/seed.js?v=2612092217"></script>
+<script src="js/seed2.js?v=2612092217"></script>
+<script src="js/home.js?v=2612092217"></script>
+<script src="js/att.js?v=2612092217"></script>
+<script src="js/prod.js?v=2612092217"></script>
+<script src="js/bom.js?v=2612092217"></script>
+<script src="js/qc.js?v=2612092217"></script>
+<script src="js/equip.js?v=2612092217"></script>
+<script src="js/safety.js?v=2612092217"></script>
+<script src="js/appr.js?v=2612092217"></script>
+<script src="js/notice.js?v=2612092217"></script>
+<script src="js/staff.js?v=2612092217"></script>
+<script src="js/pi.js?v=2612092217"></script>
+<script src="js/stock.js?v=2612092217"></script>
+<script src="js/sales.js?v=2612092217"></script>
+<script src="js/pay.js?v=2612092217"></script>
+<script src="js/guide.js?v=2612092217"></script>
+<script src="js/ui.js?v=2612092217"></script>
+<script src="js/lg3d.js?v=2612092217"></script>
+<script src="js/import.js?v=2612092217"></script>
+<script src="js/setup.js?v=2612092217"></script>
 <script>start();</script>
 </body>
 </html>

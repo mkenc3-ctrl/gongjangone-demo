@@ -1,9 +1,9 @@
 // 공장ONE © 2026 이상호 — 첫 화면: 작업자·반장(내 작업) / 관리자·공장장·대표(업무 현황)
 'use strict';
 V.home = function () {
-  if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + wkHome() };
-  if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + wkHome() + leadPanel() };
-  return { title: '업무 현황', html: homeBanner() + mgrHome() };
+  if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
+  if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() + leadPanel() };
+  return { title: '업무 현황', html: homeBanner() + favRow() + mgrHome() };
 };
 // 첫 화면 맨 위 이름 띠 (예: 승산정밀 팩토리)
 function homeBanner() {

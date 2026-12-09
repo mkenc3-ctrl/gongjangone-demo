@@ -46,7 +46,11 @@ var ICON = {
   pen: '<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   flag: '<path d="M5 21V4M5 4h12l-2 4 2 4H5"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2v.3"/>'
+  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.2v.3"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  starf: '<path fill="currentColor" d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/>',
+  chevl: '<path d="M15 5l-7 7 7 7"/>', chevr: '<path d="M9 5l7 7-7 7"/>', chevu: '<path d="M5 15l7-7 7 7"/>', chevd: '<path d="M5 9l7 7 7-7"/>',
+  arru: '<path d="M12 19V5M6 11l6-6 6 6"/>', arrd: '<path d="M12 5v14M6 13l6 6 6-6"/>',
 };
 function ic(n, cls) { return '<svg class="i' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" aria-hidden="true">' + (ICON[n] || ICON.list) + '</svg>'; }
 
@@ -81,6 +85,7 @@ var NAV = [
   ['log', '열람·수정 기록', 'log', 'adm ceo', '설정'],
   ['payslip', '내 급여명세서', 'card', '*', '내 정보', 'paySlip'],
   ['me', '내 정보', 'user', '*', '내 정보', 'nav_me'],
+  ['fav', '자주 보는 화면 편집', 'star', '*', '내 정보', 'favEdit'],
   ['guide', '프로그램 안내', 'help', '*', '도움말', 'guide']
 ];
 var BNAV = {
@@ -229,7 +234,8 @@ function urgentOpen() {
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 function render() {
   var app = document.getElementById('app'); closeModal();
-  if (!ME) { document.body.className = ''; app.innerHTML = loginView(); return; }
+  if (!ME) { document.body.className = 'lgb'; app.innerHTML = loginView(); if (typeof lg3dStart === 'function') lg3dStart(); return; }
+  if (typeof LG3 !== 'undefined' && LG3.on) lg3dStop();
   document.body.className = useLang() ? 'big' : '';
   if (useLang() && !ME.langSet) { app.innerHTML = langView(true); return; }
   var h = (location.hash || '#home').slice(1).split('/'), r = h[0] || 'home', arg = h.slice(1).join('/');
@@ -241,6 +247,7 @@ function render() {
   app.innerHTML = shell(r, out.title || navLabel(n), out.html, out.back);
   scrollTo(0, 0);
   if (out.after) out.after();
+  if (r === 'home') cardFoldSetup();
 }
 /* ---------- 뒤로·처음으로: 이 탭에서 지나온 화면을 기억 (브라우저 뒤로 단추와도 맞춤) ---------- */
 var NAVH = (function () { try { return JSON.parse(sessionStorage.getItem('fo-hist') || '[]'); } catch (e) { return []; } })(), BACK_TO = '';
@@ -260,27 +267,21 @@ document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && do
 function brandName() { return (S && S.co && (S.co.brand || (S.co.name ? S.co.name + ' 팩토리' : ''))) || '공장ONE'; }   // 화면 위 이름 (기본 설정 → 회사에서 고침)
 function shell(r, title, body, back) {
   document.title = brandName() + ' · 공장ONE';
-  var side = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div><b>' + esc(brandName()) + '</b><small>공장ONE</small></div></div>', g = '';
-  NAV.forEach(function (n) {
-    if (!canSee(n)) return;
-    if (n[4] !== g) { g = n[4]; side += '<div class="ngrp">' + esc(g) + '</div>'; }
-    side += '<a class="nit' + (n[0] === r ? ' on' : '') + (n[6] === 2 ? ' dim' : '') + '" onclick="sideClose();go(\'' + n[0] + '\')">' + ic(n[2]) + '<span>' + navLabel(n) + '</span>' + (n[6] === 2 ? '<span class="soon">' + t('soon') + '</span>' : '') + '</a>';
-  });
-  side += '<div class="me">' + esc(ME.name) + ' · ' + t('role_' + ME.role) + '<br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a></div>';
+  var side = sideHtml(r);
   var u = urgentOpen(), ub = '';
   if (u.length) { var x = u[0], tx = ntext(x); ub = '<div class="urg" onclick="go(\'notice/' + x.id + '\')">' + ic('alert') + '<span>[' + t('urgent') + '] ' + esc(tx.t) + (u.length > 1 ? ' <small>+' + (u.length - 1) + '</small>' : '') + '</span><button>' + t('check') + '</button></div>'; }
-  var bn = (BNAV[ME.role] || BNAV.x).map(function (k) {
+  var bn = favBar().map(function (k) {
     if (k === '@menu') return '<a onclick="sideOpen()">' + ic('menu') + '<span>' + (useLang() ? '≡' : '전체 메뉴') + '</span></a>';
     var n = navOf(k); if (!canSee(n)) return '';
-    var lb = n[0] === 'home' ? t('nav_home') : navLabel(n);
+    var lb = n[0] === 'home' ? t('nav_home') : navLabel(n).replace(/\s*\(.*\)$/, '');   // 아래 막대는 짧게 (괄호 설명 뺌)
     return '<a class="' + (k === r ? 'on' : '') + '" onclick="go(\'' + k + '\')">' + ic(n[2]) + '<span>' + lb + '</span></a>';
   }).join('');
   var who = '<span class="who"><b>' + esc(ME.name) + '</b> · ' + t('role_' + ME.role) + ' · ' + today() + '</span>';
   var canBack = NAVH.length > 1 || !!BACK_TO;
   var bk = '<button class="btn sm bkb" onclick="goBack()" ' + (canBack ? '' : 'disabled') + ' aria-label="' + t('back') + '">' + ic('back') + '<span>' + t('back') + '</span></button>' +
     (r !== 'home' ? '<button class="btn sm bkb hb" onclick="goHome()" aria-label="' + t('toHome') + '">' + ic('home') + '<span>' + t('toHome') + '</span></button>' : '');
-  return '<div class="shell"><nav class="side" id="side">' + side + '</nav><div class="main">' +
-    '<div class="top"><button class="mbtn" onclick="sideOpen()" aria-label="메뉴">' + ic('menu') + '</button>' + bk + '<h1>' + title + '</h1>' + who + (r !== 'guide' ? '<button class="btn sm gdb" onclick="go(\'guide\')" aria-label="' + t('guide') + '">' + ic('help') + '<span>' + t('guide') + '</span></button>' : '') + '</div>' + ub +
+  return '<div class="shell' + (sideMini() ? ' mini' : '') + '"><nav class="side" id="side">' + side + '</nav><div class="main">' +
+    '<div class="top"><button class="mbtn" onclick="sideOpen()" aria-label="메뉴">' + ic('menu') + '</button>' + bk + '<h1>' + title + '</h1>' + who + favBtn(r) + (r !== 'guide' ? '<button class="btn sm gdb" onclick="go(\'guide\')" aria-label="' + t('guide') + '">' + ic('help') + '<span>' + t('guide') + '</span></button>' : '') + '</div>' + ub +
     '<div class="cnt">' + body + '</div></div></div><div class="bnav">' + bn + '</div>';
 }
 function sideOpen() { var s = document.getElementById('side'); if (s) s.classList.add('open'); setTimeout(function () { document.addEventListener('click', sideAway, true); }, 0); }
@@ -295,14 +296,16 @@ function loginView() {
     if (!u) return '';
     return '<button class="rc" onclick="loginAs(\'' + u.id + '\')">' + ic(a[0] === 'wk' ? 'user' : a[0] === 'lead' ? 'users' : a[0] === 'adm' ? 'doc' : a[0] === 'fm' ? 'factory' : 'chart') + '<span><b>' + p[1] + '</b><span class="sub">' + esc(u.name) + ' · ' + p[2] + '</span></span></button>';
   }).join('');
-  return '<div class="login"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">공장ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
-    '<div class="g2"><div class="card"><h3>' + ic('login') + '사번으로 로그인</h3><div class="fl" style="grid-template-columns:1fr">' +
+  return '<div class="lg3"><canvas id="lg3c" aria-hidden="true"></canvas><div class="lg3v"></div></div>' +
+    '<div class="login l3"><div class="hero"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">공장ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
+    '<p class="tg">생산·자재·사람·안전·결재를<br>휴대폰 하나로.</p><div class="h3n">배경은 가상 3D 그림입니다 (실제 공장 위치·건물과 다릅니다)</div></div>' +
+    '<div class="lgc"><div class="card"><h3>' + ic('login') + '사번으로 로그인</h3><div class="fl" style="grid-template-columns:1fr">' +
     fld('사번', inp('lgNo', '', { ph: '예) P012', attr: ' autocomplete="username" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? {} : { req: 1 }) +
     fld('비밀번호 (숫자 4자리)', inp('lgPin', '', { type: 'password', im: 'numeric', attr: ' autocomplete="current-password" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? { hint: '체험판은 비워 두고 「로그인」만 눌러도 들어갑니다 (사번을 넣으면 그 사람, 비우면 대표 화면).' } : { req: 1 }) +
     '</div><div style="margin-top:14px"><button class="btn pri" onclick="loginPin()">' + ic('login') + '로그인</button></div>' +
     '<div class="note">실제 사용 때는 작업자가 휴대폰번호로 가입 신청 → 관리자 승인 방식으로 바뀝니다 (서버 연결 뒤).</div></div>' +
     '<div class="card"><h3>' + ic('users') + '역할별로 둘러보기 (체험)</h3><div style="display:grid;gap:8px">' + cards + '</div></div></div>' +
-    '<p class="sub" style="margin-top:22px">방산·항공 정밀부품 가공 공장(창원 승산정밀 공개 정보 기준) 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
+    '<p class="sub lgf">방산·항공 정밀부품 가공 공장(창원 승산정밀 공개 정보 기준) 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
 }
 function loginAs(id) { var u = userOf(id); if (!u) return; ME = u; localStorage.setItem(APP.meKey, u.id); location.hash = 'home'; render(); }
 function loginPin() {
