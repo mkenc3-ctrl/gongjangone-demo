@@ -5,7 +5,7 @@ V.home = function () {
   if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + wkHome() + leadPanel() };
   return { title: '업무 현황', html: homeBanner() + mgrHome() };
 };
-// 첫 화면 맨 위 이름 띠 (예: 가람정밀 팩토리)
+// 첫 화면 맨 위 이름 띠 (예: 승산정밀 팩토리)
 function homeBanner() {
   var d = today();
   return '<div class="hbn"><div class="mk">' + ic('factory') + '</div><div class="tx"><b>' + esc(brandName()) + '</b><span>' + dlabel(d) + ' · ' + nowHM() + (S.co.addr ? ' · ' + esc(S.co.addr) : '') + '</span></div><div class="who2">' + esc(ME.name) + '<small>' + t('role_' + ME.role) + '</small></div></div>';

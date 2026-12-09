@@ -297,17 +297,21 @@ function loginView() {
   }).join('');
   return '<div class="login"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">공장ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
     '<div class="g2"><div class="card"><h3>' + ic('login') + '사번으로 로그인</h3><div class="fl" style="grid-template-columns:1fr">' +
-    fld('사번', inp('lgNo', '', { ph: '예) P012', attr: ' autocomplete="username"' }), { req: 1 }) +
-    fld('비밀번호 (숫자 4자리)', inp('lgPin', '', { type: 'password', im: 'numeric', attr: ' autocomplete="current-password" onkeydown="if(event.key===\'Enter\')loginPin()"' }), { req: 1, hint: '체험 자료의 비밀번호는 모두 1234 입니다.' }) +
+    fld('사번', inp('lgNo', '', { ph: '예) P012', attr: ' autocomplete="username" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? {} : { req: 1 }) +
+    fld('비밀번호 (숫자 4자리)', inp('lgPin', '', { type: 'password', im: 'numeric', attr: ' autocomplete="current-password" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? { hint: '체험판은 비워 두고 「로그인」만 눌러도 들어갑니다 (사번을 넣으면 그 사람, 비우면 대표 화면).' } : { req: 1 }) +
     '</div><div style="margin-top:14px"><button class="btn pri" onclick="loginPin()">' + ic('login') + '로그인</button></div>' +
     '<div class="note">실제 사용 때는 작업자가 휴대폰번호로 가입 신청 → 관리자 승인 방식으로 바뀝니다 (서버 연결 뒤).</div></div>' +
     '<div class="card"><h3>' + ic('users') + '역할별로 둘러보기 (체험)</h3><div style="display:grid;gap:8px">' + cards + '</div></div></div>' +
-    '<p class="sub" style="margin-top:22px">정밀부품 가공 공장(가상 회사 「가람정밀」) 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
+    '<p class="sub" style="margin-top:22px">방산·항공 정밀부품 가공 공장(창원 승산정밀 공개 정보 기준) 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
 }
 function loginAs(id) { var u = userOf(id); if (!u) return; ME = u; localStorage.setItem(APP.meKey, u.id); location.hash = 'home'; render(); }
 function loginPin() {
   var no = val('lgNo').toUpperCase(), pin = val('lgPin');
   var s = L('staff').find(function (x) { return String(x.no).toUpperCase() === no; }), u = s && userOfStaff(s.id);
+  if (S.demo) {   // 체험판: 사번·비밀번호가 비거나 틀려도 들어감 (사번이 맞으면 그 사람, 아니면 대표)
+    if (!u || u.off) u = L('_user').find(function (x) { return x.role === 'ceo' && !x.off; }) || L('_user')[0];
+    if (u) loginAs(u.id); return;
+  }
   if (!u || u.off || u.pin !== hashPin(pin)) { toast('사번 또는 비밀번호가 맞지 않습니다'); return; }
   loginAs(u.id);
 }
