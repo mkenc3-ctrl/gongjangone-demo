@@ -35,11 +35,20 @@ var GD = {
   guide: ['프로그램 안내', '지금 보는 화면']
 };
 var GD_ALL = false;
+// 사내 서버 설치 안내서 (docs/server-guide.html·pdf — 원본은 공장ONE/문서/사내서버_설치안내서.html)
+function gdServer() {
+  return '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h3 style="margin-bottom:4px">' + ic('doc') + '사내 서버 설치 안내서</h3>' +
+    '<div class="sub">공장ONE 자료를 회사 밖 인터넷이 아니라 <b>회사 안 서버 한 대</b>(남는 PC 또는 NAS)에 저장하는 방법입니다. 설치 담당 직원이 순서대로 따라 하고 ☐에 표시하도록 만들었습니다. A4 9쪽.</div>' +
+    '<div class="sub" style="margin-top:4px">순서: 보안 담당자와 정할 것 → 준비물·값 → 서버 자리·전원 → 남는 PC / NAS 준비 → 공장ONE 서버판 설치 → 와이파이 → 백업 → VPN(허용할 때만) → 입사·퇴사 → 점검표 → 문제가 생기면 → 설치 기록표</div></div>' +
+    '<div class="row" style="flex:none"><a class="btn pri" href="docs/server-guide.html" target="_blank" rel="noopener">' + ic('eye') + '새 창으로 크게 보기</a><a class="btn" href="docs/server-guide.pdf" download="공장ONE_사내서버_설치안내서.pdf">' + ic('down') + 'PDF 받기</a></div></div>' +
+    '<div class="note" style="margin-top:10px">서버판 설치 묶음(6장)은 제작자가 따로 드립니다. 1~5장(서버 준비·정전 대비)과 8장(백업)은 지금 바로 할 수 있습니다.</div></div>' +
+    '<div class="card" style="padding:0;overflow:hidden"><iframe src="docs/server-guide.html" title="사내 서버 설치 안내서" style="width:100%;height:78vh;border:0;display:block"></iframe></div>';
+}
 V.guide = function (arg) {
   if (useLang() && curLang() !== 'ko') return gdWorker();
   var tab = arg || 'about', tb = function (k, lb) { return '<a class="' + (tab === k ? 'on' : '') + '" onclick="go(\'guide/' + k + '\')">' + lb + '</a>'; };
-  var h = '<div class="tabs">' + tb('about', '전체 모습') + tb('menu', '메뉴 안내') + tb('data', '처음 넣을 자료') + tb('easy', '편의 기능') + tb('day', '역할별 하루') + '</div>';
-  h += tab === 'menu' ? gdMenu() : tab === 'data' ? gdData() : tab === 'easy' ? gdEasy() : tab === 'day' ? gdDay() : gdAbout();
+  var h = '<div class="tabs">' + tb('about', '전체 모습') + tb('menu', '메뉴 안내') + tb('data', '처음 넣을 자료') + tb('easy', '편의 기능') + tb('day', '역할별 하루') + (roleIn('adm fm ceo') ? tb('server', '사내 서버 설치') : '') + '</div>';
+  h += tab === 'menu' ? gdMenu() : tab === 'data' ? gdData() : tab === 'easy' ? gdEasy() : tab === 'day' ? gdDay() : tab === 'server' && roleIn('adm fm ceo') ? gdServer() : gdAbout();
   return { title: '프로그램 안내', html: h };
 };
 function gdFlow(title, a) { return '<div style="margin:12px 0"><div class="sub" style="margin-bottom:4px"><b>' + title + '</b></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">' + a.map(function (x, i) { return '<div style="border:1px solid var(--line);border-top:3px solid ' + (i ? 'var(--nav)' : 'var(--acc)') + ';background:#fff;padding:7px 9px"><span style="display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;background:var(--nav);color:#fff;font-size:12px;font-weight:700;margin-right:5px">' + (i + 1) + '</span><b style="font-size:14px">' + x[0] + '</b><div class="sub" style="font-size:12px;margin-top:2px">' + x[1] + '</div></div>'; }).join('') + '</div></div>'; }

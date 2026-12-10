@@ -54,7 +54,7 @@ V.setup = function (arg) {
     h += '<div class="g2"><div><h3>지금 자료</h3><table class="t"><tbody>' + [['직원', 'staff'], ['품목', 'item'], ['입출고', 'stockio'], ['작업지시', 'wo'], ['작업일보', 'prod'], ['출퇴근', 'att'], ['공지', 'notice'], ['바꾼 기록', 'chg']].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="n">' + num(L(x[1]).length) + '</td></tr>'; }).join('') + '<tr><td>이 기기 저장 크기</td><td class="n">' + num(Math.round(size / 1024)) + 'KB / 약 5,000KB</td></tr></tbody></table></div><div><h3>자료 옮기기·처음으로</h3>' +
       '<div class="row" style="margin-bottom:10px"><button class="btn" onclick="dataExport()">' + ic('down') + '전체 자료 내려받기 (백업 파일)</button></div><div class="row" style="margin-bottom:10px"><input type="file" id="dataF" accept=".json" style="width:auto"><button class="btn" onclick="dataImport()">백업 파일 불러오기</button></div>' +
       '<div class="row" style="margin-bottom:10px"><button class="btn" onclick="resetDemo()">체험 자료 처음 상태로</button></div><div class="row"><button class="btn bad" onclick="dataBlank()">빈 회사로 시작 (체험 자료 모두 지움)</button></div>' +
-      '<div class="note">지금 체험판은 이 기기(브라우저)에만 저장됩니다. 실제로 쓸 때는 서버에 저장하도록 바꿉니다 (서버 연결 뒤).<br>백업 파일 안의 개인정보 금고 내용은 암호화된 채로 들어갑니다.</div></div></div>';
+      '<div class="note">지금 체험판은 이 기기(브라우저)에만 저장됩니다. 실제로 쓸 때는 서버에 저장하도록 바꿉니다 (서버 연결 뒤). <a style="cursor:pointer" onclick="go(\'guide/server\')">사내 서버 설치 안내서 보기</a><br>백업 파일 안의 개인정보 금고 내용은 암호화된 채로 들어갑니다.</div></div></div>';
   }
   h += '</div>';
   return { title: '기본 설정', html: h };
