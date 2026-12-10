@@ -3,7 +3,9 @@
 V.home = function () {
   if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
   if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() + leadPanel() };
-  return { title: '업무 현황', html: homeBanner() + favRow() + mgrHome() };
+  var hh = homeBanner() + favRow() + mgrHome();
+  setTimeout(voiceAuto, 600);
+  return { title: '업무 현황', html: hh };
 };
 // 첫 화면 맨 위 이름 띠 (예: 승산정밀 팩토리)
 function homeBanner() {
@@ -176,7 +178,8 @@ function mgrHome() {
   var noCt = act.filter(function (s) { return typeof ctNeed === 'function' && ctNeed(s) && !s.ctSign; });
   if (noCt.length) todo.push(['warn', '근로계약서 없음 ' + noCt.length + '명', noCt.slice(0, 6).map(function (s) { return s.name; }).join(', ') + (noCt.length > 6 ? ' 외' : '') + ' — 한꺼번에 인쇄할 수 있습니다', 'staff/f:ct']);
   if (noIns.length) todo.push(['bad', '보험 미가입 ' + noIns.length + '건', noIns.map(function (f) { return staffName(f.staff) + '(' + f.kind + ')'; }).join(', '), 'foreign/ins']);
-  h += '<div class="g2"><div class="card"><h3>' + ic('check') + '오늘 챙길 일</h3>' + (todo.length ? todo.map(function (x) { return '<div class="li" style="cursor:pointer" onclick="go(\'' + x[3] + '\')"><span class="tag ' + x[0] + '">' + (x[0] === 'bad' ? '급함' : x[0] === 'warn' ? '확인' : '참고') + '</span><div class="x"><b>' + esc(x[1]) + '</b><span class="sub">' + esc(x[2]) + '</span></div></div>'; }).join('') : empty('지금 챙길 일이 없습니다')) + '</div>';
+  HOME_TODO = todo;
+  h += '<div class="g2"><div class="card"><h3>' + ic('check') + '오늘 챙길 일' + (VOICE_OK ? '<a class="r" style="cursor:pointer" onclick="voiceBrief(1)" title="중요한 일을 소리로 읽어 줍니다">' + ic('play') + '소리로 듣기</a>' : '') + '</h3>' + (todo.length ? todo.map(function (x) { return '<div class="li" style="cursor:pointer" onclick="go(\'' + x[3] + '\')"><span class="tag ' + x[0] + '">' + (x[0] === 'bad' ? '급함' : x[0] === 'warn' ? '확인' : '참고') + '</span><div class="x"><b>' + esc(x[1]) + '</b><span class="sub">' + esc(x[2]) + '</span></div></div>'; }).join('') : empty('지금 챙길 일이 없습니다')) + '</div>';
   var ex = expList().filter(function (x) { return dayDiff(d, x.d) <= alertDays()[0]; });
   h += '<div class="card"><h3>' + ic('globe') + '체류·고용허가·계약 만료 임박<a class="r" style="cursor:pointer" onclick="go(\'foreign\')">외국인 직원 →</a></h3>' + (ex.length ? '<div class="tw"><table class="t"><tbody>' + ex.slice(0, 8).map(function (x) { return '<tr style="cursor:pointer" onclick="go(\'staff/' + x.s.id + '\')"><td><b>' + esc(x.s.name) + '</b><div class="sub">' + esc(lineName(x.s.ln)) + (x.s.visa ? ' · ' + esc(x.s.visa) : '') + '</div></td><td>' + x.k + '</td><td>' + x.d + '</td><td>' + expTag(x.d) + '</td></tr>'; }).join('') + '</tbody></table></div>' : empty(alertDays()[0] + '일 안에 만료되는 사람이 없습니다')) + '<div class="sub" style="margin-top:6px">알림: ' + alertDays().join('·') + '일 전 (기본 설정에서 바꿈)</div></div></div>';
 
@@ -211,3 +214,41 @@ function shipSoonCard(d) {
   var ol = openLines().filter(function (x) { return dayDiff(d, x.l.due) <= 14; }).slice(0, 6);
   return '<div class="card"><h3>' + ic('truck') + '2주 안 납기<a class="r" style="cursor:pointer" onclick="go(\'sales/due\')">수주·출하 →</a></h3>' + (ol.length ? ol.map(function (x) { var dd = dayDiff(d, x.l.due), p = lineWoPct(x.l); return '<div class="li" style="cursor:pointer" onclick="go(\'sales/so/' + x.so.id + '\')"><span class="tag ' + (dd < 0 ? 'bad' : dd <= 7 ? 'warn' : '') + '">' + (dd < 0 ? (-dd) + '일 지남' : 'D-' + dd) + '</span><div class="x"><b>' + esc(x.l.code) + '</b> ' + esc(custOf(x.so.cust).name || '') + ' · 남은 ' + num(x.l.qty - x.sh) + '개<div class="sub">' + (p == null ? '작업지시 없음' : '생산 ' + p + '%') + (x.rdy ? ' · 출하 준비 ' + x.rdy : '') + '</div></div></div>'; }).join('') : empty('2주 안 납기가 없습니다')) + '</div>';
 }
+
+/* ---------- 중요 사항 음성 안내 (2026-12-10) ----------
+   첫 화면 「오늘 챙길 일」 중 급한 것(빨강 먼저)을 소리로 읽음. 하루 한 번 처음 열 때 자동(설정에서 끌 수 있음), 「소리로 듣기」로 언제든. 브라우저 음성(이 PC 안), 인터넷 안 씀 */
+var HOME_TODO = [], VOICE_OK = typeof speechSynthesis !== 'undefined';
+function voiceSay(txt) {
+  if (!VOICE_OK) return;
+  speechSynthesis.cancel();
+  var vs = speechSynthesis.getVoices().filter(function (v) { return /^ko/i.test(v.lang); });
+  txt.forEach(function (s) {
+    var u = new SpeechSynthesisUtterance(s.replace(/[·]/g, ', ').replace(/\(([^)]*)\)/g, ', $1,').replace(/→/g, ''));
+    u.lang = 'ko-KR'; u.rate = (S.cfg.voiceRate || 1); if (vs[0]) u.voice = vs[0];
+    speechSynthesis.speak(u);
+  });
+}
+function voiceBrief(manual) {
+  var ts = HOME_TODO.slice().sort(function (a, b) { var r = { bad: 0, warn: 1 }; return (r[a[0]] != null ? r[a[0]] : 2) - (r[b[0]] != null ? r[b[0]] : 2); });
+  var bad = ts.filter(function (x) { return x[0] === 'bad'; }).length;
+  var lines = [];
+  if (!ts.length) lines.push('오늘 급하게 챙길 일은 없습니다.');
+  else {
+    lines.push('오늘 챙길 일 ' + ts.length + '가지' + (bad ? ', 그중 급한 일 ' + bad + '가지' : '') + '입니다.');
+    ts.slice(0, 6).forEach(function (x, i) { lines.push((i + 1) + '번, ' + x[1] + '.'); });
+    if (ts.length > 6) lines.push('나머지 ' + (ts.length - 6) + '가지는 화면에서 확인하세요.');
+  }
+  voiceSay(lines);
+  if (manual) toast('소리로 읽는 중입니다 · 멈추려면 다시 누르거나 화면을 옮기세요');
+}
+function voiceAuto() {
+  if (!VOICE_OK || S.cfg.voiceAuto === false || location.hash.replace('#', '') !== 'home' && location.hash) return;
+  var k = 'gj_voice_' + today(); if (localStorage.getItem(k)) return;
+  if (!HOME_TODO.some(function (x) { return x[0] === 'bad' || x[0] === 'warn'; })) return;
+  localStorage.setItem(k, '1');
+  // 브라우저는 사용자가 한 번 누르기 전엔 소리를 막을 수 있음 → 막히면 첫 클릭 때 읽음
+  var go1 = function () { document.removeEventListener('click', go1, true); voiceBrief(); };
+  voiceBrief();
+  setTimeout(function () { if (!speechSynthesis.speaking && !speechSynthesis.pending) document.addEventListener('click', go1, true); }, 800);
+}
+window.addEventListener('hashchange', function () { if (VOICE_OK) speechSynthesis.cancel(); });
