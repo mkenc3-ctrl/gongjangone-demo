@@ -93,7 +93,7 @@ function sideMini() { return !!uiGet().mini; }
 function sideMiniToggle() { var u = uiGet(); u.mini = !u.mini; uiSet(u); render(); }
 function sideHtml(r) {
   var mini = sideMini();
-  var h = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div class="bn"><b>' + esc(brandName()) + '</b><small>공장ONE</small></div>' +
+  var h = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div class="bn"><b>' + esc(brandName()) + '</b><small>공장ONE' + (S.co.opts && S.co.opts.sec ? ' · 보안 운영' : '') + '</small></div>' +
     '<button class="mnb" onclick="sideMiniToggle()" title="' + t(mini ? 'sideWide' : 'sideNarrow') + '" aria-label="' + t(mini ? 'sideWide' : 'sideNarrow') + '">' + ic(mini ? 'chevr' : 'chevl') + '</button></div>';
   h += favSide(r);
   if (!useLang()) {   // 묶은 메뉴 (2026-12-10): 비슷한 화면은 한 메뉴, 화면 안 위쪽 단추로 오감
@@ -141,7 +141,7 @@ var HUBS = [
   { label: '공지·지시', icon: 'mega', items: ['notice'] },
   { label: '생산', icon: 'box', items: ['work', 'prod', 'close', 'month', 'bom'] },
   { label: '영업·자재', icon: 'truck', items: ['sales', 'stock', 'buy', 'req'] },
-  { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'equip', 'safety', 'eqfail', 'mysafe'] },
+  { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'insp', 'equip', 'safety', 'eqfail', 'mysafe'] },
   { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
   { label: '기존 자료 올리기', icon: 'down', items: ['archive'] },
   { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport', 'secdoc'] },

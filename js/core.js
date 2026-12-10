@@ -69,6 +69,7 @@ var NAV = [
   ['stock', '자재·재고 (500품목)', 'layers', 'lead adm fm ceo', '자재·구매'],
   ['buy', '구매·발주', 'cart', 'adm fm ceo', '자재·구매'],
   ['req', '자재 요청', 'cart', '*', '자재·구매', 'matReq'],
+  ['insp', '검사ONE (도면→성적서)', 'search', 'adm fm ceo', '현장 관리'],
   ['qc', '품질관리', 'search', 'lead adm fm ceo', '현장 관리'],
   ['equip', '설비관리', 'wrench', 'lead adm fm ceo', '현장 관리'],
   ['eqfail', '설비 고장 신고', 'wrench', 'wk', '현장 관리', 'eqFail'],
@@ -99,7 +100,7 @@ var BNAV = {
   x: ['home', 'att', 'prod', 'notice', '@menu']
 };
 function navOf(r) { for (var i = 0; i < NAV.length; i++) if (NAV[i][0] === r) return NAV[i]; return null; }
-function canSee(n, u) { u = u || ME; if (SOLO && u === ME) return !!(n && ME && SOLO_HIDE.indexOf(n[0]) < 0); return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
+function canSee(n, u) { u = u || ME; if (SOLO && u === ME) return !!(n && ME && SOLO_HIDE.indexOf(n[0]) < 0 && (n[0] !== 'secdoc' || !!(S.co.opts && S.co.opts.sec))); return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
 function navLabel(n) { if (n[0] === 'home' && !useLang()) return '업무 현황'; return n[5] && useLang() ? t(n[5]) : n[1]; }
 
 /* ---------- 저장 (지금은 이 기기. 서버를 켜면 한 줄씩 fo_records 로) ---------- */
