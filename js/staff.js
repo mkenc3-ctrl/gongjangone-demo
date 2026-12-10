@@ -57,20 +57,23 @@ function staffDetail(id) {
   var u = userOfStaff(s.id), m = monthOf(today()), sm = attSum(attRange(s.id, m + '-01', today()));
   var row = function (k, v) { return '<tr><td class="sub" style="width:130px">' + k + '</td><td>' + v + '</td></tr>'; };
   var h = '<div class="g2"><div class="card"><h3>' + ic('user') + '기본 정보<span class="r"><button class="btn sm" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '고치기</button></span></h3><table class="t"><tbody>' +
-    row('사번', esc(s.no)) + row('이름', '<b>' + esc(s.name) + '</b>') + row(LW(), esc(lineName(s.ln))) + row('직위', esc(s.pos || '')) + row('입사일', (s.hire || '') + (s.hire ? ' <span class="sub">(' + Math.floor(dayDiff(s.hire, today()) / 365) + '년 ' + Math.floor(dayDiff(s.hire, today()) % 365 / 30) + '개월)</span>' : '')) +
-    row('급여', s.payType === 'hour' ? '시급 ' + num(s.wage) + '원' + (s.wage && s.wage < S.cfg.minWage ? ' <span class="tag bad">설정 최저임금 미만</span>' : '') : '월급 ' + num(s.wage) + '원') + row('연락처', esc(s.phone || '')) + row('근로계약 끝', s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '<span class="sub">정함 없음</span>') + row('상태', s.status === 'off' ? '<span class="tag bad">퇴사 ' + (s.leftAt || '') + '</span>' : '<span class="tag ok">재직</span>') + (s.memo ? row('메모', esc(s.memo)) : '') +
+    row('사번', esc(s.no)) + row('이름', '<b>' + esc(s.name) + '</b>' + (s.intern ? ' <span class="tag">현장실습생</span>' : '')) + row(LW(), esc(lineName(s.ln))) + row('직위', esc(s.pos || '')) + row('입사일', (s.hire || '') + (s.hire ? ' <span class="sub">(' + Math.floor(dayDiff(s.hire, today()) / 365) + '년 ' + Math.floor(dayDiff(s.hire, today()) % 365 / 30) + '개월)</span>' : '')) +
+    row('급여', !s.wage ? '<span class="sub">입력 안 됨</span>' : s.payType === 'hour' ? '시급 ' + num(s.wage) + '원' + (s.wage && s.wage < S.cfg.minWage ? ' <span class="tag bad">설정 최저임금 미만</span>' : '') : '월급 ' + num(s.wage) + '원') + row('연락처', esc(s.phone || '')) + row('근로계약 끝', s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '<span class="sub">정함 없음</span>') + row('상태', s.status === 'off' ? '<span class="tag bad">퇴사 ' + (s.leftAt || '') + '</span>' : '<span class="tag ok">재직</span>') + (s.memo ? row('메모', esc(s.memo)) : '') +
     '</tbody></table></div>';
   h += '<div class="card"><h3>' + ic('lock') + '계정 · 보안</h3><table class="t"><tbody>' +
     row('계정', u ? ROLES[u.role] + (u.role === 'lead' ? ' · ' + (u.lines || []).map(lineName).join(', ') : '') + (u.off ? ' <span class="tag bad">정지</span>' : '') + ' · 언어 ' + (LANG_NAMES[u.lang] || u.lang) : '<span class="mut">없음</span>') +
     row('출입 구역', esc(s.zone || '-')) + row('보안서약', (s.secPledge || '<span class="tag bad">없음</span>')) + row('보안교육', (s.secEdu || '<span class="tag bad">없음</span>')) + row('보안 상태', secTag(s)) +
     row('개인정보 금고', roleIn('adm ceo') ? '<a style="cursor:pointer" onclick="go(\'pi/' + s.id + '\')">' + (byId('pi', 'pi' + s.id) ? '저장됨 — 열기 →' : '아직 없음 — 넣기 →') + '</a>' : '관리자·대표만') +
     '</tbody></table><div class="row" style="margin-top:10px">' + (u ? '<button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">계정·역할 바꾸기</button><button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호 다시 정하기</button>' : '<button class="btn sm pri" onclick="acctNew(\'' + s.id + '\')">계정 만들기</button>') + '</div></div></div>';
+  h += staffContractCard(s);
+  if (!s.foreign) h += '<div class="card" style="margin-top:14px"><h3>' + ic('globe') + '국적·비자</h3><div class="sub">내국인으로 되어 있습니다. 외국인 직원이면 「고치기」에서 「외국인 직원」에 체크하고 국적·체류자격·체류 만료일·고용허가 만료일을 넣으면, 여기와 첫 화면에서 만료 알림이 나옵니다. <button class="btn sm" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '고치기</button></div></div>';
   if (s.foreign) {
     var fi = L('fins').filter(function (f) { return f.staff === s.id; }), dm = L('dorm').find(function (d) { return d.staff === s.id && !d.to; }), fw = L('fwork').filter(function (w) { return w.staff === s.id; });
     h += '<div class="card" style="margin-top:14px"><h3>' + ic('globe') + '외국인 정보</h3><div class="g2"><table class="t"><tbody>' + row('국적', esc(natName(s.nat))) + row('언어', LANG_NAMES[s.lang] || esc(s.lang || '')) + row('체류자격', esc(s.visa || '')) + row('입국일', s.entry || '') + row('근로 시작', s.workStart || '') + row('체류 만료', (s.stayExp || '') + ' ' + expTag(s.stayExp)) + (s.permitExp ? row('고용허가(취업활동) 만료', s.permitExp + ' ' + expTag(s.permitExp)) : '') + row('한국어', esc(s.kor || '')) + row('비상연락', s.emer ? esc(s.emer.name + ' · ' + s.emer.rel + ' · ' + s.emer.phone) : '') + '</tbody></table>' +
       '<div><b>보험</b><div style="margin:6px 0 12px">' + (fi.length ? fi.map(function (f) { return '<span class="tag ' + (f.joined ? 'ok' : 'bad') + '">' + esc(f.kind) + ' ' + (f.joined ? f.date : '미가입') + '</span> '; }).join('') : '<span class="sub">기록 없음</span>') + '</div><b>기숙사</b><div style="margin:6px 0 12px">' + (dm ? esc(dm.room) + ' (' + dm.from + '부터)' : '<span class="sub">없음</span>') + '</div><b>할 일</b>' + (fw.length ? fw.map(function (w) { return '<div class="li"><div class="x"><b>' + esc(w.kind) + '</b><span class="sub">기한 ' + w.due + (w.memo ? ' · ' + esc(w.memo) : '') + '</span></div>' + (w.done ? '<span class="tag ok">완료</span>' : expTag(w.due)) + '</div>'; }).join('') : '<div class="sub">없음</div>') + '</div></div></div>';
   }
   h += '<div class="card" style="margin-top:14px"><h3>' + ic('clock') + '이번 달 근태 <a class="r" style="cursor:pointer" onclick="go(\'attsum\')">근태 집계 →</a></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">' + kpi('근무일', sm.days + '<small>일</small>', '') + kpi('근로', hrs(sm.work) + '<small>시간</small>', '') + kpi('연장', hrs(sm.ot) + '<small>시간</small>', '') + kpi('야간', hrs(sm.night) + '<small>시간</small>', '') + kpi('휴일', hrs(sm.hol) + '<small>시간</small>', '') + '</div></div>';
+  h += staffMoreCards(s);
   var cg = L('chg').filter(function (c) { return c.coll === 'staff' && c.ref === s.id; }).slice(-8).reverse();
   if (cg.length) h += '<div class="card"><h3>' + ic('log') + '바꾼 기록</h3>' + cg.map(function (c) { return '<div class="sub">' + c.at.slice(0, 16).replace('T', ' ') + ' · ' + esc(userName(c.by)) + ' · ' + esc(c.what) + (c.why ? ' (' + esc(c.why) + ')' : '') + '</div>'; }).join('') + '</div>';
   return { title: esc(s.name) + ' <span class="sub">' + esc(s.no) + '</span>', html: h, back: 'staff' };
@@ -84,7 +87,7 @@ function staffEdit(id) {
     fld(LW(), '<select id="sfLn">' + sel(lnOpts, s.ln || '') + '</select>') + fld('직위', inp('sfPos', s.pos, { ph: '예) 사원·기사·반장' })) +
     fld('입사일', inp('sfHire', s.hire, { type: 'date' })) + fld('연락처', inp('sfPhone', s.phone, { type: 'tel', ph: '010-0000-0000' })) +
     fld('급여 형태', '<select id="sfPay">' + sel([['hour', '시급'], ['month', '월급']], s.payType) + '</select>') + fld('시급·월급(원)', inp('sfWage', s.wage, { im: 'numeric' })) +
-    fld('근로계약 끝나는 날', inp('sfCe', s.contractEnd, { type: 'date' }), { hint: '정함 없는 계약이면 비움' }) + fld('재직 상태', '<select id="sfSt">' + sel([['on', '재직'], ['off', '퇴사']], s.status) + '</select>') +
+    fld('근로계약 끝나는 날', inp('sfCe', s.contractEnd, { type: 'date' }), { hint: '정함 없는 계약이면 비움' }) + fld('근로계약서 쓴 날', inp('sfCt', s.ctSign, { type: 'date' })) + fld('계약서 주었나', '<label class="chk"><input type="checkbox" id="sfCg" ' + (s.ctGiven ? 'checked' : '') + '> 직원에게 한 부 줌</label>') + fld('구분', '<label class="chk"><input type="checkbox" id="sfIn" ' + (s.intern ? 'checked' : '') + '> 현장실습생 (고등학생 등)</label>') + fld('재직 상태', '<select id="sfSt">' + sel([['on', '재직'], ['off', '퇴사']], s.status) + '</select>') +
     fld('출입 구역', '<select id="sfZone">' + sel(['보호구역', '일반구역'], s.zone || '일반구역') + '</select>') + fld('보안서약일', inp('sfPl', s.secPledge, { type: 'date' })) + fld('보안교육일', inp('sfEd', s.secEdu, { type: 'date' })) +
     fld('외국인', '<label class="chk"><input type="checkbox" id="sfFr" ' + (s.foreign ? 'checked' : '') + ' onchange="document.getElementById(\'sfFrBox\').style.display=this.checked?\'\':\'none\'"> 외국인 직원</label>') +
     '<div id="sfFrBox" class="f wf" style="' + (s.foreign ? '' : 'display:none') + '"><div class="fl">' +
@@ -104,7 +107,7 @@ function staffSave(id) {
   var before = JSON.stringify([s.ln, s.wage, s.status, s.stayExp, s.contractEnd]);
   s.no = no; s.name = nm; s.ln = val('sfLn'); s.pos = val('sfPos'); s.hire = val('sfHire'); s.phone = val('sfPhone'); s.payType = val('sfPay'); s.wage = nval('sfWage') || 0; s.contractEnd = val('sfCe');
   if (s.status !== 'off' && val('sfSt') === 'off') s.leftAt = today();
-  s.status = val('sfSt'); s.zone = val('sfZone'); s.secPledge = val('sfPl'); s.secEdu = val('sfEd'); s.memo = val('sfMemo');
+  s.status = val('sfSt'); s.zone = val('sfZone'); s.secPledge = val('sfPl'); s.secEdu = val('sfEd'); s.memo = val('sfMemo'); s.ctSign = val('sfCt'); s.ctGiven = document.getElementById('sfCg').checked; s.intern = document.getElementById('sfIn').checked;
   s.foreign = document.getElementById('sfFr').checked;
   if (s.foreign) { s.nat = val('sfNat'); s.lang = val('sfLang'); s.visa = val('sfVisa'); s.entry = val('sfEntry'); s.stayExp = val('sfStay'); s.permitExp = val('sfPerm'); s.kor = val('sfKor'); var e = val('sfEmer').split('/').map(function (x) { return x.trim(); }); s.emer = e[0] ? { name: e[0], rel: e[1] || '', phone: e[2] || '' } : null; if (!s.stayExp) { toast('외국인은 체류기간 만료일을 넣어 주세요'); return; } }
   put('staff', s);
@@ -181,3 +184,53 @@ function dormSave() { if (!val('dmS') || !val('dmR')) { toast('직원과 방을 
 function dormOut(id) { var d = byId('dorm', id); if (!confirm(staffName(d.staff) + ' 퇴실로 기록할까요?')) return; d.to = today(); put('dorm', d); render(); }
 function fdEdit() { var fr = activeStaff().filter(function (s) { return s.foreign; }); modal('<h2>숙식비 공제</h2><div class="fl">' + fld('직원', '<select id="fdS">' + sel(fr.map(function (s) { return [s.id, s.name]; }), '', '고르세요') + '</select>', { req: 1 }) + fld('귀속월', inp('fdM', monthOf(today()), { type: 'month' })) + fld('항목', '<select id="fdK">' + sel(['숙식비', '숙박비', '식비', '기타']) + '</select>') + fld('금액(원)', inp('fdA', '', { im: 'numeric' }), { req: 1 }) + fld('서면 동의', '<label class="chk"><input type="checkbox" id="fdC"> 근로자 서면 동의서 받음</label>', { cls: 'wf' }) + '</div><div class="acts"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="fdSave()">저장</button></div>'); }
 function fdSave() { if (!val('fdS') || !(nval('fdA') > 0)) { toast('직원과 금액을 넣어 주세요'); return; } var c = document.getElementById('fdC').checked; if (!c && !confirm('서면 동의 없이 기록할까요? 동의 없는 공제는 문제가 될 수 있습니다.')) return; put('fdeduct', { id: uid('fd'), staff: val('fdS'), month: val('fdM'), kind: val('fdK'), amount: nval('fdA'), consent: c }); closeModal(); render(); }
+
+/* ---------- 직원 보기: 근로계약·휴가·교육·급여 (2026-12-10) ---------- */
+function staffContractCard(s) {
+  var row = function (k, v) { return '<tr><td class="sub" style="width:130px">' + k + '</td><td>' + v + '</td></tr>'; };
+  var miss = !s.ctSign ? '<span class="tag bad">작성 기록 없음</span>' : (!s.ctGiven ? '<span class="tag warn">교부 확인 필요</span>' : '<span class="tag ok">작성·교부</span>');
+  return '<div class="card" style="margin-top:14px"><h3>' + ic('doc') + '근로계약 <span class="r">' + miss + '</span></h3><table class="t"><tbody>' +
+    row('계약 기간', (s.hire || '?') + ' ~ ' + (s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '정함 없음')) +
+    row('구분', s.intern ? '현장실습생 — 근로계약서가 아니라 학교와 맺는 「현장실습 표준협약서」를 따릅니다' : '근로자') +
+    row('근로계약서 쓴 날', s.ctSign || '<span class="sub">기록 없음</span>') + row('직원에게 줌', s.ctGiven ? '예' : '<span class="sub">확인 안 됨</span>') +
+    row('근무 시간', W().start + ' ~ ' + W().end + ' (휴게 ' + (W().breaks || []).map(function (b) { return b[0] + '~' + b[1]; }).join(', ') + ')') +
+    row('임금', s.wage ? (s.payType === 'hour' ? '시급 ' : '월급 ') + num(s.wage) + '원' : '<span class="sub">입력 안 됨</span>') +
+    '</tbody></table><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri" onclick="ctPrint(\'' + s.id + '\')">' + ic('print') + (s.intern ? '실습 확인서 인쇄' : '근로계약서 만들기·인쇄') + '</button><button class="btn" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '작성일·교부 기록</button></div>' +
+    '<div class="sub" style="margin-top:6px">근로계약서는 서면으로 쓰고 직원에게 한 부를 줘야 합니다 (근로기준법 제17조). 인쇄본은 고용노동부 표준근로계약서 항목을 채운 참고용이며, 노무사 확인 뒤 쓰세요.</div></div>';
+}
+function staffMoreCards(s) {
+  var y = today().slice(0, 4), h = '<div class="g2" style="margin-top:14px">';
+  var lv = L('appr').filter(function (a) { return a.leave && a.leave.staff === s.id && a.status === 'ok' && String(a.leave.from).slice(0, 4) === y; });
+  var used = lv.reduce(function (q, a) { return q + (+a.leave.days || 0); }, 0);
+  h += '<div class="card"><h3>' + ic('flag') + y + '년 휴가 <span class="r sub">' + num(used) + '일 씀</span></h3>' + (lv.length ? lv.map(function (a) { return '<div class="sub">' + esc(a.leave.from) + (a.leave.to !== a.leave.from ? '~' + esc(a.leave.to) : '') + ' · ' + esc(a.leave.type) + ' ' + a.leave.days + '일</div>'; }).join('') : '<div class="sub">올해 결재된 휴가 없음</div>') + '</div>';
+  var ed = L('sedu').filter(function (e) { return (e.att || []).some(function (a) { return a.staff === s.id; }); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  h += '<div class="card"><h3>' + ic('shield') + '받은 교육 <span class="r sub">' + ed.length + '건</span></h3>' + (ed.length ? ed.slice(0, 6).map(function (e) { return '<div class="sub">' + esc(e.date) + ' · ' + esc(e.kind || '') + ' ' + esc(e.title || '') + (e.hours ? ' (' + e.hours + '시간)' : '') + '</div>'; }).join('') : '<div class="sub">기록 없음</div>') + '</div>';
+  if (roleIn('adm ceo')) {
+    var py = L('pay').filter(function (p) { return p.staff === s.id && p.c; }).sort(function (a, b) { return a.month < b.month ? 1 : -1; }).slice(0, 6);
+    h += '<div class="card"><h3>' + ic('card') + '급여 (최근) <a class="r" style="cursor:pointer" onclick="go(\'pay\')">급여 →</a></h3>' + (py.length ? '<table class="t"><thead><tr><th>달</th><th>지급 합계</th><th>실수령</th></tr></thead><tbody>' + py.map(function (p) { return '<tr><td>' + esc(p.month) + '</td><td>' + num(p.c.gross) + '</td><td>' + num(p.c.net) + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">급여 기록 없음 (노무사가 급여를 계산하면 비어 있는 것이 정상)</div>') + '</div>';
+  }
+  return h + '</div>';
+}
+function ctPrint(sid) {
+  var s = staffOf(sid), w = W(), co = S.co || {}, pdy = (S.cfg.pay || {}).payDay || 10, hd = (S.cfg.holWeekdays || [0]).map(function (d) { return '일월화수목금토'[d] + '요일'; }).join('·');
+  var bl = function (v, n) { return v ? esc(v) : '<span style="display:inline-block;min-width:' + (n || 120) + 'px;border-bottom:1px solid #333">&nbsp;</span>'; };
+  var body = s.intern ? '<h1>현장실습 확인서</h1><p>' + esc(s.name) + ' 학생은 ' + esc(co.name || '') + '에서 현장실습 중입니다. 실습 기간·시간·수당·안전 교육은 학교와 맺은 「현장실습 표준협약서」를 따릅니다 (직업교육훈련 촉진법).</p><table><tr><th>실습 시작</th><td>' + bl(s.hire) + '</td><th>실습 끝</th><td>' + bl(s.contractEnd) + '</td></tr><tr><th>실습 장소</th><td colspan="3">' + bl(co.addr, 300) + '</td></tr><tr><th>학교·담당 교사</th><td colspan="3">' + bl('', 300) + '</td></tr></table><p class="n">협약서 원본은 학교·회사가 각각 보관합니다. 야간(22시~6시)·휴일 실습과 위험 작업 배치는 협약과 법령에 따라 제한됩니다.</p>' :
+    '<h1>표준근로계약서</h1><p>' + bl(co.name, 160) + ' (이하 「사업주」)과(와) ' + bl(s.name, 100) + ' (이하 「근로자」)은 다음과 같이 근로계약을 맺는다.</p><ol>' +
+    '<li><b>근로계약 기간</b>: ' + bl(s.hire) + ' 부터 ' + (s.contractEnd ? esc(s.contractEnd) + ' 까지' : '기간의 정함이 없음') + '</li>' +
+    '<li><b>근무 장소</b>: ' + bl(co.addr, 260) + '</li><li><b>업무 내용</b>: ' + bl(lineName(s.ln) + (s.pos ? ' · ' + s.pos : ''), 220) + '</li>' +
+    '<li><b>소정근로시간</b>: ' + w.start + ' 부터 ' + w.end + ' 까지 (휴게시간: ' + (w.breaks || []).map(function (b) { return b[0] + '~' + b[1]; }).join(', ') + ')</li>' +
+    '<li><b>근무일·휴일</b>: 매주 5일 근무, 주휴일 매주 ' + hd + '</li>' +
+    '<li><b>임금</b><br>- ' + (s.payType === 'hour' ? '시간급' : '월급') + ': ' + bl(s.wage ? num(s.wage) + '원' : '', 140) + '<br>- 상여금: 있음 ( ) 없음 ( ) · 기타 수당: ' + bl('', 160) + '<br>- 임금 지급일: 매월 ' + pdy + '일 (휴일이면 전날 지급)<br>- 지급 방법: 근로자 명의 예금통장에 입금</li>' +
+    '<li><b>연차유급휴가</b>: 근로기준법에서 정하는 바에 따라 부여함</li>' +
+    '<li><b>사회보험 적용</b>: ☐ 고용보험 ☐ 산재보험 ☐ 국민연금 ☐ 건강보험</li>' +
+    '<li><b>근로계약서 교부</b>: 사업주는 계약을 맺으면서 이 계약서를 사본하여 근로자의 교부 요구와 관계없이 근로자에게 교부함 (근로기준법 제17조)</li>' +
+    '<li><b>기타</b>: 이 계약에 정함이 없는 사항은 근로기준법령에 따름</li></ol>' +
+    '<p style="text-align:center;margin:26px 0">' + today().slice(0, 4) + '년 &nbsp;&nbsp;&nbsp; 월 &nbsp;&nbsp;&nbsp; 일</p>' +
+    '<table><tr><th rowspan="2">사업주</th><th>사업체명</th><td>' + bl(co.name) + '</td><th>전화</th><td>' + bl('') + '</td></tr><tr><th>주소</th><td>' + bl(co.addr, 200) + '</td><th>대표자</th><td>' + bl('', 80) + ' (서명)</td></tr>' +
+    '<tr><th rowspan="2">근로자</th><th>주소</th><td>' + bl('', 200) + '</td><th>연락처</th><td>' + bl(s.phone) + '</td></tr><tr><th>성명</th><td colspan="3">' + bl(s.name) + ' (서명)</td></tr></table>' +
+    '<p class="n">고용노동부 표준근로계약서 항목을 채운 참고용입니다. 회사 취업규칙·노무사 확인 뒤 쓰세요.' + (s.foreign ? ' 외국인 근로자(E-9 등)는 고용허가제 표준근로계약서 서식을 씁니다.' : '') + '</p>';
+  var win = window.open('', '_blank'); if (!win) return toast('팝업이 막혀 있습니다');
+  win.document.write('<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>' + esc(s.name) + ' 근로계약서</title><style>@page{size:A4;margin:18mm}body{font-family:"Noto Sans KR","맑은 고딕",sans-serif;font-size:13.5px;line-height:1.9;color:#111;max-width:720px;margin:0 auto}h1{text-align:center;font-size:24px;letter-spacing:6px;margin:0 0 18px}ol{padding-left:20px}li{margin:4px 0}table{width:100%;border-collapse:collapse;margin-top:8px}th,td{border:1px solid #444;padding:6px 8px;font-size:13px;text-align:left}th{background:#f1f1ee;width:70px}.n{font-size:11.5px;color:#555;margin-top:16px}@media print{.np{display:none}}</style></head><body><div class="np" style="text-align:right;margin:10px 0"><button onclick="print()" style="font-size:15px;padding:8px 18px">인쇄</button></div>' + body + '</body></html>');
+  win.document.close();
+  chg('staff', s.id, s.intern ? '실습 확인서 인쇄' : '근로계약서 인쇄'); save();
+}
