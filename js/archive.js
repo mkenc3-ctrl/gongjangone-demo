@@ -107,6 +107,7 @@ function arPick(files, preStaff) {
   if (!fs.length) return;
   AR.pend = fs;
   AR.auto = fs.map(function (f) { return arAuto(f.name, (f.webkitRelativePath || '').replace(/[^\/]*$/, ''), ''); });
+  if (AR.force) { AR.auto.forEach(function (a) { a.cat = AR.force; a.conf = 'ok'; a.why = '명세서 처리함에서 올림'; }); AR.force = ''; }
   var many = fs.length > 1 || fs.some(function (f) { return f.webkitRelativePath; });
   var guessTxt = fs.map(function (f) { return f.name; }).join(' '), g = AR.auto[0].cat;
   var st = preStaff || AR.auto[0].staff || '';
@@ -278,7 +279,7 @@ function arPdfJs() {
     pdfjsLib.GlobalWorkerOptions.workerSrc = libUrl('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'); return pdfjsLib;
   });
 }
-function arOcrBlob(b) { return arWorker().then(function (w) { return w.recognize(b); }).then(function (r) { return (r.data.text || '').replace(/[ \t]+\n/g, '\n'); }); }
+function arOcrBlob(b) { return drOcr(b).then(function (r) { AR_OCR.conf = AR_OCR.conf == null ? r.conf : Math.min(AR_OCR.conf, r.conf); return r.text; }); }   // docread.js: 다듬기·돌려 읽기
 function arOcrPdf(b) {
   return arPdfJs().then(function (lib) { return b.arrayBuffer().then(function (buf) {
     return lib.getDocument({ data: buf, cMapUrl: libUrl('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/'), cMapPacked: true }).promise; }); })
@@ -307,7 +308,7 @@ function arOcrNext() {
   AR_OCR.busy = true;
   var x = byId('arch', id); if (!x || x.del) return arOcrNext();
   arOcrSt('글자 읽는 중 · 「' + x.title + '」 (남은 ' + (AR_OCR.q.length + 1) + '건' + (AR_OCR.w ? '' : ' · 처음에는 도구를 받느라 1분쯤 걸림') + ')');
-  var texts = [];
+  var texts = []; AR_OCR.conf = null;
   (x.parts || []).reduce(function (p, part, k) {
     return p.then(function () {
       return arGet('f:' + id + ':' + k).then(function (b) {
@@ -319,7 +320,8 @@ function arOcrNext() {
   }, Promise.resolve()).then(function () {
     var s = texts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
     if (/\d{6}\s*-\s*[1-4]\d{6}/.test(s)) s = s.replace(/(\d{6}\s*-\s*[1-4])\d{6}/g, '$1******');   // 주민등록번호 뒷자리는 저장 안 함
-    x.text = s.slice(0, 20000); x.ocrAt = nowIso(); arReclass(x); put('arch', x);
+    x.text = s.slice(0, 20000); x.ocrAt = nowIso(); if (AR_OCR.conf != null) x.ocrConf = AR_OCR.conf; arReclass(x);
+    if (!x.fOk && (x.cat === 'buy' || /거래명세|세금계산서|영수증/.test(x.doc || ''))) x.f = drFields(x.text); put('arch', x);
   }).catch(function (e) { toast('「' + x.title + '」 글자를 읽지 못했습니다: ' + (e && e.message || e)); })
     .then(function () {
       var r = location.hash.replace('#', '');

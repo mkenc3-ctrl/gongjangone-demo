@@ -68,6 +68,7 @@ var NAV = [
   ['sales', '수주·출하·매출', 'truck', 'adm fm ceo', '영업·출하'],
   ['stock', '자재·재고 (500품목)', 'layers', 'lead adm fm ceo', '자재·구매'],
   ['buy', '구매·발주', 'cart', 'adm fm ceo', '자재·구매'],
+  ['stmt', '거래명세서 처리', 'doc', 'adm fm ceo', '자재·구매'],
   ['req', '자재 요청', 'cart', '*', '자재·구매', 'matReq'],
   ['insp', '검사ONE (도면→성적서)', 'search', 'adm fm ceo', '현장 관리'],
   ['qc', '품질관리', 'search', 'lead adm fm ceo', '현장 관리'],

@@ -178,6 +178,8 @@ function mgrHome() {
   var noCt = act.filter(function (s) { return typeof ctNeed === 'function' && ctNeed(s) && !s.ctSign; });
   if (noCt.length) todo.push(['warn', '근로계약서 없음 ' + noCt.length + '명', noCt.slice(0, 6).map(function (s) { return s.name; }).join(', ') + (noCt.length > 6 ? ' 외' : '') + ' — 한꺼번에 인쇄할 수 있습니다', 'staff/f:ct']);
   var bk = typeof bakTodo === 'function' && bakTodo(); if (bk) todo.push(bk);
+  var stN = typeof stIsDoc === 'function' ? L('arch').filter(function (x) { return stIsDoc(x) && (x.st || 'new') === 'new'; }).length : 0;
+  if (stN) todo.push(['warn', '거래명세서 미처리 ' + stN + '건', '확인 → 발주서 대조 → 입고 처리', 'stmt']);
   if (noIns.length) todo.push(['bad', '보험 미가입 ' + noIns.length + '건', noIns.map(function (f) { return staffName(f.staff) + '(' + f.kind + ')'; }).join(', '), 'foreign/ins']);
   HOME_TODO = todo;
   h += '<div class="g2"><div class="card"><h3>' + ic('check') + '오늘 챙길 일' + (VOICE_OK ? '<a class="r" style="cursor:pointer" onclick="voiceBrief(1)" title="중요한 일을 소리로 읽어 줍니다">' + ic('play') + '소리로 듣기</a>' : '') + '</h3>' + (todo.length ? todo.map(function (x) { return '<div class="li" style="cursor:pointer" onclick="go(\'' + x[3] + '\')"><span class="tag ' + x[0] + '">' + (x[0] === 'bad' ? '급함' : x[0] === 'warn' ? '확인' : '참고') + '</span><div class="x"><b>' + esc(x[1]) + '</b><span class="sub">' + esc(x[2]) + '</span></div></div>'; }).join('') : empty('지금 챙길 일이 없습니다')) + '</div>';

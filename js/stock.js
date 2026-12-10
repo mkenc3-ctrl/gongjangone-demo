@@ -223,6 +223,7 @@ function poRecvSave(id) {
   if (!rows.length) { toast('입고 수량을 넣어 주세요'); return; }
   rows.forEach(function (x) { x.l.recv = (x.l.recv || 0) + x.q; put('stockio', { id: uid('sio'), date: d, item: x.i.id, io: 'in', qty: x.q, price: x.l.price, lot: x.lot, cert: x.cert, vendor: p.vendor, po: id, ref: '구매 입고 ' + p.no }); });
   p.status = p.lines.every(function (l) { return (l.recv || 0) >= l.qty; }) ? 'done' : 'part'; put('po', p);
+  if (typeof ST !== 'undefined' && ST.after) { var sx = byId('arch', ST.after); if (sx && sx.po === id) { sx.st = 'in'; put('arch', sx); chg('arch', sx.id, '입고 처리 ' + p.no); } ST.after = ''; }
   L('matreq').filter(function (m) { return m.status === 'po' && m.po === id; }).forEach(function (m) { m.status = 'arr'; put('matreq', m); });
   closeModal(); toast('입고 ' + rows.length + '줄 기록 · ' + (p.status === 'done' ? '입고 완료' : '일부 입고')); render();
 }

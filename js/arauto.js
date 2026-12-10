@@ -47,6 +47,9 @@ function arAuto(name, path, text) {
   if (head) Object.keys(AA_KW).forEach(function (c) { AA_KW[c].forEach(function (k) { var kk = k[0].toUpperCase().replace(/\s+/g, ''); if (k[1] >= 4 && head.indexOf(kk) >= 0) { sc[c] += k[1] * 3; if (!docT) docT = k[0]; } }); });
   if (docT) why.push('서류 제목 「' + docT + '」');
   AA_DIR.forEach(function (d) { if (d[0].test(path || '')) { Object.keys(d[1]).forEach(function (c) { sc[c] = (sc[c] || 0) + d[1][c] * 2; }); if (d[2] && (!lv || d[2] < lv)) lv = d[2]; why.push('NAS 폴더'); } });
+  // 사업자번호가 거래처 목록에 있으면: 매입처 → 구매 서류, 매출처 → 거래처·계약
+  (text || '').replace(/\s/g, '').replace(/(\d{3}-\d{2}-\d{5})/g, function (b) { var c = L('cust').find(function (x) { return (x.bizno || '').replace(/\s/g, '') === b; }); if (c) { if (c.kind === '매입' || c.kind === '외주') { sc.buy += 8; why.push('매입처 사업자번호'); } else sc.cust += 4; } return b; });
+  if (/공급가액/.test(tx) && /세액/.test(tx)) { sc.buy += 6; }
   var cats = arCats().map(function (c) { return c[0]; }).filter(function (c) { return c !== 'etc'; });
   var rank = cats.map(function (c) { return [c, sc[c] || 0]; }).sort(function (a, b) { return b[1] - a[1]; });
   var cat = rank[0][1] >= 3 ? rank[0][0] : 'etc', top = rank[0][1], gap = top - rank[1][1];
