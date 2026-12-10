@@ -145,3 +145,54 @@ function seedStage2(r, T) {
     if (new Date().getHours() >= 12) r.dreport.push({ id: 'dr' + T.replace(/-/g, '') + 'u005', date: T, by: 'u005', role: 'lead', to: 'fm', did: '오전 W26-211 황삭 시작', issue: '복합 선반 절삭유 펌프 소음 신고 들어옴 (L3)', ask: '', next: '', urgent: true, auto: auto(T, 'L2'), sent: st(T, 12, 10), reads: [] });
   }
 }
+
+// 대외비 문서 대장 체험 자료 (제목·번호 모두 가상)
+function seedSec(r, T) {
+  r.secdoc = []; r.secmov = []; r.secaudit = [];
+  var at = function (d, hm) { return addDays(T, d) + 'T' + hm + ':00'; }, seq = {}, n = 0;
+  var no = function (d) { var ym = addDays(T, d).replace(/-/g, '').slice(2, 6); seq[ym] = (seq[ym] || 0) + 1; return 'SD-' + ym + '-' + String(seq[ym]).padStart(3, '0'); };
+  var mv = function (o) { n++; o.id = 'smS' + n; o.at = o.at || T + 'T09:00:00'; o.by = o.by || 'u003'; r.secmov.push(o); return o; };
+  var L1 = '문서고 잠금 캐비닛 A', L2 = '문서고 잠금 캐비닛 B', LQ = '품질 측정실 캐비닛', LS = '사내 서버 보안 폴더';
+  // [키, 접수(일), 제목, 등급, 종류, 형태, 출처, 고객 문서번호, 부수, 위치, 관리 책임자, 작업반, 사람, 작업지시, 보존·반납(일)]
+  var D = [
+    ['d5', -150, '고객 A 납품 포장·표시 사양서', '사내한정', '사양서·규격', '파일', 'cC01', 'A-SPEC-PK-07', 1, LS, 's003', ['L4'], [], [], 0],
+    ['d6', -130, '5축 가공 공정 조건표 (자체)', '사내한정', '공정 조건·작업표준', '파일', '', '', 1, LS, 's006', ['L1', 'L2'], [], [], 0],
+    ['d1', -120, '고객 A 하우징 도면 3장', '대외비', '도면', '종이·파일', 'cC01', 'A-DWG-2301 Rev.B', 2, L1, 's006', ['L1', 'L2', 'L4'], [], ['woW26201', 'woW26208'], 400],
+    ['d7', -110, '고객 C 검사 기준서 (옛 판 Rev.A)', '대외비', '검사 기준·성적서', '종이', 'cC03', 'C-QS-0410 Rev.A', 1, LQ, 's008', ['L4'], [], [], 0],
+    ['d2', -95, '고객 A 센서 마운트 브래킷 도면 2장', '대외비', '도면', '종이·파일', 'cC01', 'A-DWG-1120 Rev.C', 2, L1, 's006', ['L1', 'L2', 'L4'], [], ['woW26202', 'woW26211'], 400],
+    ['d8', -70, '고객 B 견적용 도면 4장', '대외비', '계약·견적', '종이', 'cC02', 'B-RFQ-2209', 1, L2, 's002', [], [], [], 0],
+    ['d3', -60, '고객 A 노즐 어댑터 도면·검사 기준', '대외비', '도면', '종이', 'cC01', 'A-DWG-0140 Rev.A', 1, LQ, 's008', ['L3', 'L4'], [], ['woW26207'], 300],
+    ['d4', -12, '시제 개발사 D 지지 링 시제 도면', '대외비', '도면', '종이', 'cC04', 'D-PT-0003 시제', 1, L2, 's006', ['L1', 'L2'], ['s008'], ['woW26209'], 60]
+  ];
+  var by = {};
+  D.forEach(function (x) {
+    var d = { id: 'sd' + x[0], no: no(x[1]), title: x[2], grade: x[3], kind: x[4], form: x[5], src: x[6], srcRef: x[7], copies: x[8], recv: addDays(T, x[1]), loc: x[9], owner: x[10], lines: x[11], people: x[12], wos: x[13].filter(function (w) { return r.wo.some(function (o) { return o.id === w; }); }), keep: x[14] ? addDays(T, x[14]) : '', note: '', status: 'in', at: at(x[1], '09:00'), by: 'u003' };
+    r.secdoc.push(d); by[x[0]] = d;
+    mv({ doc: d.id, kind: '접수', note: (x[6] ? '고객사 받음' : '자체 작성') + ' · ' + x[8] + '부 · ' + x[9], at: at(x[1], '09:05') });
+  });
+  // 위치 이동 · 사본
+  mv({ doc: 'sdd6', kind: '위치 이동', note: L1 + ' → ' + LS + ' · 종이 폐기하고 파일만 보관', at: at(-40, '15:20') });
+  by.d4.copies = 2; mv({ doc: 'sdd4', kind: '사본', note: '1부 늘림 (모두 2부) · 측정실용', at: at(-11, '10:10'), by: 'u002' });
+  // 지난 대출·반납
+  [['d1', 's009', -10, 'W26-201 작업'], ['d2', 's010', -5, 'W26-202 작업'], ['d3', 's019', -8, 'W26-207 작업'], ['d1', 's015', -3, '프로그램(CAM) 작성'], ['d4', 's015', -11, '프로그램(CAM) 작성']].forEach(function (p, k) {
+    var m = mv({ doc: 'sd' + p[0], kind: '대출', who: p[1], purpose: p[3], due: addDays(T, p[2]), at: at(p[2], '08:2' + k), by: k % 2 ? 'u006' : 'u005' });
+    m.backAt = at(p[2], '17:4' + k); m.backBy = m.by;
+    mv({ doc: 'sd' + p[0], kind: '반납', who: p[1], cond: '이상 없음 (부수 맞음)', at: m.backAt, by: m.by });
+  });
+  // 지금 대출 중: 오늘 2건, 어제 반납 안 된 1건 (기한 지남)
+  mv({ doc: 'sdd1', kind: '대출', who: 's009', purpose: 'W26-208 작업', due: T, at: at(0, '08:15'), by: 'u005' });
+  mv({ doc: 'sdd4', kind: '대출', who: 's015', purpose: '프로그램(CAM) 작성', due: T, at: at(0, '09:00'), by: 'u006' });
+  mv({ doc: 'sdd3', kind: '대출', who: 's019', purpose: 'W26-207 작업', due: addDays(T, -1), at: at(-1, '08:30'), by: 'u007' });
+  // 파기 · 고객 반납
+  by.d7.status = 'gone'; by.d7.end = { date: addDays(T, -30), how: '세단 (문서 세단기)', witness: 's003', why: '개정판 받음 (옛 판) · 1부 세단', by: 'u002' };
+  mv({ doc: 'sdd7', kind: '파기', who: 's003', note: '세단 (문서 세단기) · 입회 이은정 · 개정판 받음 (옛 판)', at: at(-30, '16:00'), by: 'u002' });
+  by.d8.status = 'ret'; by.d8.end = { date: addDays(T, -20), how: '고객사에 반납', witness: 's004', why: '수주 안 됨 · 4장 등기 반송', by: 'u003' };
+  mv({ doc: 'sdd8', kind: '고객 반납', who: 's004', note: '고객사에 반납 · 입회 정수빈 · 수주 안 됨', at: at(-20, '11:30') });
+  // 대장 열람
+  mv({ doc: 'sdd1', kind: '대장 열람', who: 's002', at: at(-2, '13:10'), by: 'u002' });
+  mv({ doc: 'sdd4', kind: '대장 열람', who: 's001', at: at(-1, '10:40'), by: 'u001' });
+  // 지난 분기 점검 (75일 전)
+  var ok = ['sdd5', 'sdd6', 'sdd1', 'sdd7', 'sdd2', 'sdd8'];
+  r.secaudit.push({ id: 'saS1', date: addDays(T, -75), by: 'u003', ok: ok, miss: [], note: '캐비닛 A·B 잠금 이상 없음', at: at(-75, '16:30') });
+  ok.forEach(function (id) { mv({ doc: id, kind: '점검 확인', note: addDays(T, -75) + ' 분기 점검', at: at(-75, '16:30') }); });
+}

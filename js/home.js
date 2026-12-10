@@ -178,7 +178,7 @@ function mgrHome() {
 
   var ns = L('notice').filter(function (n) { return !n.until || n.until >= addDays(d, -7); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 5);
   h += '<div class="g2" style="margin-top:14px"><div class="card"><h3>' + ic('mega') + '공지 읽음 현황<a class="r" style="cursor:pointer" onclick="go(\'notice\')">공지·지시 →</a></h3>' + (ns.length ? ns.map(function (n) { var st = readStat(n); return '<div class="li" style="cursor:pointer" onclick="go(\'notice/' + n.id + '\')"><div class="x"><b>' + nBadge(n) + ' ' + esc(n.title) + '</b><span class="sub">읽음 ' + st.read + ' / ' + st.all + '명' + (n.kind === 'order' ? ' · 완료 ' + st.done : '') + '</span><div class="pb"><i class="ok" style="width:' + pct(st.read, st.all) + '%"></i></div></div><span class="tag ' + (st.all - st.read ? 'warn' : 'ok') + '">안 읽음 ' + (st.all - st.read) + '</span></div>'; }).join('') : empty('최근 공지가 없습니다')) + '</div>';
-  h += '<div>' + shipSoonCard(d) + apHomeCard() + (roleIn('fm ceo') ? drHomeCard() : '') + sfEqCard() + '</div></div>';
+  h += '<div>' + shipSoonCard(d) + apHomeCard() + (roleIn('fm ceo') ? drHomeCard() : '') + sdHomeCard() + sfEqCard() + '</div></div>';
   return h;
 }
 function prevWorkday(d) { for (var k = 1; k < 10; k++) { var x = addDays(d, -k); if (L('prod').some(function (p) { return p.date === x; })) return x; } return ''; }

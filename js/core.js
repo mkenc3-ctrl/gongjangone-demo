@@ -80,6 +80,7 @@ var NAV = [
   ['pi', '개인정보 금고', 'lock', 'adm ceo', '사람'],
   ['appr', '문서·결재', 'doc', '*', '결재·보고', 'nav_appr'],
   ['dreport', '일일보고', 'flag', 'lead adm fm ceo', '결재·보고'],
+  ['secdoc', '대외비 문서 대장', 'lock', 'lead adm fm ceo', '보안'],
   ['import', '처음 자료 넣기', 'down', 'adm ceo', '설정'],
   ['setup', '기본 설정', 'gear', 'adm ceo', '설정'],
   ['log', '열람·수정 기록', 'log', 'adm ceo', '설정'],
@@ -105,6 +106,7 @@ function load() {
   if (!S.r.sorder && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSales(S.r, today()); save(); }
   if (!S.r.paymon && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedPay(S.r, today()); save(); }
   if (!S.r.equip && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedStage2(S.r, today()); save(); }
+  if (!S.r.secdoc && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSec(S.r, today()); save(); }
   var id = localStorage.getItem(APP.meKey);
   ME = id ? L('_user').find(function (u) { return u.id === id && !u.off; }) || null : null;
 }

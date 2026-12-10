@@ -31,6 +31,12 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .nit .soon{margin-left:auto;font-size:11px;color:#8FA0B2;border:1px solid #4A5D72;border-radius:3px;padding:0 5px}
 .nit.dim{color:#93A2B3}
 .side .me{margin-top:auto;padding:14px 18px;border-top:1px solid var(--nav2);font-size:13px;color:#9FB0C2}
+/* 대외비 문서 대장 */
+.sdck{display:flex;flex-wrap:wrap;gap:4px 14px}
+.sdck label{display:flex;align-items:center;gap:5px;font-weight:500;font-size:14px;white-space:nowrap}
+.sdbox{max-height:150px;overflow-y:auto;border:1px solid var(--line);border-radius:5px;padding:8px 10px;background:#FAFAF8}
+label.ck{display:flex;gap:8px;align-items:flex-start;font-weight:500;line-height:1.5}
+label.ck input{margin-top:4px;flex:none}
 /* 자주 보는 화면·접기 */
 .brand .bn{flex:1;min-width:0}
 .brand .bn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;letter-spacing:-.4px}
@@ -53,6 +59,7 @@ a.ngrp.gt small{font-weight:500;color:#5F7389;margin-left:4px}
 .shell.mini .nit{justify-content:center;padding:11px 0}
 .shell.mini .side .me{padding:12px 4px;text-align:center;font-size:11px}
 .top .fvb{white-space:nowrap}
+@media (max-width:1400px){ .top .fvb span{display:none} }
 .top .fvb.on{color:var(--acc);border-color:#E8B79A}
 .favrow{background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px 14px;margin-bottom:14px}
 .favrow .fvh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:14px}
@@ -263,33 +270,34 @@ body.lgb{background:#0f1823}
 </head>
 <body>
 <div id="app"></div>
-<script src="js/lang/ko.js?v=2612092217"></script>
-<script src="js/lang/en.js?v=2612092217"></script>
-<script src="js/lang/vi.js?v=2612092217"></script>
-<script src="js/lang/ne.js?v=2612092217"></script>
-<script src="js/core.js?v=2612092217"></script>
-<script src="js/calc.js?v=2612092217"></script>
-<script src="js/seed.js?v=2612092217"></script>
-<script src="js/seed2.js?v=2612092217"></script>
-<script src="js/home.js?v=2612092217"></script>
-<script src="js/att.js?v=2612092217"></script>
-<script src="js/prod.js?v=2612092217"></script>
-<script src="js/bom.js?v=2612092217"></script>
-<script src="js/qc.js?v=2612092217"></script>
-<script src="js/equip.js?v=2612092217"></script>
-<script src="js/safety.js?v=2612092217"></script>
-<script src="js/appr.js?v=2612092217"></script>
-<script src="js/notice.js?v=2612092217"></script>
-<script src="js/staff.js?v=2612092217"></script>
-<script src="js/pi.js?v=2612092217"></script>
-<script src="js/stock.js?v=2612092217"></script>
-<script src="js/sales.js?v=2612092217"></script>
-<script src="js/pay.js?v=2612092217"></script>
-<script src="js/guide.js?v=2612092217"></script>
-<script src="js/ui.js?v=2612092217"></script>
-<script src="js/lg3d.js?v=2612092217"></script>
-<script src="js/import.js?v=2612092217"></script>
-<script src="js/setup.js?v=2612092217"></script>
+<script src="js/lang/ko.js?v=2612100950"></script>
+<script src="js/lang/en.js?v=2612100950"></script>
+<script src="js/lang/vi.js?v=2612100950"></script>
+<script src="js/lang/ne.js?v=2612100950"></script>
+<script src="js/core.js?v=2612100950"></script>
+<script src="js/calc.js?v=2612100950"></script>
+<script src="js/seed.js?v=2612100950"></script>
+<script src="js/seed2.js?v=2612100950"></script>
+<script src="js/home.js?v=2612100950"></script>
+<script src="js/att.js?v=2612100950"></script>
+<script src="js/prod.js?v=2612100950"></script>
+<script src="js/bom.js?v=2612100950"></script>
+<script src="js/qc.js?v=2612100950"></script>
+<script src="js/equip.js?v=2612100950"></script>
+<script src="js/safety.js?v=2612100950"></script>
+<script src="js/appr.js?v=2612100950"></script>
+<script src="js/notice.js?v=2612100950"></script>
+<script src="js/staff.js?v=2612100950"></script>
+<script src="js/pi.js?v=2612100950"></script>
+<script src="js/stock.js?v=2612100950"></script>
+<script src="js/sales.js?v=2612100950"></script>
+<script src="js/pay.js?v=2612100950"></script>
+<script src="js/guide.js?v=2612100950"></script>
+<script src="js/secdoc.js?v=2612100950"></script>
+<script src="js/ui.js?v=2612100950"></script>
+<script src="js/lg3d.js?v=2612100950"></script>
+<script src="js/import.js?v=2612100950"></script>
+<script src="js/setup.js?v=2612100950"></script>
 <script>start();</script>
 </body>
 </html>

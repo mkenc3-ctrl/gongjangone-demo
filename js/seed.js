@@ -219,6 +219,7 @@ function seedData() {
   seedSales(r, T);
   seedPay(r, T);
   seedStage2(r, T);
+  seedSec(r, T);
   seedNotices(r, T, rnd, ri);
   return D;
 }
