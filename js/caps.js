@@ -1,0 +1,349 @@
+/* 캡스 근태 → 노무사 양식 변환 (2026-12-10)
+   캡스(출입·근태 기기)에서 내려받은 엑셀을 읽어 사람·날짜별 출퇴근으로 바꾸고,
+   이상한 곳만 고친 뒤 노무사가 받는 엑셀 모양으로 내보냅니다.
+   - 캡스 칸 이름·노무사 양식은 회사마다 달라서 설정(S.cfg.caps · S.cfg.nomu)으로 맞춥니다. 견본을 받으면 설정만 바꿉니다.
+   - 저장: S.r.capsmon (달마다 한 줄: 읽은 출퇴근·고친 내용·사유). 원본 엑셀 파일은 저장하지 않습니다. */
+var CP = { aoa: null, file: '', m: '' };
+var CAPS_SYN = {
+  no: ['사번', '사원번호', '직원번호', '사원코드', '사용자id', '사용자번호', '개인번호', 'id'],
+  name: ['이름', '성명', '사원명', '직원명', '사용자', '사용자명', '성 명'],
+  dept: ['부서', '소속', '부서명', '그룹'],
+  date: ['날짜', '일자', '근무일', '근무일자', '출근일', '출근일자', '기준일', '발생일자', '출입일자'],
+  in: ['출근', '출근시간', '출근시각', '최초출입', '첫출입', '최초인증', '출근기록'],
+  out: ['퇴근', '퇴근시간', '퇴근시각', '최종출입', '마지막출입', '최종인증', '퇴근기록'],
+  dt: ['일시', '출입일시', '인증일시', '발생일시', '이벤트일시', '기록일시', '출입시각', '인증시간'],
+  time: ['시간', '시각', '출입시간', '발생시간', '이벤트시간'],
+  kind: ['구분', '출입구분', '모드', '인증모드', '상태', '이벤트', '근태구분', '출퇴근구분', '기능키']
+};
+var CAPS_FLD = { no: '사번', name: '이름', dept: '부서', date: '날짜', in: '출근 시각', out: '퇴근 시각', dt: '일시(날짜+시각)', time: '시각', kind: '출입 구분' };
+var NOMU_F = [['no', '사번'], ['name', '이름'], ['dept', '부서·작업반'], ['pos', '직위'], ['hire', '입사일'], ['date', '날짜'], ['dow', '요일'], ['in', '출근'], ['out', '퇴근'], ['inout', '출퇴근 (08:30~17:30)'],
+  ['work', '근무시간'], ['reg', '소정근로'], ['ot', '연장'], ['night', '야간'], ['hol', '휴일근로'], ['late', '지각(시간)'], ['early', '조퇴(시간)'], ['leave', '휴가'], ['why', '비고(고친 사유)'], ['flag', '확인 필요'],
+  ['days', '근무일수 (합계용)'], ['lateN', '지각 횟수 (합계용)'], ['blank', '(빈 칸)']];
+var NOMU_SYN = { no: ['사번', '사원번호', '직원번호'], name: ['성명', '이름', '사원명'], dept: ['부서', '소속', '작업반'], pos: ['직위', '직급', '직책'], hire: ['입사일'], date: ['일자', '날짜', '근무일'], dow: ['요일'],
+  in: ['출근'], out: ['퇴근'], work: ['근무시간', '실근로', '총근로', '근로시간', '총근무'], reg: ['소정', '기본근로', '기본시간'], ot: ['연장'], night: ['야간'], hol: ['휴일'], late: ['지각'], early: ['조퇴'],
+  leave: ['휴가', '연차'], why: ['비고', '사유', '메모'], days: ['근무일수', '출근일수', '일수'] };
+function capsCfg() { var c = S.cfg.caps || (S.cfg.caps = {}); c.map = c.map || {}; c.alias = c.alias || {}; c.grace = c.grace == null ? 0 : c.grace; return c; }
+function nomuCfg() {
+  var n = S.cfg.nomu;
+  if (!n) n = S.cfg.nomu = { layout: 'list', tf: 'hm', zeroBlank: true, title: '{회사} {년}년 {월}월 근태', cols: '사번 | no\n성명 | name\n부서 | dept\n일자 | date\n요일 | dow\n출근 | in\n퇴근 | out\n근무시간 | work\n연장 | ot\n야간 | night\n휴일 | hol\n비고 | why', left: '사번 | no\n성명 | name\n부서 | dept', day: 'work', tot: '근무일수 | days\n총근무 | work\n연장 | ot\n야간 | night\n휴일 | hol\n지각 | lateN', sample: false };
+  return n;
+}
+function capsNorm(s) { return String(s == null ? '' : s).replace(/\s+/g, '').toLowerCase(); }
+function capsGuess(head, syn) {
+  var map = {};
+  Object.keys(syn).forEach(function (k) {
+    var best = -1, bl = 0;
+    head.forEach(function (h, i) {
+      var n = capsNorm(h); if (!n) return;
+      syn[k].forEach(function (w) { var ww = capsNorm(w); if (n === ww && 100 > bl) { best = i; bl = 100; } else if (n.indexOf(ww) >= 0 && ww.length > bl && bl < 100) { best = i; bl = ww.length; } });
+    });
+    if (best >= 0) map[k] = best;
+  });
+  // 같은 칸을 둘이 가져가면 (예: 「출근일자」가 date·in) 더 맞는 쪽만
+  if (map.date != null && map.in === map.date) delete map.in;
+  if (map.dt != null && map.time === map.dt) delete map.time;
+  if (map.in != null && map.time === map.in) delete map.time;
+  if (map.out != null && map.time === map.out) delete map.time;
+  return map;
+}
+function capsXlsx(cb) {
+  if (window.XLSX) return cb();
+  toast('엑셀 읽는 부품을 불러옵니다…');
+  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = cb;
+  s.onerror = function () { toast('인터넷 연결이 없어 엑셀 부품을 못 불러옵니다. 엑셀에서 「CSV로 저장」 뒤 올려 주세요.'); };
+  document.head.appendChild(s);
+}
+function capsCsv(t) {
+  var lines = String(t).replace(/^﻿/, '').split(/\r?\n/), d = (lines[0] || '').indexOf('\t') >= 0 ? '\t' : ',';
+  return lines.filter(function (l) { return l.trim(); }).map(function (l) {
+    var out = [], cur = '', q = false;
+    for (var i = 0; i < l.length; i++) { var ch = l[i]; if (q) { if (ch === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; } else if (ch === '"') q = true; else if (ch === d) { out.push(cur); cur = ''; } else cur += ch; }
+    out.push(cur); return out;
+  });
+}
+function capsReadFile(inp, cb) {
+  var f = inp.files && inp.files[0]; if (!f) return;
+  if (/\.xlsx?$/i.test(f.name)) capsXlsx(function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; cb(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm', defval: '' }), f.name); }); });
+  else { var r = new FileReader(); r.onload = function () { cb(capsCsv(r.result), f.name); }; r.readAsText(f, 'utf-8'); }
+}
+// 머리글 줄 찾기: 앞 15줄 중 아는 낱말이 가장 많은 줄
+function capsHead(aoa, syn) {
+  var best = 0, bn = -1;
+  aoa.slice(0, 15).forEach(function (r, i) { var n = Object.keys(capsGuess(r, syn)).length; if (n > bn) { bn = n; best = i; } });
+  return best;
+}
+function capsDate(v, m) {
+  var s = String(v == null ? '' : v).trim(), x;
+  if ((x = s.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/))) return x[1] + '-' + p2(+x[2]) + '-' + p2(+x[3]);
+  if ((x = s.match(/^(\d{4})(\d{2})(\d{2})/))) return x[1] + '-' + x[2] + '-' + x[3];
+  if ((x = s.match(/^(\d{1,2})[-./](\d{1,2})(?!\d)/)) && m) return m.slice(0, 4) + '-' + p2(+x[1]) + '-' + p2(+x[2]);
+  if ((x = s.match(/^(\d{1,2})(일)?$/)) && m) return m + '-' + p2(+x[1]);
+  if (/^\d{5}(\.\d+)?$/.test(s)) { var d = new Date(Math.round((+s - 25569) * 864e5)); return d.getUTCFullYear() + '-' + p2(d.getUTCMonth() + 1) + '-' + p2(d.getUTCDate()); }
+  return '';
+}
+function capsTime(v) {
+  var s = String(v == null ? '' : v).trim(), x = s.match(/(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM|오전|오후)?/i);
+  if (x) { var h = +x[1], pm = /pm|오후/i.test(s), am = /am|오전/i.test(s); if (pm && h < 12) h += 12; if (am && h === 12) h = 0; return p2(h) + ':' + x[2]; }
+  if ((x = s.match(/^(\d{1,2})(\d{2})$/))) return p2(+x[1]) + ':' + x[2];
+  if (/^0?\.\d+$/.test(s)) { var mn = Math.round(+s * 1440); return p2(Math.floor(mn / 60) % 24) + ':' + p2(mn % 60); }
+  return '';
+}
+function capsStaff(no, name) {
+  var c = capsCfg(), st = L('staff'), n = String(name || '').replace(/\s+/g, ''), k = String(no || '').trim();
+  if (c.alias[n]) return staffOf(c.alias[n]);
+  if (k) { var s = st.find(function (x) { return x.no === k || (x.no && x.no.replace(/\D/g, '') !== '' && +x.no.replace(/\D/g, '') === +k.replace(/\D/g, '') && /^\D*\d+$/.test(k)); }); if (s && (!n || s.name.replace(/\s+/g, '') === n)) return s; }
+  return st.find(function (x) { return x.name.replace(/\s+/g, '') === n; }) || null;
+}
+// 읽은 표 → 사람·날짜별 줄
+function capsBuild(aoa, m) {
+  var c = capsCfg(), hi = c.hRow != null && c.useSaved ? c.hRow : capsHead(aoa, CAPS_SYN), head = aoa[hi] || [];
+  var map = c.useSaved && Object.keys(c.map).length ? c.map : capsGuess(head, CAPS_SYN);
+  var ev = map.in == null && map.out == null, grp = {}, skip = 0;
+  aoa.slice(hi + 1).forEach(function (r) {
+    var g = function (k) { return map[k] != null ? r[map[k]] : ''; };
+    var name = String(g('name') || '').trim(), no = String(g('no') || '').trim();
+    if (!name && !no) { skip++; return; }
+    var date = capsDate(g('date') || g('dt'), m), t1 = '', t2 = '';
+    if (!date) { skip++; return; }
+    var key = (no || name) + '|' + date, o = grp[key] || (grp[key] = { no: no, name: name, dept: String(g('dept') || ''), date: date, ins: [], outs: [], all: [] });
+    if (!ev) { t1 = capsTime(g('in')); t2 = capsTime(g('out')); if (t1) o.ins.push(t1); if (t2) o.outs.push(t2); }
+    else {
+      var tm = capsTime(map.dt != null ? g('dt') : g('time')); if (!tm) { skip++; return; }
+      var kd = String(g('kind') || '');
+      if (/퇴근|퇴실|out|off/i.test(kd)) o.outs.push(tm); else if (/출근|입실|in\b|^in|on/i.test(kd)) o.ins.push(tm); else o.all.push(tm);
+    }
+  });
+  var rows = Object.keys(grp).map(function (k) {
+    var o = grp[k], all = o.all.slice().sort(), ins = o.ins.slice().sort(), outs = o.outs.slice().sort();
+    var tin = ins[0] || all[0] || '', tout = outs[outs.length - 1] || (all.length > 1 ? all[all.length - 1] : '');
+    if (!ins.length && !outs.length && all.length === 1) { tin = all[0]; tout = ''; }
+    var s = capsStaff(o.no, o.name);
+    return { k: k, staff: s ? s.id : '', cno: o.no, cname: o.name, cdept: o.dept, date: o.date, in: tin, out: tout, next: !!(tin && tout && tout < tin), why: '' };
+  }).sort(function (a, b) { return (a.cno + a.cname + a.date) < (b.cno + b.cname + b.date) ? -1 : 1; });
+  return { rows: rows, head: head, hRow: hi, map: map, mode: ev ? 'event' : 'daily', skip: skip, n: aoa.length - hi - 1 };
+}
+function capsRec(m) { return L('capsmon').find(function (x) { return x.month === m; }) || null; }
+function capsA(r) { return { date: r.date, in: r.in ? r.date + 'T' + r.in : '', out: r.out ? (r.next ? addDays(r.date, 1) : r.date) + 'T' + r.out : '' }; }
+function capsCalc(r) {
+  var w = W(), c = attCalc(capsA(r)), late = 0, early = 0, fl = [];
+  if (!r.staff) fl.push('직원 못 찾음');
+  if (r.in && !r.out) fl.push('퇴근 기록 없음'); if (!r.in && r.out) fl.push('출근 기록 없음');
+  if (r.in && !isHol(r.date) && r.in > w.start) { late = (+r.in.slice(0, 2) * 60 + +r.in.slice(3)) - (+w.start.slice(0, 2) * 60 + +w.start.slice(3)); if (late > (capsCfg().grace || 0)) fl.push('지각 ' + late + '분'); else late = 0; }
+  if (r.out && !r.next && !isHol(r.date) && w.end && r.out < w.end) { early = (+w.end.slice(0, 2) * 60 + +w.end.slice(3)) - (+r.out.slice(0, 2) * 60 + +r.out.slice(3)); fl.push('조퇴 ' + early + '분'); }
+  if (c.work > 12 * 60) fl.push('12시간 넘음');
+  if (isHol(r.date) && r.in) fl.push('휴일 근무');
+  var s = r.staff && staffOf(r.staff); if (s && s.intern && (c.night > 0 || isHol(r.date))) fl.push('실습생 야간·휴일');
+  return { c: c, late: late, early: early, fl: fl };
+}
+function capsSum(rows) {
+  var by = {};
+  rows.forEach(function (r) {
+    var k = r.staff || ('?' + r.cname), x = by[k] || (by[k] = { staff: r.staff, cname: r.cname, cno: r.cno, days: 0, work: 0, reg: 0, ot: 0, night: 0, hol: 0, late: 0, lateN: 0, early: 0, fl: 0, rows: [] }), q = capsCalc(r);
+    x.rows.push(r); if (r.in) x.days++; x.work += q.c.work; x.reg += q.c.reg; x.ot += q.c.ot; x.night += q.c.night; x.hol += q.c.hol; x.late += q.late; if (q.late) x.lateN++; x.early += q.early; if (q.fl.length) x.fl++;
+  });
+  return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { var sa = staffOf(a.staff), sb = staffOf(b.staff); return ((sa && sa.no) || 'Z' + a.cname) < ((sb && sb.no) || 'Z' + b.cname) ? -1 : 1; });
+}
+function hmm(n) { n = Math.round(n || 0); return Math.floor(n / 60) + ':' + p2(n % 60); }
+
+V.caps = function (arg) {
+  var a = String(arg || '').split('/'), tab = a[0] || 'run', m = a[1] || CP.m || monthOf(addDays(today(), -today().slice(8) * 1));
+  CP.m = m;
+  var tb = function (k, lb) { return '<a class="' + (tab === k ? 'on' : '') + '" onclick="go(\'caps/' + k + '/' + m + '\')">' + lb + '</a>'; };
+  var h = '<div class="tabs">' + tb('run', '변환') + tb('nomu', '노무사 양식 맞추기') + tb('src', '캡스 칸 맞추기') + '</div>';
+  h += tab === 'nomu' ? capsNomuView() : tab === 'src' ? capsSrcView() : capsRunView(m);
+  return { title: '캡스 근태 → 노무사', html: h, back: 'attsum' };
+};
+function capsRunView(m) {
+  var rec = capsRec(m), n = nomuCfg(), h = '';
+  h += '<div class="card"><h3>' + ic('down') + '① 캡스 엑셀 올리기</h3>' +
+    '<div class="sub" style="margin-bottom:8px">캡스에서 내려받은 근태(출입) 엑셀을 그대로 올리세요. 칸 이름을 보고 이름·날짜·출근·퇴근을 스스로 찾습니다. 하루에 여러 번 찍힌 기록이면 그날 처음을 출근, 마지막을 퇴근으로 봅니다.</div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end">' + fld('어느 달', '<input type="month" id="cpM" value="' + m + '" onchange="CP.m=this.value;go(\'caps/run/\'+this.value)">') +
+    fld('캡스 파일 (xlsx · csv)', '<input type="file" id="cpF" accept=".xlsx,.xls,.csv,.txt" onchange="capsUp(this)" style="width:auto">') + '</div>' +
+    (n.sample ? '' : '<div class="note" style="margin-top:8px">아직 실제 캡스 견본·노무사 양식을 받기 전입니다. 칸을 못 찾으면 「캡스 칸 맞추기」에서 고르면 되고, 견본을 받으면 제작자가 설정을 맞춰 둡니다.</div>') + '</div>';
+  if (!rec) return h + '<div class="card"><div class="sub">' + esc(m) + ' 변환 기록이 없습니다. 위에서 캡스 파일을 올리세요.</div></div>';
+  var sum = capsSum(rec.rows), fl = 0, un = {};
+  rec.rows.forEach(function (r) { var q = capsCalc(r); if (q.fl.length) fl++; if (!r.staff) un[r.cname || r.cno] = (un[r.cname || r.cno] || 0) + 1; });
+  h += '<div class="card"><h3>' + ic('check') + '② 확인 — ' + esc(m) + ' <span class="sub" style="font-weight:400">' + esc(rec.file || '') + ' · ' + esc(String(rec.at || '').replace('T', ' ').slice(0, 16)) + '</span></h3>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-bottom:10px">' + kpi('인원', sum.filter(function (x) { return x.staff; }).length + '<small>명</small>', '못 맞춘 이름 ' + Object.keys(un).length) +
+    kpi('출퇴근 기록', rec.rows.length + '<small>줄</small>', '읽기 ' + (rec.mode === 'event' ? '출입 기록' : '일별 출퇴근')) + kpi('확인 필요', fl + '<small>줄</small>', '지각·누락·12시간 등') + kpi('고친 줄', rec.rows.filter(function (r) { return r.edited; }).length + '<small>줄</small>', '사유 함께 남김') + '</div>';
+  if (Object.keys(un).length) {
+    h += '<div class="note" style="margin-bottom:8px"><b>직원을 못 찾은 이름</b> — 캡스 이름과 공장ONE 직원을 한 번 이어 두면 다음 달부터 자동입니다.<div style="margin-top:6px">' + Object.keys(un).map(function (nm) {
+      return '<div class="row" style="gap:6px;margin:4px 0;align-items:center"><b style="min-width:90px">' + esc(nm) + '</b><span class="sub">' + un[nm] + '줄</span><select onchange="capsAlias(\'' + esc(nm).replace(/'/g, '') + '\',this.value)">' + sel(activeStaff().map(function (s) { return [s.id, s.no + ' ' + s.name]; }), '', '직원 고르기') + '</select></div>';
+    }).join('') + '</div></div>';
+  }
+  h += '<div style="overflow:auto"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>근무일</th><th>총근무</th><th>연장</th><th>야간</th><th>휴일</th><th>지각</th><th>확인 필요</th><th></th></tr></thead><tbody>' +
+    sum.map(function (x) { var s = staffOf(x.staff); return '<tr><td>' + esc(s ? s.no : x.cno || '-') + '</td><td>' + esc(s ? s.name : x.cname) + (s ? '' : ' <span class="tag bad">못 찾음</span>') + (s && s.intern ? ' <span class="tag">실습생</span>' : '') + '</td><td>' + x.days + '</td><td>' + hmm(x.work) + '</td><td>' + hmm(x.ot) + '</td><td>' + hmm(x.night) + '</td><td>' + hmm(x.hol) + '</td><td>' + (x.lateN ? x.lateN + '회' : '') + '</td><td>' + (x.fl ? '<span class="tag warn">' + x.fl + '건</span>' : '') + '</td><td><button class="btn sm" onclick="capsPerson(\'' + (x.staff || '?' + esc(x.cname)) + '\')">보기·고치기</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
+  h += '<div class="card"><h3>' + ic('down') + '③ 내보내기</h3><div class="sub" style="margin-bottom:8px">노무사 양식: ' + (n.layout === 'grid' ? '사람마다 한 줄 · 날짜가 옆으로 (월간 근태표)' : '사람·날짜마다 한 줄') + ' · 시간은 ' + ({ hm: '8:30 모양', h: '8.5 (시간)', m: '분' }[n.tf]) + ' — 「노무사 양식 맞추기」에서 바꿉니다.</div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="capsExport(\'' + m + '\',\'xlsx\')">' + ic('down') + '노무사 양식 엑셀 받기</button><button class="btn" onclick="capsExport(\'' + m + '\',\'csv\')">CSV로 받기</button>' +
+    '<button class="btn" onclick="capsToAtt(\'' + m + '\')">' + ic('clock') + '공장ONE 출퇴근에 반영</button><button class="btn" onclick="capsFixCsv(\'' + m + '\')">고친 내역 CSV</button><button class="btn bad" onclick="capsDel(\'' + m + '\')">이 달 변환 지우기</button></div>' +
+    '<div class="sub" style="margin-top:8px">「출퇴근에 반영」하면 근태 집계·급여에서 그대로 씁니다. 이미 손으로 넣은 출퇴근은 덮어쓰지 않습니다.</div></div>';
+  return h;
+}
+function capsUp(inp) {
+  var m = (document.getElementById('cpM') || {}).value || CP.m;
+  capsReadFile(inp, function (aoa, fname) {
+    if (!aoa || !aoa.length) return toast('파일에서 읽은 줄이 없습니다');
+    CP.aoa = aoa; CP.file = fname;
+    var b = capsBuild(aoa, m);
+    if (!b.rows.length) { toast('이름·날짜·시각 칸을 못 찾았습니다. 「캡스 칸 맞추기」에서 골라 주세요.'); go('caps/src/' + m); return; }
+    var old = capsRec(m);
+    if (old && !confirm(m + ' 변환 기록이 이미 있습니다. 새 파일로 바꿀까요? (고친 내용도 다시 시작)')) return;
+    var c = capsCfg(); c.lastHead = b.head.map(String); c.lastMap = b.map; c.hRowLast = b.hRow;
+    put('capsmon', { id: old ? old.id : 'cm' + m.replace('-', ''), month: m, file: fname, at: nowIso(), by: ME.id, mode: b.mode, rows: b.rows });
+    chg('capsmon', m, '캡스 파일 읽음 ' + fname + ' · ' + b.rows.length + '줄' + (b.skip ? ' · 건너뛴 줄 ' + b.skip : ''));
+    toast(b.rows.length + '줄 읽었습니다' + (b.skip ? ' (건너뛴 줄 ' + b.skip + ')' : '')); go('caps/run/' + m); render();
+  });
+}
+function capsAlias(nm, sid) {
+  if (!sid) return; var c = capsCfg(); c.alias[String(nm).replace(/\s+/g, '')] = sid;
+  L('capsmon').forEach(function (rec) { var ch = false; rec.rows.forEach(function (r) { if (!r.staff && (r.cname || r.cno) === nm) { r.staff = sid; ch = true; } }); if (ch) put('capsmon', rec); });
+  save(); toast('이었습니다. 다음 달부터 자동으로 맞춥니다'); render();
+}
+function capsPerson(k) {
+  var rec = capsRec(CP.m); if (!rec) return;
+  var rows = rec.rows.filter(function (r) { return k.charAt(0) === '?' ? !r.staff && r.cname === k.slice(1) : r.staff === k; }), s = staffOf(k);
+  modal('<h3>' + esc(s ? s.no + ' ' + s.name : k.slice(1)) + ' — ' + esc(CP.m) + '</h3><div style="max-height:62vh;overflow:auto"><table class="t"><thead><tr><th>날짜</th><th>출근</th><th>퇴근</th><th>근무</th><th>연장</th><th>확인</th><th></th></tr></thead><tbody>' +
+    rows.map(function (r) { var q = capsCalc(r), i = rec.rows.indexOf(r); return '<tr><td>' + r.date.slice(5) + ' (' + '일월화수목금토'[dow(r.date)] + ')</td><td>' + esc(r.in || '-') + '</td><td>' + esc(r.out ? (r.next ? '다음날 ' : '') + r.out : '-') + '</td><td>' + hmm(q.c.work) + '</td><td>' + (q.c.ot ? hmm(q.c.ot) : '') + '</td><td>' + q.fl.map(function (f) { return '<span class="tag warn">' + esc(f) + '</span>'; }).join(' ') + (r.edited ? ' <span class="tag">고침: ' + esc(r.why) + '</span>' : '') + '</td><td><button class="btn sm" onclick="capsEdit(' + i + ')">고치기</button></td></tr>'; }).join('') +
+    '</tbody></table></div><div class="row" style="margin-top:10px;justify-content:flex-end"><button class="btn" onclick="capsAddDay(\'' + k + '\')">날짜 더하기 (기록 없는 날)</button><button class="btn" onclick="closeModal()">닫기</button></div>');
+}
+function capsEdit(i) {
+  var rec = capsRec(CP.m), r = rec && rec.rows[i]; if (!r) return;
+  modal('<h3>' + esc(r.date) + ' 출퇴근 고치기</h3>' + fld('출근', inp('ceIn', r.in, { type: 'time' })) + fld('퇴근', inp('ceOut', r.out, { type: 'time' })) +
+    '<label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="ceNx"' + (r.next ? ' checked' : '') + '> 퇴근이 다음날 (야간 근무)</label>' +
+    fld('휴가·결근 (있으면)', '<select id="ceLv">' + sel(['연차', '반차', '병가', '경조', '결근', '교육·실습'], r.leave || '', '없음') + '</select>') +
+    fld('고친 이유', inp('ceWhy', r.why, { ph: '예: 카드 안 찍음 — 반장 확인' }), { req: true }) +
+    '<div class="acts"><button class="btn" onclick="capsPerson(\'' + (r.staff || '?' + r.cname) + '\')">취소</button><button class="btn pri" onclick="capsEditSave(' + i + ')">저장</button></div>');
+}
+function capsEditSave(i) {
+  var rec = capsRec(CP.m), r = rec.rows[i], v = function (id) { return document.getElementById(id).value.trim(); }, why = v('ceWhy');
+  if (!why) return toast('고친 이유를 적어 주세요');
+  var before = (r.in || '-') + '~' + (r.out || '-'); r.in = v('ceIn'); r.out = v('ceOut'); r.next = document.getElementById('ceNx').checked; r.leave = v('ceLv'); r.why = why; r.edited = true;
+  r.hist = (r.hist || []).concat([{ at: nowIso(), by: ME.id, before: before, after: (r.in || '-') + '~' + (r.out || '-'), why: why }]);
+  put('capsmon', rec); chg('capsmon', CP.m + ' ' + r.date, before + ' → ' + (r.in || '-') + '~' + (r.out || '-'), why); toast('고쳤습니다'); capsPerson(r.staff || '?' + r.cname); render();
+}
+function capsAddDay(k) {
+  var d = prompt('기록이 없는 날짜 (예: ' + CP.m + '-05)'); if (!d) return; d = capsDate(d, CP.m); if (!d) return toast('날짜 모양이 아닙니다');
+  var rec = capsRec(CP.m), s = staffOf(k);
+  rec.rows.push({ k: k + '|' + d, staff: s ? s.id : '', cno: s ? s.no : '', cname: s ? s.name : k.slice(1), date: d, in: '', out: '', why: '', added: true });
+  rec.rows.sort(function (a, b) { return (a.cno + a.cname + a.date) < (b.cno + b.cname + b.date) ? -1 : 1; });
+  put('capsmon', rec); capsEdit(rec.rows.findIndex(function (r) { return r.k === k + '|' + d; }));
+}
+function capsDel(m) { var rec = capsRec(m); if (!rec || !confirm(m + ' 변환 기록을 지울까요? (출퇴근에 반영한 것은 그대로 남습니다)')) return; delRow('capsmon', rec.id); chg('capsmon', m, '변환 기록 지움'); render(); }
+function capsToAtt(m) {
+  var rec = capsRec(m); if (!rec) return; var add = 0, keep = 0, miss = 0;
+  rec.rows.forEach(function (r) {
+    if (!r.staff || !r.in) { if (!r.staff) miss++; return; }
+    var s = staffOf(r.staff), id = 'at' + r.date.replace(/-/g, '').slice(2) + s.id.slice(1), old = byId('att', id) || attOn(s.id, r.date), a = capsA(r);
+    if (old && old.in && old.src !== 'caps') { keep++; return; }
+    put('att', { id: old ? old.id : id, staff: s.id, date: r.date, ln: s.ln || '', in: a.in, out: a.out, leave: r.leave || '', src: 'caps', memo: r.edited ? '캡스 고침: ' + r.why : '캡스' }); add++;
+  });
+  chg('att', m, '캡스 출퇴근 반영 ' + add + '줄'); save();
+  toast('출퇴근 ' + add + '줄 반영' + (keep ? ' · 손으로 넣은 ' + keep + '줄은 그대로' : '') + (miss ? ' · 직원 못 찾은 ' + miss + '줄 빠짐' : '')); render();
+}
+function capsFixCsv(m) {
+  var rec = capsRec(m); if (!rec) return; var rows = [['날짜', '사번', '이름', '고치기 전', '고친 뒤', '사유', '고친 사람', '고친 때']];
+  rec.rows.forEach(function (r) { (r.hist || []).forEach(function (x) { var s = staffOf(r.staff) || {}, u = userOf(x.by) || {}; rows.push([r.date, s.no || r.cno, s.name || r.cname, x.before, x.after, x.why, u.name || '', String(x.at).replace('T', ' ').slice(0, 16)]); }); });
+  csvDown('캡스_고친내역_' + m + '.csv', rows);
+}
+/* ---------- 노무사 양식 ---------- */
+function nomuLines(t) { return String(t || '').split(/\n/).map(function (l) { var p = l.split('|'); return [p[0].trim(), (p[1] || '').trim()]; }).filter(function (x) { return x[0] || x[1]; }); }
+function nomuVal(k, r, q, s, n) {
+  var t = function (v) { v = Math.round(v || 0); if (!v && n.zeroBlank) return ''; return n.tf === 'h' ? Math.round(v / 60 * 100) / 100 : n.tf === 'm' ? v : hmm(v); };
+  s = s || {};
+  switch (k) {
+    case 'no': return s.no || r.cno || ''; case 'name': return s.name || r.cname || ''; case 'dept': return s.ln ? lineName(s.ln) : ((s.pos || '').match(/\((.*)\)/) || [, r.cdept || ''])[1];
+    case 'pos': return String(s.pos || '').replace(/\s*\(.*\)/, ''); case 'hire': return s.hire || '';
+    case 'date': return r.date || ''; case 'dow': return r.date ? '일월화수목금토'[dow(r.date)] : '';
+    case 'in': return r.in || ''; case 'out': return r.out ? (r.next ? '(익일)' : '') + r.out : ''; case 'inout': return r.in || r.out ? (r.in || '') + '~' + (r.out || '') : (r.leave || '');
+    case 'work': return t(q.c.work); case 'reg': return t(q.c.reg); case 'ot': return t(q.c.ot); case 'night': return t(q.c.night); case 'hol': return t(q.c.hol);
+    case 'late': return t(q.late); case 'early': return t(q.early); case 'leave': return r.leave || ''; case 'why': return r.why || ''; case 'flag': return q.fl.join(', ');
+    default: return '';
+  }
+}
+function nomuTitle(n, m) { return String(n.title || '').replace('{회사}', S.co.name || '').replace('{년}', m.slice(0, 4)).replace('{월}', +m.slice(5)); }
+function nomuAoa(m) {
+  var rec = capsRec(m), n = nomuCfg(), aoa = []; if (!rec) return aoa;
+  var rows = rec.rows.filter(function (r) { return r.staff; });
+  if (n.title) aoa.push([nomuTitle(n, m)]);
+  if (n.layout !== 'grid') {
+    var cols = nomuLines(n.cols); aoa.push(cols.map(function (c) { return c[0]; }));
+    rows.forEach(function (r) { var q = capsCalc(r), s = staffOf(r.staff); aoa.push(cols.map(function (c) { return nomuVal(c[1], r, q, s, n); })); });
+    return aoa;
+  }
+  var left = nomuLines(n.left), tot = nomuLines(n.tot), days = monthDays(m);
+  aoa.push(left.map(function (c) { return c[0]; }).concat(days.map(function (d) { return +d.slice(8); })).concat(tot.map(function (c) { return c[0]; })));
+  capsSum(rows).forEach(function (x) {
+    var s = staffOf(x.staff), by = {}; x.rows.forEach(function (r) { by[r.date] = r; });
+    var first = x.rows[0], tf = function (v) { v = Math.round(v || 0); if (!v && n.zeroBlank) return ''; return n.tf === 'h' ? Math.round(v / 60 * 100) / 100 : n.tf === 'm' ? v : hmm(v); };
+    aoa.push(left.map(function (c) { return nomuVal(c[1], first, capsCalc(first), s, n); })
+      .concat(days.map(function (d) { var r = by[d]; return r ? nomuVal(n.day, r, capsCalc(r), s, n) : ''; }))
+      .concat(tot.map(function (c) { var k = c[1]; return k === 'days' ? x.days : k === 'lateN' ? (x.lateN || (n.zeroBlank ? '' : 0)) : ['work', 'reg', 'ot', 'night', 'hol', 'late', 'early'].indexOf(k) >= 0 ? tf(x[k]) : nomuVal(k, first, capsCalc(first), s, n); })));
+  });
+  return aoa;
+}
+function capsExport(m, kind) {
+  var aoa = nomuAoa(m); if (aoa.length < 2) return toast('내보낼 줄이 없습니다 (직원을 못 찾은 줄은 빠집니다)');
+  var name = (nomuCfg().file || '근태_노무사') + '_' + m;
+  chg('capsmon', m, '노무사 양식 내보냄 (' + kind + ')'); save();
+  if (kind === 'csv') return csvDown(name + '.csv', aoa);
+  capsXlsx(function () { var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (aoa[nomuCfg().title ? 1 : 0] || []).map(function (h) { return { wch: Math.max(4, String(h).length * 2 + 2) }; }); XLSX.utils.book_append_sheet(wb, ws, m); XLSX.writeFile(wb, name + '.xlsx'); });
+}
+function capsNomuView() {
+  var n = nomuCfg(), fl = NOMU_F.map(function (f) { return '<code>' + f[0] + '</code> ' + esc(f[1]); }).join(' · ');
+  var prev = nomuAoa(CP.m).slice(0, 6), h = '<div class="card"><h3>' + ic('doc') + '노무사가 받는 엑셀 모양</h3>' +
+    '<div class="sub" style="margin-bottom:8px">노무사 양식 파일을 올리면 머리글을 읽어 자동으로 맞춥니다 (날짜가 1~31로 옆으로 늘어선 표면 「월간 근태표」로 알아봄). 그 뒤 아래 글에서 고칠 수 있습니다. 한 줄에 <b>머리글 | 항목</b>.</div>' +
+    '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">' + fld('노무사 양식 파일에서 읽기', '<input type="file" accept=".xlsx,.xls,.csv" onchange="nomuFromFile(this)" style="width:auto">') + '</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">' +
+    fld('모양', '<select id="nmL" onchange="nomuSave(true)">' + sel([['list', '사람·날짜마다 한 줄'], ['grid', '월간 근태표 (사람마다 한 줄, 날짜가 옆으로)']], n.layout) + '</select>') +
+    fld('시간 적는 법', '<select id="nmT">' + sel([['hm', '8:30 (시:분)'], ['h', '8.5 (시간, 소수)'], ['m', '510 (분)']], n.tf) + '</select>') +
+    fld('맨 위 제목 줄', inp('nmTi', n.title, { ph: '비우면 제목 없음' }), { hint: '{회사} {년} {월} 이 바뀜' }) + fld('파일 이름 앞부분', inp('nmFi', n.file || '근태_노무사')) + '</div>' +
+    '<label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="nmZ"' + (n.zeroBlank ? ' checked' : '') + '> 0은 빈칸으로</label>';
+  if (n.layout === 'grid') {
+    h += '<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">' + fld('왼쪽 칸 (머리글 | 항목)', '<textarea id="nmLe" style="min-height:120px;font-family:monospace">' + esc(n.left) + '</textarea>') +
+      fld('오른쪽 합계 칸 (머리글 | 항목)', '<textarea id="nmTo" style="min-height:120px;font-family:monospace">' + esc(n.tot) + '</textarea>') + '</div>' +
+      fld('날짜 칸에 넣을 것', '<select id="nmD">' + sel([['work', '근무시간'], ['inout', '출퇴근 시각 (08:30~17:30)'], ['in', '출근 시각'], ['ot', '연장 시간'], ['leave', '휴가 이름']], n.day) + '</select>');
+  } else h += fld('칸 (머리글 | 항목), 위에서부터 왼쪽→오른쪽', '<textarea id="nmC" style="min-height:200px;font-family:monospace">' + esc(n.cols) + '</textarea>');
+  h += '<div class="sub" style="margin:6px 0 10px;line-height:1.8">항목: ' + fl + '</div><button class="btn pri" onclick="nomuSave()">저장</button></div>';
+  h += '<div class="card"><h3>미리 보기 — ' + esc(CP.m) + ' (앞 몇 줄)</h3>' + (prev.length > 1 ? '<div style="overflow:auto"><table class="t">' + prev.map(function (r, i) { var tg = i === (n.title ? 1 : 0) ? 'th' : 'td'; return '<tr>' + r.map(function (c) { return '<' + tg + ' style="white-space:nowrap">' + esc(c) + '</' + tg + '>'; }).join('') + '</tr>'; }).join('') + '</table></div>' : '<div class="sub">이 달 변환 기록이 없어 미리 볼 수 없습니다.</div>') + '</div>';
+  return h;
+}
+function nomuSave(relayout) {
+  var n = nomuCfg(), g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
+  if (g('nmL') != null) n.layout = g('nmL'); if (g('nmT') != null) n.tf = g('nmT'); if (g('nmTi') != null) n.title = g('nmTi'); if (g('nmFi') != null) n.file = g('nmFi') || '근태_노무사';
+  var z = document.getElementById('nmZ'); if (z) n.zeroBlank = z.checked;
+  if (g('nmC') != null) n.cols = g('nmC'); if (g('nmLe') != null) n.left = g('nmLe'); if (g('nmTo') != null) n.tot = g('nmTo'); if (g('nmD') != null) n.day = g('nmD');
+  chg('cfg', 'nomu', '노무사 양식 설정 바꿈'); save(); if (!relayout) toast('저장했습니다'); render();
+}
+function nomuGuess(hd) { var n = capsNorm(hd), best = 'blank', bl = 0; Object.keys(NOMU_SYN).forEach(function (k) { NOMU_SYN[k].forEach(function (w) { var ww = capsNorm(w); if (n.indexOf(ww) >= 0 && ww.length + (n === ww ? 50 : 0) > bl) { bl = ww.length + (n === ww ? 50 : 0); best = k; } }); }); return best; }
+function nomuFromFile(inp) {
+  capsReadFile(inp, function (aoa, fname) {
+    var hi = capsHead(aoa, NOMU_SYN), head = (aoa[hi] || []).map(function (x) { return String(x).trim(); }), n = nomuCfg();
+    var dayIdx = head.map(function (x, i) { return /^(\d{1,2})(일)?$/.test(x) && +x.replace('일', '') >= 1 && +x.replace('일', '') <= 31 ? i : -1; }).filter(function (i) { return i >= 0; });
+    var ln = function (x) { return x + ' | ' + nomuGuess(x); };
+    if (dayIdx.length >= 28) { n.layout = 'grid'; n.left = head.slice(0, dayIdx[0]).filter(String).map(ln).join('\n'); n.tot = head.slice(dayIdx[dayIdx.length - 1] + 1).filter(String).map(ln).join('\n'); }
+    else { n.layout = 'list'; n.cols = head.filter(String).map(ln).join('\n'); }
+    if (hi > 0) { var t = (aoa[0] || []).filter(String).join(' '); if (t) n.title = t; }
+    n.file = fname.replace(/\.[^.]+$/, '').replace(/[\d-]+$/, '').trim() || n.file; n.sample = true;
+    chg('cfg', 'nomu', '노무사 양식 파일에서 읽음 ' + fname); save(); toast('양식을 읽었습니다. 항목이 맞는지 확인하세요'); render();
+  });
+}
+/* ---------- 캡스 칸 ---------- */
+function capsSrcView() {
+  var c = capsCfg(), head = CP.aoa ? (CP.aoa[c.hRowLast || 0] || []) : (c.lastHead || []), map = c.useSaved && Object.keys(c.map).length ? c.map : (c.lastMap || {});
+  var h = '<div class="card"><h3>' + ic('gear') + '캡스 엑셀의 어느 칸이 무엇인지</h3><div class="sub" style="margin-bottom:8px">보통은 자동으로 찾습니다. 못 찾거나 틀리면 여기서 고르고 「이대로 고정」하세요. 일별 출퇴근 표면 「출근 시각·퇴근 시각」을, 찍을 때마다 한 줄씩 나오는 출입 기록이면 「일시」(또는 날짜+시각)와 「출입 구분」을 고릅니다.</div>';
+  if (!head.length) return h + '<div class="sub">먼저 「변환」에서 캡스 파일을 한 번 올려 주세요.</div></div>';
+  h += '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">' + Object.keys(CAPS_FLD).map(function (k) {
+    return fld(CAPS_FLD[k], '<select id="cs_' + k + '">' + sel(head.map(function (x, i) { return [i, (i + 1) + '. ' + x]; }), map[k] != null ? map[k] : '', '없음') + '</select>');
+  }).join('') + '</div>' + fld('지각으로 보지 않는 여유 (분)', inp('csG', c.grace, { type: 'number', im: 'numeric' }), { hint: '시업 ' + W().start + ' · 예: 5분이면 08:35까지 지각 아님' }) +
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" onclick="capsSrcSave(true)">이대로 고정</button><button class="btn" onclick="capsSrcSave(false)">자동으로 찾기로 되돌림</button></div>' +
+    (c.useSaved ? '<div class="note" style="margin-top:8px">지금은 고정한 칸으로 읽습니다 (머리글 ' + ((c.hRow || 0) + 1) + '번째 줄).</div>' : '') + '</div>';
+  return h;
+}
+function capsSrcSave(fix) {
+  var c = capsCfg(), map = {};
+  Object.keys(CAPS_FLD).forEach(function (k) { var v = document.getElementById('cs_' + k).value; if (v !== '') map[k] = +v; });
+  c.grace = +(document.getElementById('csG').value || 0); c.useSaved = !!fix; if (fix) { c.map = map; c.hRow = c.hRowLast || 0; }
+  chg('cfg', 'caps', fix ? '캡스 칸 고정' : '캡스 칸 자동'); save();
+  if (CP.aoa) { var m = CP.m, b = capsBuild(CP.aoa, m), old = capsRec(m); if (b.rows.length && confirm('지금 올린 파일을 이 설정으로 다시 읽을까요?')) { put('capsmon', { id: old ? old.id : 'cm' + m.replace('-', ''), month: m, file: CP.file, at: nowIso(), by: ME.id, mode: b.mode, rows: b.rows }); go('caps/run/' + m); } }
+  toast('저장했습니다'); render();
+}

@@ -74,6 +74,7 @@ var NAV = [
   ['mysafe', '안전 (TBM·교육)', 'shield', 'wk', '현장 관리', 'nav_safe'],
   ['att', '출퇴근', 'clock', '*', '사람', 'nav_att'],
   ['attsum', '근태 집계', 'chart', 'adm fm ceo', '사람'],
+  ['caps', '캡스 → 노무사', 'down', 'adm fm ceo', '사람'],
   ['pay', '급여', 'card', 'adm ceo', '사람'],
   ['staff', '직원 정보', 'users', 'adm fm ceo', '사람'],
   ['foreign', '외국인 직원', 'globe', 'adm fm ceo', '사람'],
