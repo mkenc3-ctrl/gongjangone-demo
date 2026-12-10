@@ -149,8 +149,8 @@ V.caps = function (arg) {
   var a = String(arg || '').split('/'), tab = a[0] || 'run', m = a[1] || CP.m || monthOf(addDays(today(), -today().slice(8) * 1));
   CP.m = m;
   var tb = function (k, lb) { return '<a class="' + (tab === k ? 'on' : '') + '" onclick="go(\'caps/' + k + '/' + m + '\')">' + lb + '</a>'; };
-  var h = '<div class="tabs">' + tb('run', '변환') + tb('nomu', '노무사 양식 맞추기') + tb('src', '캡스 칸 맞추기') + '</div>';
-  h += tab === 'nomu' ? capsNomuView() : tab === 'src' ? capsSrcView() : capsRunView(m);
+  var h = '<div class="tabs">' + tb('run', '변환') + tb('nomu', '노무사 양식 맞추기') + tb('src', '캡스 칸 맞추기') + tb('send', '보내기 설정') + '</div>';
+  h += tab === 'send' ? capsMailView() : tab === 'nomu' ? capsNomuView() : tab === 'src' ? capsSrcView() : capsRunView(m);
   return { title: '캡스 근태 → 노무사', html: h, back: 'attsum' };
 };
 function capsRunView(m) {
@@ -174,7 +174,7 @@ function capsRunView(m) {
   h += '<div style="overflow:auto"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>근무일</th><th>총근무</th><th>연장</th><th>야간</th><th>휴일</th><th>지각</th><th>확인 필요</th><th></th></tr></thead><tbody>' +
     sum.map(function (x) { var s = staffOf(x.staff); return '<tr><td>' + esc(s ? s.no : x.cno || '-') + '</td><td>' + esc(s ? s.name : x.cname) + (s ? '' : ' <span class="tag bad">못 찾음</span>') + (s && s.intern ? ' <span class="tag">실습생</span>' : '') + '</td><td>' + x.days + '</td><td>' + hmm(x.work) + '</td><td>' + hmm(x.ot) + '</td><td>' + hmm(x.night) + '</td><td>' + hmm(x.hol) + '</td><td>' + (x.lateN ? x.lateN + '회' : '') + '</td><td>' + (x.fl ? '<span class="tag warn">' + x.fl + '건</span>' : '') + '</td><td><button class="btn sm" onclick="capsPerson(\'' + (x.staff || '?' + esc(x.cname)) + '\')">보기·고치기</button></td></tr>'; }).join('') + '</tbody></table></div></div>';
   h += '<div class="card"><h3>' + ic('down') + '③ 내보내기</h3><div class="sub" style="margin-bottom:8px">노무사 양식: ' + (n.layout === 'grid' ? '사람마다 한 줄 · 날짜가 옆으로 (월간 근태표)' : '사람·날짜마다 한 줄') + ' · 시간은 ' + ({ hm: '8:30 모양', h: '8.5 (시간)', m: '분' }[n.tf]) + ' — 「노무사 양식 맞추기」에서 바꿉니다.</div>' +
-    '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="capsExport(\'' + m + '\',\'xlsx\')">' + ic('down') + '노무사 양식 엑셀 받기</button><button class="btn" onclick="capsExport(\'' + m + '\',\'csv\')">CSV로 받기</button>' +
+    capsSendBox(m, rec, fl, Object.keys(un).length) + '<div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="capsExport(\'' + m + '\',\'xlsx\')">' + ic('down') + '노무사 양식 엑셀 받기</button><button class="btn" onclick="capsExport(\'' + m + '\',\'csv\')">CSV로 받기</button>' +
     '<button class="btn" onclick="capsToAtt(\'' + m + '\')">' + ic('clock') + '공장ONE 출퇴근에 반영</button><button class="btn" onclick="capsFixCsv(\'' + m + '\')">고친 내역 CSV</button><button class="btn bad" onclick="capsDel(\'' + m + '\')">이 달 변환 지우기</button></div>' +
     '<div class="sub" style="margin-top:8px">「출퇴근에 반영」하면 근태 집계·급여에서 그대로 씁니다. 이미 손으로 넣은 출퇴근은 덮어쓰지 않습니다.</div></div>';
   return h;
@@ -191,7 +191,7 @@ function capsUp(inp) {
     var c = capsCfg(); c.lastHead = b.head.map(String); c.lastMap = b.map; c.hRowLast = b.hRow;
     put('capsmon', { id: old ? old.id : 'cm' + m.replace('-', ''), month: m, file: fname, at: nowIso(), by: ME.id, mode: b.mode, rows: b.rows });
     chg('capsmon', m, '캡스 파일 읽음 ' + fname + ' · ' + b.rows.length + '줄' + (b.skip ? ' · 건너뛴 줄 ' + b.skip : ''));
-    toast(b.rows.length + '줄 읽었습니다' + (b.skip ? ' (건너뛴 줄 ' + b.skip + ')' : '')); go('caps/run/' + m); render();
+    toast(b.rows.length + '줄 읽었습니다' + (b.skip ? ' (건너뛴 줄 ' + b.skip + ')' : '')); go('caps/run/' + m); render(); capsAuto(m);
   });
 }
 function capsAlias(nm, sid) {
@@ -346,4 +346,74 @@ function capsSrcSave(fix) {
   chg('cfg', 'caps', fix ? '캡스 칸 고정' : '캡스 칸 자동'); save();
   if (CP.aoa) { var m = CP.m, b = capsBuild(CP.aoa, m), old = capsRec(m); if (b.rows.length && confirm('지금 올린 파일을 이 설정으로 다시 읽을까요?')) { put('capsmon', { id: old ? old.id : 'cm' + m.replace('-', ''), month: m, file: CP.file, at: nowIso(), by: ME.id, mode: b.mode, rows: b.rows }); go('caps/run/' + m); } }
   toast('저장했습니다'); render();
+}
+
+/* ---------- 노무사에게 파일 보내기 (2026-12-10) ----------
+   캡스 파일을 올리면 노무사 양식을 바로 만들고, 「노무사에게 보내기」 한 번으로 파일을 넘깁니다. 서버 없음.
+   - 휴대폰·윈도 크롬: 공유 창이 열려 카톡·메일 등을 고르면 파일이 붙은 채로 보냄 (받는 메일·제목·본문은 미리 채움)
+   - 공유 창이 없는 브라우저: 파일 내려받기 + 메일 쓰기 창(받는 사람·제목·본문 채움) → 파일만 끌어 붙임
+   - 직원 개인정보가 회사 밖으로 나가므로 보내기 전 한 번 확인하고, 보낸 기록을 남김 */
+function mailCfg() {
+  var c = S.cfg.mail || (S.cfg.mail = {});
+  if (c.subj == null) c.subj = '[{회사}] {년}년 {월}월 근태 자료';
+  if (c.body == null) c.body = '{노무사}님, 안녕하세요.\n{회사} {년}년 {월}월 근태 자료를 보내 드립니다.\n\n- 인원: {인원}명\n- 고친 줄: {고친줄}줄 (사유는 비고 칸)\n\n확인 부탁드립니다.\n{보내는사람} 드림';
+  c.sent = c.sent || [];
+  return c;
+}
+function mailFill(s, m) {
+  var c = mailCfg(), rec = capsRec(m) || { rows: [] }, sum = capsSum(rec.rows.filter(function (r) { return r.staff; }));
+  return String(s || '').replace(/\{회사\}/g, S.co.name || '').replace(/\{년\}/g, m.slice(0, 4)).replace(/\{월\}/g, +m.slice(5)).replace(/\{노무사\}/g, c.who || '노무사')
+    .replace(/\{인원\}/g, sum.length).replace(/\{고친줄\}/g, rec.rows.filter(function (r) { return r.edited; }).length).replace(/\{보내는사람\}/g, (ME && ME.name) || '');
+}
+function capsMailView() {
+  var c = mailCfg(), h = '<div class="card"><h3>' + ic('gear') + '노무사에게 보내기</h3>' +
+    '<div class="sub" style="margin-bottom:8px">캡스 파일을 올리면 노무사 양식이 바로 만들어지고, 「노무사에게 보내기」를 누르면 파일이 붙은 채로 카톡·메일 보내기 창이 열립니다. 한 번 적어 두면 매달 그대로 씁니다.</div>' +
+    '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">' +
+    fld('노무사(사무소) 이름', inp('mlWho', c.who, { ph: '예: OO노무법인 김OO 노무사' })) +
+    fld('노무사 메일', inp('mlTo', c.to, { type: 'email', ph: '예: labor@example.com' }), { hint: '카톡으로만 보내면 비워 둬도 됩니다' }) +
+    fld('참조 메일 (회사 담당자 등)', inp('mlCc', c.cc, { ph: '여러 개는 쉼표로' })) + '</div>' +
+    fld('제목', inp('mlSubj', c.subj)) + fld('본문 (카톡에도 같이 붙음)', '<textarea id="mlBody" style="min-height:150px">' + esc(c.body) + '</textarea>', { hint: '{회사} {년} {월} {노무사} {인원} {고친줄} {보내는사람} 이 바뀝니다' }) +
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn pri" onclick="capsMailSave()">저장</button></div></div>';
+  h += '<div class="card"><h3>보낸 기록</h3>' + (c.sent.length ? '<table class="t"><thead><tr><th>보낸 때</th><th>달</th><th>받는 곳</th><th>방법</th><th>보낸 사람</th></tr></thead><tbody>' + c.sent.slice().reverse().slice(0, 24).map(function (x) { var u = userOf(x.by) || {}; return '<tr><td>' + esc(String(x.at).replace('T', ' ').slice(0, 16)) + '</td><td>' + esc(x.m) + '</td><td>' + esc(x.to) + '</td><td>' + esc(x.how) + '</td><td>' + esc(u.name || '') + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">아직 보낸 적이 없습니다.</div>') + '</div>';
+  return h;
+}
+function capsMailSave() {
+  var c = mailCfg(), v = function (id) { return document.getElementById(id).value.trim(); };
+  var to = v('mlTo'); if (to && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to)) return toast('메일 모양이 아닙니다');
+  c.who = v('mlWho'); c.to = to; c.cc = v('mlCc'); c.subj = v('mlSubj'); c.body = document.getElementById('mlBody').value;
+  chg('cfg', 'mail', '노무사 보내기 설정 바꿈 (' + (c.who || to || '-') + ')'); save(); toast('저장했습니다'); render();
+}
+function capsSendBox(m, rec, fl, un) {
+  var c = mailCfg(), last = c.sent.filter(function (x) { return x.m === m; }).pop();
+  return '<div class="note" style="margin-bottom:10px;border-left-color:#C2410C"><b>노무사에게 보내기</b>' + (c.who || c.to ? ' — ' + esc(c.who || '') + ' ' + esc(c.to || '') : ' — <a style="cursor:pointer" onclick="go(\'caps/send/' + m + '\')">노무사 이름·메일 적어 두기</a>') +
+    (last ? ' · <span class="tag ok">' + esc(String(last.at).replace('T', ' ').slice(5, 16)) + ' 보냄 (' + esc(last.how) + ')</span>' : '') +
+    (fl || un ? '<div class="sub" style="margin-top:4px">확인 필요 ' + fl + '줄' + (un ? ' · 못 찾은 이름 ' + un : '') + ' — 고친 뒤 보내는 것을 권합니다.</div>' : '<div class="sub" style="margin-top:4px">확인 필요한 줄이 없습니다. 바로 보내도 됩니다.</div>') +
+    '<div class="row" style="margin-top:8px"><button class="btn pri" onclick="capsSend(\'' + m + '\')">' + ic('down') + (last ? '다시 보내기' : '노무사에게 보내기') + '</button></div></div>';
+}
+function capsBlob(m, cb) {
+  var aoa = nomuAoa(m); if (aoa.length < 2) return toast('보낼 줄이 없습니다 (직원을 못 찾은 줄은 빠집니다)');
+  var n = nomuCfg(), name = (n.file || '근태_노무사') + '_' + m + '.xlsx';
+  capsXlsx(function () { var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (aoa[n.title ? 1 : 0] || []).map(function (h) { return { wch: Math.max(4, String(h).length * 2 + 2) }; }); XLSX.utils.book_append_sheet(wb, ws, m); cb(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name, wb); });
+}
+function capsSendLog(m, how, to) { var c = mailCfg(); c.sent.push({ m: m, at: nowIso(), by: ME ? ME.id : '', to: to, how: how }); chg('capsmon', m, '노무사에게 보냄 (' + how + ') ' + to); save(); }
+function capsSend(m) {
+  var c = mailCfg(), subj = mailFill(c.subj, m), body = mailFill(c.body, m), who = c.who || c.to || '노무사';
+  if (!confirm(who + ' 에게 「' + subj + '」\n직원 근태 자료(엑셀)를 보냅니다. 보낼까요?')) return;
+  capsBlob(m, function (blob, name, wb) {
+    var file = null; try { file = new File([blob], name, { type: blob.type }); } catch (e) { }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: subj, text: body }).then(function () { capsSendLog(m, '공유 (카톡·메일 등)', who); toast('보냈습니다'); render(); })
+        .catch(function (e) { if (e && e.name === 'AbortError') toast('보내기를 취소했습니다'); else capsMailto(m, c, subj, body, name, wb); });
+    } else capsMailto(m, c, subj, body, name, wb);
+  });
+}
+function capsMailto(m, c, subj, body, name, wb) {
+  XLSX.writeFile(wb, name);
+  if (c.to) location.href = 'mailto:' + encodeURIComponent(c.to) + '?' + (c.cc ? 'cc=' + encodeURIComponent(c.cc) + '&' : '') + 'subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body + '\n\n(붙임: ' + name + ')');
+  capsSendLog(m, '파일 받기 + 메일 창', c.who || c.to || '노무사');
+  modal('<h3>파일을 받았습니다 — 붙여서 보내세요</h3><div class="sub" style="line-height:1.8">' + (c.to ? '메일 쓰기 창을 열었습니다 (받는 사람·제목·본문 채움).<br>' : '') + '① 방금 받은 <b>' + esc(name) + '</b> 를 메일·카톡에 끌어다 놓고<br>② 내용을 확인한 뒤 보내세요.<br><br>아래 글은 복사해 그대로 쓰면 됩니다.</div><textarea style="min-height:120px;margin-top:8px">' + esc((c.to ? '받는 사람: ' + c.to + '\n' : '') + '제목: ' + subj + '\n\n' + body) + '</textarea><div class="acts"><button class="btn pri" onclick="closeModal();render()">닫기</button></div>');
+}
+function capsAuto(m) {
+  toast('노무사 양식을 만들었습니다 — 확인 뒤 「노무사에게 보내기」를 누르세요');
+  setTimeout(function () { var b = document.querySelector('[onclick^="capsSend("]'); if (b) b.scrollIntoView({ block: 'center' }); }, 300);
 }
