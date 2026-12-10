@@ -211,13 +211,14 @@ function capsEdit(i) {
   modal('<h3>' + esc(r.date) + ' 출퇴근 고치기</h3>' + fld('출근', inp('ceIn', r.in, { type: 'time' })) + fld('퇴근', inp('ceOut', r.out, { type: 'time' })) +
     '<label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="ceNx"' + (r.next ? ' checked' : '') + '> 퇴근이 다음날 (야간 근무)</label>' +
     fld('휴가·결근 (있으면)', '<select id="ceLv">' + sel(['연차', '반차', '병가', '경조', '결근', '교육·실습'], r.leave || '', '없음') + '</select>') +
+    fld('야간특근 (시간, 있으면)', inp('ceNx', r.nx || '', { type: 'number', im: 'decimal', attr: ' step="0.5"' })) +
     fld('고친 이유', inp('ceWhy', r.why, { ph: '예: 카드 안 찍음 — 반장 확인' }), { req: true }) +
     '<div class="acts"><button class="btn" onclick="capsPerson(\'' + (r.staff || '?' + r.cname) + '\')">취소</button><button class="btn pri" onclick="capsEditSave(' + i + ')">저장</button></div>');
 }
 function capsEditSave(i) {
   var rec = capsRec(CP.m), r = rec.rows[i], v = function (id) { return document.getElementById(id).value.trim(); }, why = v('ceWhy');
   if (!why) return toast('고친 이유를 적어 주세요');
-  var before = (r.in || '-') + '~' + (r.out || '-'); r.in = v('ceIn'); r.out = v('ceOut'); r.next = document.getElementById('ceNx').checked; r.leave = v('ceLv'); r.why = why; r.edited = true;
+  var before = (r.in || '-') + '~' + (r.out || '-'); r.in = v('ceIn'); r.out = v('ceOut'); r.next = document.getElementById('ceNx').checked; r.leave = v('ceLv'); r.nx = v('ceNx') ? +v('ceNx') : ''; r.why = why; r.edited = true;
   r.hist = (r.hist || []).concat([{ at: nowIso(), by: ME.id, before: before, after: (r.in || '-') + '~' + (r.out || '-'), why: why }]);
   put('capsmon', rec); chg('capsmon', CP.m + ' ' + r.date, before + ' → ' + (r.in || '-') + '~' + (r.out || '-'), why); toast('고쳤습니다'); capsPerson(r.staff || '?' + r.cname); render();
 }
@@ -265,6 +266,7 @@ function nomuAoa(m) {
   var rec = capsRec(m), n = nomuCfg(), aoa = []; if (!rec) return aoa;
   var rows = rec.rows.filter(function (r) { return r.staff; });
   if (n.title) aoa.push([nomuTitle(n, m)]);
+  if (n.layout === 'block') return aoa.concat(nomuBlock(m).aoa);
   if (n.layout !== 'grid') {
     var cols = nomuLines(n.cols); aoa.push(cols.map(function (c) { return c[0]; }));
     rows.forEach(function (r) { var q = capsCalc(r), s = staffOf(r.staff); aoa.push(cols.map(function (c) { return nomuVal(c[1], r, q, s, n); })); });
@@ -286,6 +288,7 @@ function capsExport(m, kind) {
   var name = (nomuCfg().file || '근태_노무사') + '_' + m;
   chg('capsmon', m, '노무사 양식 내보냄 (' + kind + ')'); save();
   if (kind === 'csv') return csvDown(name + '.csv', aoa);
+  if (nomuCfg().layout === 'block') return nomuBlockXlsx(m, function (blob, fn) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fn; a.click(); });
   capsXlsx(function () { var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (aoa[nomuCfg().title ? 1 : 0] || []).map(function (h) { return { wch: Math.max(4, String(h).length * 2 + 2) }; }); XLSX.utils.book_append_sheet(wb, ws, m); XLSX.writeFile(wb, name + '.xlsx'); });
 }
 function capsNomuView() {
@@ -294,11 +297,14 @@ function capsNomuView() {
     '<div class="sub" style="margin-bottom:8px">노무사 양식 파일을 올리면 머리글을 읽어 자동으로 맞춥니다 (날짜가 1~31로 옆으로 늘어선 표면 「월간 근태표」로 알아봄). 그 뒤 아래 글에서 고칠 수 있습니다. 한 줄에 <b>머리글 | 항목</b>.</div>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">' + fld('노무사 양식 파일에서 읽기', '<input type="file" accept=".xlsx,.xls,.csv" onchange="nomuFromFile(this)" style="width:auto">') + '</div>' +
     '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">' +
-    fld('모양', '<select id="nmL" onchange="nomuSave(true)">' + sel([['list', '사람·날짜마다 한 줄'], ['grid', '월간 근태표 (사람마다 한 줄, 날짜가 옆으로)']], n.layout) + '</select>') +
+    fld('모양', '<select id="nmL" onchange="nomuSave(true)">' + sel([['block', '사람마다 여러 줄 (정상·연장·야간… 날짜가 옆으로, 승산정밀 노무사 양식)'], ['list', '사람·날짜마다 한 줄'], ['grid', '월간 근태표 (사람마다 한 줄, 날짜가 옆으로)']], n.layout) + '</select>') +
     fld('시간 적는 법', '<select id="nmT">' + sel([['hm', '8:30 (시:분)'], ['h', '8.5 (시간, 소수)'], ['m', '510 (분)']], n.tf) + '</select>') +
     fld('맨 위 제목 줄', inp('nmTi', n.title, { ph: '비우면 제목 없음' }), { hint: '{회사} {년} {월} 이 바뀜' }) + fld('파일 이름 앞부분', inp('nmFi', n.file || '근태_노무사')) + '</div>' +
     '<label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="nmZ"' + (n.zeroBlank ? ' checked' : '') + '> 0은 빈칸으로</label>';
-  if (n.layout === 'grid') {
+  if (n.layout === 'block') {
+    h += fld('사람마다 줄 (머리글 | 항목), 위에서 아래로', '<textarea id="nmBk" style="min-height:220px;font-family:monospace">' + esc(n.blk || NOMU_BLK) + '</textarea>', { hint: '항목: date 날짜 · dow 요일 · reg 정상 · ot 연장 · night 야간 · nightx 야간특근 · hol 휴일근무(토·일·공휴일 근무) · phol 공휴일유급 · leave 연차사용 · wkhol 주휴일(일요일 8) — 모두 시간, 0.5시간 단위' }) +
+      fld('사람 순서 (한 줄에 한 명, 비우면 사번 순)', '<textarea id="nmOr" style="min-height:90px">' + esc((n.order || []).join('\n')) + '</textarea>', { hint: '노무사 양식 파일을 올리면 그 순서를 그대로 가져옵니다. 없는 사람은 뒤에 붙습니다.' });
+  } else if (n.layout === 'grid') {
     h += '<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px">' + fld('왼쪽 칸 (머리글 | 항목)', '<textarea id="nmLe" style="min-height:120px;font-family:monospace">' + esc(n.left) + '</textarea>') +
       fld('오른쪽 합계 칸 (머리글 | 항목)', '<textarea id="nmTo" style="min-height:120px;font-family:monospace">' + esc(n.tot) + '</textarea>') + '</div>' +
       fld('날짜 칸에 넣을 것', '<select id="nmD">' + sel([['work', '근무시간'], ['inout', '출퇴근 시각 (08:30~17:30)'], ['in', '출근 시각'], ['ot', '연장 시간'], ['leave', '휴가 이름']], n.day) + '</select>');
@@ -311,7 +317,7 @@ function nomuSave(relayout) {
   var n = nomuCfg(), g = function (id) { var e = document.getElementById(id); return e ? e.value : null; };
   if (g('nmL') != null) n.layout = g('nmL'); if (g('nmT') != null) n.tf = g('nmT'); if (g('nmTi') != null) n.title = g('nmTi'); if (g('nmFi') != null) n.file = g('nmFi') || '근태_노무사';
   var z = document.getElementById('nmZ'); if (z) n.zeroBlank = z.checked;
-  if (g('nmC') != null) n.cols = g('nmC'); if (g('nmLe') != null) n.left = g('nmLe'); if (g('nmTo') != null) n.tot = g('nmTo'); if (g('nmD') != null) n.day = g('nmD');
+  if (g('nmC') != null) n.cols = g('nmC'); if (g('nmLe') != null) n.left = g('nmLe'); if (g('nmTo') != null) n.tot = g('nmTo'); if (g('nmD') != null) n.day = g('nmD'); if (g('nmBk') != null) n.blk = g('nmBk'); if (g('nmOr') != null) n.order = g('nmOr').split(/\n/).map(function (x) { return x.trim(); }).filter(String);
   chg('cfg', 'nomu', '노무사 양식 설정 바꿈'); save(); if (!relayout) toast('저장했습니다'); render();
 }
 function nomuGuess(hd) { var n = capsNorm(hd), best = 'blank', bl = 0; Object.keys(NOMU_SYN).forEach(function (k) { NOMU_SYN[k].forEach(function (w) { var ww = capsNorm(w); if (n.indexOf(ww) >= 0 && ww.length + (n === ww ? 50 : 0) > bl) { bl = ww.length + (n === ww ? 50 : 0); best = k; } }); }); return best; }
@@ -320,6 +326,7 @@ function nomuFromFile(inp) {
     var hi = capsHead(aoa, NOMU_SYN), head = (aoa[hi] || []).map(function (x) { return String(x).trim(); }), n = nomuCfg();
     var dayIdx = head.map(function (x, i) { return /^(\d{1,2})(일)?$/.test(x) && +x.replace('일', '') >= 1 && +x.replace('일', '') <= 31 ? i : -1; }).filter(function (i) { return i >= 0; });
     var ln = function (x) { return x + ' | ' + nomuGuess(x); };
+    var bk = nomuBlockRead(aoa); if (bk) { n.layout = 'block'; n.blk = bk.blk; n.order = bk.order; n.title = bk.title; n.file = fname.replace(/\.[^.]+$/, '').replace(/^\d+월\s*/, '{월}월 ').trim(); n.sample = true; chg('cfg', 'nomu', '노무사 양식 파일에서 읽음 ' + fname + ' (사람마다 ' + bk.n + '줄, ' + bk.order.length + '명)'); save(); toast('노무사 양식을 읽었습니다: 사람마다 ' + bk.n + '줄 · ' + bk.order.length + '명 순서'); render(); return; }
     if (dayIdx.length >= 28) { n.layout = 'grid'; n.left = head.slice(0, dayIdx[0]).filter(String).map(ln).join('\n'); n.tot = head.slice(dayIdx[dayIdx.length - 1] + 1).filter(String).map(ln).join('\n'); }
     else { n.layout = 'list'; n.cols = head.filter(String).map(ln).join('\n'); }
     if (hi > 0) { var t = (aoa[0] || []).filter(String).join(' '); if (t) n.title = t; }
@@ -391,6 +398,7 @@ function capsSendBox(m, rec, fl, un) {
     '<div class="row" style="margin-top:8px"><button class="btn pri" onclick="capsSend(\'' + m + '\')">' + ic('down') + (last ? '다시 보내기' : '노무사에게 보내기') + '</button></div></div>';
 }
 function capsBlob(m, cb) {
+  if (nomuCfg().layout === 'block') return nomuBlockXlsx(m, function (blob, fn) { cb(blob, fn, { block: blob }); });
   var aoa = nomuAoa(m); if (aoa.length < 2) return toast('보낼 줄이 없습니다 (직원을 못 찾은 줄은 빠집니다)');
   var n = nomuCfg(), name = (n.file || '근태_노무사') + '_' + m + '.xlsx';
   capsXlsx(function () { var wb = XLSX.utils.book_new(), ws = XLSX.utils.aoa_to_sheet(aoa); ws['!cols'] = (aoa[n.title ? 1 : 0] || []).map(function (h) { return { wch: Math.max(4, String(h).length * 2 + 2) }; }); XLSX.utils.book_append_sheet(wb, ws, m); cb(new Blob([XLSX.write(wb, { type: 'array', bookType: 'xlsx' })], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name, wb); });
@@ -408,7 +416,7 @@ function capsSend(m) {
   });
 }
 function capsMailto(m, c, subj, body, name, wb) {
-  XLSX.writeFile(wb, name);
+  if (wb && wb.block) { var a = document.createElement('a'); a.href = URL.createObjectURL(wb.block); a.download = name; a.click(); } else XLSX.writeFile(wb, name);
   if (c.to) location.href = 'mailto:' + encodeURIComponent(c.to) + '?' + (c.cc ? 'cc=' + encodeURIComponent(c.cc) + '&' : '') + 'subject=' + encodeURIComponent(subj) + '&body=' + encodeURIComponent(body + '\n\n(붙임: ' + name + ')');
   capsSendLog(m, '파일 받기 + 메일 창', c.who || c.to || '노무사');
   modal('<h3>파일을 받았습니다 — 붙여서 보내세요</h3><div class="sub" style="line-height:1.8">' + (c.to ? '메일 쓰기 창을 열었습니다 (받는 사람·제목·본문 채움).<br>' : '') + '① 방금 받은 <b>' + esc(name) + '</b> 를 메일·카톡에 끌어다 놓고<br>② 내용을 확인한 뒤 보내세요.<br><br>아래 글은 복사해 그대로 쓰면 됩니다.</div><textarea style="min-height:120px;margin-top:8px">' + esc((c.to ? '받는 사람: ' + c.to + '\n' : '') + '제목: ' + subj + '\n\n' + body) + '</textarea><div class="acts"><button class="btn pri" onclick="closeModal();render()">닫기</button></div>');
@@ -416,4 +424,109 @@ function capsMailto(m, c, subj, body, name, wb) {
 function capsAuto(m) {
   toast('노무사 양식을 만들었습니다 — 확인 뒤 「노무사에게 보내기」를 누르세요');
   setTimeout(function () { var b = document.querySelector('[onclick^="capsSend("]'); if (b) b.scrollIntoView({ block: 'center' }); }, 300);
+}
+
+/* ---------- 사람마다 여러 줄 양식 (승산정밀 노무사 양식, 2026-12-10) ----------
+   제목 한 줄 → 사람마다 [번호 | 이름 | 날짜·요일·정상·연장·야간·야간특근·휴일근무·공휴일유급·연차사용·주휴일(일)] 10줄
+   날짜 칸 1~31 (D~AH), 끝 칸 AI 에 합계(SUM). 일요일 칸 노란 바탕, 이름·합계 칸 연두 바탕. 시간 단위, 0.5시간 */
+var NOMU_BLK = '날짜 | date\n요일 | dow\n정상 | reg\n연장 | ot\n야간 | night\n야간특근 | nightx\n휴일근무 | hol\n공휴일유급 | phol\n연차사용 | leave\n주휴일(일) | wkhol';
+var BLK_KEY = { '날짜': 'date', '요일': 'dow', '정상': 'reg', '연장': 'ot', '야간': 'night', '야간특근': 'nightx', '휴일근무': 'hol', '공휴일유급': 'phol', '연차사용': 'leave', '주휴일(일)': 'wkhol', '주휴일': 'wkhol', '휴일': 'hol', '연차': 'leave', '특근': 'nightx' };
+function hh05(min) { var h = Math.floor((min || 0) / 30) / 2; return h > 0 ? h : ''; }
+// 하루 값 (승산정밀 노무사 양식 11월분에서 확인한 규칙)
+//  평일: 정상 = 시업~종업(08:30~17:30) 안에서 일한 시간(점심 뺌), 연장 = 종업 뒤 일한 시간 — 늦게 오면 정상만 줄어듦
+//  토요일(무급휴무일) 근무: 모두 연장 / 일요일·공휴일 근무: 휴일근무
+//  야간 = 22:00~06:00 안의 시간, 저녁에 시작하는 야간 근무자는 앞 8시간 정상·나머지 연장
+//  주휴일(일) = 일요일 8시간 (입사일 전·퇴사 뒤 빼기), 공휴일유급 = 평일 공휴일 8시간
+//  야간특근은 규칙을 아직 몰라 비워 둠 → 「고치기」에서 직접 넣음 (r.nx)
+function mn(hm) { return +hm.slice(0, 2) * 60 + +hm.slice(3, 5); }
+function blkDay(r, d, s) {
+  var o = {}, w = W(), sun = dow(d) === 0, sat = dow(d) === 6, ph = (S.cfg.holidays || []).indexOf(d) >= 0, day8 = (w.day || 480) / 60;
+  var hired = !s || ((!s.hire || s.hire <= d) && (!s.left || s.left >= d));
+  if (sun && hired) o.wkhol = day8;
+  if (ph && !sun && !sat && hired) o.phol = day8;
+  if (!r) return o;
+  var lv = r.leave || '';
+  if (/연차|경조|병가/.test(lv) && !r.in) o.leave = day8;
+  if (/반차/.test(lv)) o.leave = day8 / 2;
+  if (r.nx) o.nightx = +r.nx;
+  if (!(r.in && r.out)) return o;
+  var a = mn(r.in), b = mn(r.out) + (r.next || r.out < r.in ? 1440 : 0), st = mn(w.start), en = mn(w.end), brk = function (x, y) { var t2 = 0; (w.breaks || []).forEach(function (k) { [0, 1440].forEach(function (o2) { t2 += Math.max(0, Math.min(y, mn(k[1]) + o2) - Math.max(x, mn(k[0]) + o2)); }); }); return t2; };
+  var span = function (x, y) { return y > x ? y - x - brk(x, y) : 0; }, work = span(a, b);
+  var nf = mn(w.nightFrom || '22:00'), nt = mn(w.nightTo || '06:00'), night = 0;
+  [-1440, 0, 1440].forEach(function (o2) { var x = Math.max(a, nf + o2), y = Math.min(b, nt + 1440 + o2); if (y > x) night += y - x - brk(x, y); });
+  if (night) o.night = hh05(night);
+  if (sun || ph) { o.hol = hh05(work); return o; }
+  if (sat) { o.ot = hh05(work); return o; }
+  if (a >= en) { o.reg = hh05(Math.min(work, w.day || 480)); o.ot = hh05(work - Math.min(work, w.day || 480)); return o; }   // 저녁 시작 야간 근무
+  o.reg = hh05(span(Math.max(a, st), Math.min(b, en))); o.ot = hh05(span(Math.max(a, en), b));
+  return o;
+}
+function nomuBlock(m) {
+  var n = nomuCfg(), rec = capsRec(m), rows = rec ? rec.rows.filter(function (r) { return r.staff; }) : [], days = monthDays(m);
+  var blk = nomuLines(n.blk || NOMU_BLK), by = {};
+  rows.forEach(function (r) { (by[r.staff] = by[r.staff] || {})[r.date] = r; });
+  var ids = Object.keys(by), order = (n.order || []).map(function (nm) { var s = capsStaff('', nm); return s && s.id; }).filter(Boolean);
+  ids.sort(function (a, b) { var ia = order.indexOf(a), ib = order.indexOf(b); if (ia < 0) ia = 999; if (ib < 0) ib = 999; if (ia !== ib) return ia - ib; return (staffOf(a).no || '') < (staffOf(b).no || '') ? -1 : 1; });
+  var aoa = [], ppl = [];
+  ids.forEach(function (sid, pi) {
+    var s = staffOf(sid), per = days.map(function (d) { return blkDay(by[sid][d], d, s); });
+    blk.forEach(function (b, bi) {
+      var k = b[1], line = [bi === 0 ? pi + 1 : '', bi === 0 ? s.name : '', b[0]];
+      for (var i = 0; i < 31; i++) {
+        var d = days[i];
+        line.push(!d ? '' : k === 'date' ? i + 1 : k === 'dow' ? '일월화수목금토'[dow(d)] : (per[i][k] == null ? '' : per[i][k]));
+      }
+      line.push(k === 'date' || k === 'dow' ? '' : line.slice(3).reduce(function (a, v) { return a + (typeof v === 'number' ? v : 0); }, 0));
+      aoa.push(line);
+    });
+    ppl.push(s.name);
+  });
+  return { aoa: aoa, n: blk.length, ppl: ppl, days: days, keys: blk.map(function (b) { return b[1]; }) };
+}
+function nomuBlockRead(aoa) {
+  // C열에 「날짜」「요일」「정상」 이 반복되면 이 양식
+  var starts = [];
+  aoa.forEach(function (r, i) { if (String(r[2] || '').trim() === '날짜' && String((aoa[i + 1] || [])[2] || '').trim() === '요일') starts.push(i); });
+  if (starts.length < 1) return null;
+  var n = starts.length > 1 ? starts[1] - starts[0] : 10, labels = [];
+  for (var i = 0; i < n; i++) { var lb = String((aoa[starts[0] + i] || [])[2] || '').trim(); if (lb) labels.push(lb); }
+  var title = starts[0] > 0 ? String((aoa[0] || []).filter(String)[0] || '') : '';
+  return { n: labels.length, blk: labels.map(function (lb) { return lb + ' | ' + (BLK_KEY[lb] || BLK_KEY[lb.replace(/\(.*\)/, '')] || 'blank'); }).join('\n'), order: starts.map(function (i) { return String(aoa[i][1] || '').trim(); }).filter(String), title: title.replace(/^\d+월/, '{월}월') };
+}
+function exceljs(cb) {
+  if (window.ExcelJS) return cb();
+  toast('엑셀 만드는 부품을 불러옵니다…');
+  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; s.onload = cb;
+  s.onerror = function () { toast('인터넷 연결이 없어 엑셀을 못 만듭니다'); }; document.head.appendChild(s);
+}
+function nomuBlockXlsx(m, cb) {
+  var n = nomuCfg(), B = nomuBlock(m); if (!B.aoa.length) return toast('보낼 줄이 없습니다 (직원을 못 찾은 줄은 빠집니다)');
+  var fname = String(n.file || '{월}월 근태정리분').replace('{월}', +m.slice(5)).replace('{년}', m.slice(0, 4)) + '.xlsx';
+  exceljs(function () {
+    var wb = new ExcelJS.Workbook(), ws = wb.addWorksheet((+m.slice(5)) + '월', { pageSetup: { paperSize: 9, orientation: 'landscape', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.25, right: 0.25, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }, printTitlesRow: '1:1' } });
+    var F = { name: '맑은 고딕', size: 10 }, thin = { style: 'thin' }, med = { style: 'medium' };
+    var fill = function (c) { return { type: 'pattern', pattern: 'solid', fgColor: { argb: c } }; }, SUN = fill('FFB4A7D6'), GRN = fill('FFFCE4D6'), LAB = fill('FFF8CBAD'), merges = [];
+    ws.columns = [{ width: 4.5 }, { width: 3.4 }, { width: 9.1 }].concat(Array.from({ length: 31 }, function () { return { width: 3.6 }; })).concat([{ width: 6.2 }]);
+    ws.addRow([nomuTitle({ title: n.title || '{월}월 근태계' }, m)]); ws.mergeCells(1, 1, 1, 35);
+    var t = ws.getCell(1, 1); t.font = { name: '맑은 고딕', size: 24, bold: true }; t.alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 31.5;
+    B.aoa.forEach(function (line, i) {
+      var r = ws.addRow(line), bi = i % B.n, k = B.keys[bi]; r.height = 16.5;
+      r.eachCell({ includeEmpty: true }, function (c, ci) {
+        if (ci > 35) return;
+        c.font = F; c.alignment = { horizontal: 'center', vertical: 'middle', wrapText: ci === 2 };
+        c.border = { left: ci === 1 ? med : thin, right: ci === 35 ? med : thin, top: bi === 0 ? med : thin, bottom: bi === B.n - 1 ? med : thin };
+        var d = B.days[ci - 4]; if (ci >= 4 && ci <= 34 && d && dow(d) === 0) c.fill = SUN;
+        if (ci === 2 || ci === 35) c.fill = GRN;
+        if (ci === 3 && /^(ot|night|nightx|hol)$/.test(k)) c.fill = LAB;
+        if (ci >= 4 && ci <= 34 && k !== 'date' && k !== 'dow') c.numFmt = '0.0_);[Red]\\(0.0\\)';
+      });
+      var rn = r.number;
+      if (k !== 'date' && k !== 'dow') { var sc = r.getCell(35); sc.value = { formula: 'SUM(D' + rn + ':AH' + rn + ')', result: line[34] || 0 }; sc.numFmt = '0.0'; sc.font = { name: '맑은 고딕', size: 11 }; }
+      if (bi === 0) { merges.push([rn, 1, rn + B.n - 1, 1], [rn, 2, rn + B.n - 1, 2], [rn, 35, rn + 1, 35]); r.getCell(2).font = { name: '맑은 고딕', size: 11, bold: true }; r.getCell(1).font = { name: '맑은 고딕', size: 11 }; }
+    });
+    merges.forEach(function (g) { ws.mergeCells(g[0], g[1], g[2], g[3]); });
+    ws.eachRow(function (r, i) { if (i > 1) r.height = 16.5; });
+    ws.views = [{ state: 'frozen', xSplit: 3, ySplit: 1 }];
+    wb.xlsx.writeBuffer().then(function (buf) { cb(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), fname); });
+  });
 }
