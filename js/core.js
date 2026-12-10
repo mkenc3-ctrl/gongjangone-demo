@@ -247,7 +247,7 @@ function render() {
   histPush('#' + r + (arg ? '/' + arg : ''));
   var out = n[6] === 2 ? soonView(n) : (V[r] ? V[r](arg) : { title: n[1], html: empty('준비 중입니다') });
   BACK_TO = out.back || (arg ? r : (r === 'home' ? '' : 'home'));
-  app.innerHTML = shell(r, out.title || navLabel(n), out.html, out.back);
+  app.innerHTML = shell(r, out.title || navLabel(n), (typeof hubBar === 'function' && !/^[a-z]{1,4}[0-9]{2,}$/i.test(arg) ? hubBar(r) : '') + out.html, out.back);
   scrollTo(0, 0);
   if (out.after) out.after();
   if (r === 'home') cardFoldSetup();

@@ -96,6 +96,14 @@ function sideHtml(r) {
   var h = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div class="bn"><b>' + esc(brandName()) + '</b><small>공장ONE</small></div>' +
     '<button class="mnb" onclick="sideMiniToggle()" title="' + t(mini ? 'sideWide' : 'sideNarrow') + '" aria-label="' + t(mini ? 'sideWide' : 'sideNarrow') + '">' + ic(mini ? 'chevr' : 'chevl') + '</button></div>';
   h += favSide(r);
+  if (!useLang()) {   // 묶은 메뉴 (2026-12-10): 비슷한 화면은 한 메뉴, 화면 안 위쪽 단추로 오감
+    hubMenu().forEach(function (x) {
+      var on = x.items.some(function (n) { return n[0] === r; });
+      h += '<a class="nit' + (on ? ' on' : '') + '" title="' + esc(x.label) + '" onclick="sideClose();go(\'' + (on ? r : x.items[0][0]) + '\')">' + ic(x.icon) + '<span>' + esc(x.label) + (x.items.length > 1 ? ' <small style="opacity:.55">' + x.items.length + '</small>' : '') + '</span></a>';
+    });
+    h += '<div class="me"><span>' + esc(ME.name) + ' · ' + t('role_' + ME.role) + '</span><br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a></div>';
+    return h;
+  }
   var groups = [], by = {};
   NAV.forEach(function (n) { if (!canSee(n) || n[0] === 'fav') return; if (!by[n[4]]) { by[n[4]] = []; groups.push(n[4]); } by[n[4]].push(n); });
   var anyOpen = groups.some(function (g) { return !grpFolded(g); });
@@ -125,4 +133,34 @@ function cardFoldSetup() {
     b.onclick = function (e) { e.stopPropagation(); card.classList.toggle('fold'); var u = uiGet(); u.cfold = u.cfold || {}; if (card.classList.contains('fold')) u.cfold[key] = 1; else delete u.cfold[key]; uiSet(u); lab(); };
     lab(); h3.appendChild(b);
   });
+}
+
+/* ---------- 묶은 메뉴 (2026-12-10) ---------- */
+var HUBS = [
+  { label: '업무 현황', icon: 'home', items: ['home'] },
+  { label: '공지·지시', icon: 'mega', items: ['notice'] },
+  { label: '생산', icon: 'box', items: ['work', 'prod', 'close', 'month', 'bom'] },
+  { label: '영업·자재', icon: 'truck', items: ['sales', 'stock', 'buy', 'req'] },
+  { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'equip', 'safety', 'eqfail', 'mysafe'] },
+  { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
+  { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport', 'secdoc'] },
+  { label: '내 정보', icon: 'user', items: ['me', 'payslip'] },
+  { label: '설정', icon: 'gear', items: ['setup', 'import', 'log'] },
+  { label: '프로그램 안내', icon: 'help', items: ['guide'] }
+];
+function hubMenu() {
+  return HUBS.map(function (x) {
+    var items = x.items.map(navOf).filter(function (n) { return n && canSee(n); });
+    if (!items.length) return null;
+    return { label: items.length === 1 ? navLabel(items[0]) : x.label, icon: items.length === 1 ? items[0][2] : x.icon, items: items };
+  }).filter(Boolean);
+}
+function hubBar(r) {   // 묶음 안 화면 사이를 오가는 단추 줄
+  if (useLang()) return '';
+  var x = hubMenu().find(function (y) { return y.items.some(function (n) { return n[0] === r; }); });
+  if (!x || x.items.length < 2) return '';
+  return '<div class="hubbar" style="display:flex;gap:6px;flex-wrap:' + (innerWidth < 700 ? 'nowrap;overflow-x:auto' : 'wrap') + ';margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid #DDDCD6">' + x.items.map(function (n) {
+    var on = n[0] === r;
+    return '<a onclick="go(\'' + n[0] + '\')" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;white-space:nowrap;flex:none;font-size:15px;border:1px solid ' + (on ? '#1E2A38' : '#D3D2CB') + ';background:' + (on ? '#1E2A38' : '#fff') + ';color:' + (on ? '#fff' : '#1E2A38') + ';font-weight:' + (on ? 700 : 500) + '">' + ic(n[2]) + navLabel(n) + '</a>';
+  }).join('') + '</div>';
 }
