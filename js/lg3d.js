@@ -10,12 +10,12 @@ function lg3dStop() {
   if (LG3.ren) { try { LG3.ren.dispose(); LG3.ren.forceContextLoss(); } catch (e) { } LG3.ren = null; }
   window.removeEventListener('resize', lg3dSize);
 }
-function lg3dStart() {
+function lg3dStart(intro) {
   var cv = document.getElementById('lg3c'); if (!cv) return;
   if (!window.WebGLRenderingContext) return;
-  if (LG3.T) { lg3dBuild(LG3.T, cv); return; }
+  if (LG3.T) { lg3dBuild(LG3.T, cv, intro); return; }
   if (LG3.loading) return; LG3.loading = true;
-  import(LG3_URL).then(function (T) { LG3.T = T; LG3.loading = false; var c = document.getElementById('lg3c'); if (c) lg3dBuild(T, c); })
+  import(LG3_URL).then(function (T) { LG3.T = T; LG3.loading = false; var c = document.getElementById('lg3c'); if (c) lg3dBuild(T, c, intro); })
     .catch(function () { LG3.loading = false; });
 }
 function lg3dSize() {
@@ -47,7 +47,7 @@ function lg3Win(T, cols, rows, lit, seed) {
   var t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.magFilter = T.NearestFilter; return t;
 }
 
-function lg3dBuild(T, cv) {
+function lg3dBuild(T, cv, intro) {
   lg3dStop();
   var ren;
   try { ren = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch (e) { return; }
@@ -184,11 +184,18 @@ function lg3dBuild(T, cv) {
     LG3.raf = requestAnimationFrame(loop);
     if (document.hidden) return;
     var tt2 = (now - t0) / 1000, a = 0.75 + (calm ? 0 : tt2 * 0.045);
+    if (intro) {   // 시작 인트로: 높은 하늘에서 내려오며 단지를 반 바퀴 돌아 정면으로 (약 5초)
+      var k = Math.min(1, tt2 / 5.2), e = 1 - Math.pow(1 - k, 3);
+      var ia = -1.2 + e * 2.05, iR = 520 - e * 330, iy = 330 - e * 250;
+      cam.position.set(Math.cos(ia) * iR, iy, Math.sin(ia) * iR);
+      cam.lookAt(target.x, target.y + (1 - e) * 10, target.z);
+    } else {
     var narrow = innerWidth <= 900, R = narrow ? 250 : 210;
     cam.position.set(Math.cos(a) * R + mx * 30, (narrow ? 135 : 98) - my * 16, Math.sin(a) * R);
     var off = narrow ? 0 : 40;   // 컴퓨터: 단지가 왼쪽에 오게 (오른쪽은 로그인 칸)
     var up = narrow ? 95 : 0;   // 휴대폰: 단지가 화면 위쪽(로그인 칸 위)에 오게
     cam.lookAt(target.x + Math.sin(a) * off + Math.cos(a) * up, target.y, target.z - Math.cos(a) * off + Math.sin(a) * up);
+    }
     pinG.position.y = OH + 13 + Math.sin(tt2 * 1.6) * 1.4; pinG.rotation.y = tt2 * 0.6;
     var k1 = (tt2 * 0.5) % 1, k2 = (tt2 * 0.5 + 0.5) % 1;
     ring.scale.setScalar(1 + k1 * 2.2); ring.material.opacity = 0.65 * (1 - k1);
