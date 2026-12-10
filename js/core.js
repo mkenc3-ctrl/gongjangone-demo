@@ -4,6 +4,8 @@
 var APP = { key: 'gongjangone-v1', meKey: 'gongjangone-me' };
 var S = null;     // 전체 상태 { v, co, cfg, r:{ 종류: [줄...] } } — 한 줄 = 서버 fo_records 한 줄
 var ME = null;    // 로그인한 사용자 (_user 줄)
+var SOLO = true;  // (2026-12-10) 관리자 한 명이 운영: 직원 로그인 없음. 직원 일은 관리자가 대신 입력
+var SOLO_HIDE = ['me', 'payslip', 'eqfail', 'mysafe'];   // 직원 본인용 화면
 var V = {};       // 화면: V.경로 = function(인자) { return { title, html } }
 var ROLES = { wk: '작업자', lead: '반장', adm: '관리자', fm: '공장장', ceo: '대표' };
 
@@ -81,6 +83,7 @@ var NAV = [
   ['pi', '개인정보 금고', 'lock', 'adm ceo', '사람'],
   ['appr', '문서·결재', 'doc', '*', '결재·보고', 'nav_appr'],
   ['dreport', '일일보고', 'flag', 'lead adm fm ceo', '결재·보고'],
+  ['archive', '기존 자료 올리기', 'down', 'adm fm ceo', '결재·보고'],
   ['secdoc', '대외비 문서 대장', 'lock', 'lead adm fm ceo', '보안'],
   ['import', '처음 자료 넣기', 'down', 'adm ceo', '설정'],
   ['setup', '기본 설정', 'gear', 'adm ceo', '설정'],
@@ -96,7 +99,7 @@ var BNAV = {
   x: ['home', 'att', 'prod', 'notice', '@menu']
 };
 function navOf(r) { for (var i = 0; i < NAV.length; i++) if (NAV[i][0] === r) return NAV[i]; return null; }
-function canSee(n, u) { u = u || ME; return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
+function canSee(n, u) { u = u || ME; if (SOLO && u === ME) return !!(n && ME && SOLO_HIDE.indexOf(n[0]) < 0); return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
 function navLabel(n) { if (n[0] === 'home' && !useLang()) return '업무 현황'; return n[5] && useLang() ? t(n[5]) : n[1]; }
 
 /* ---------- 저장 (지금은 이 기기. 서버를 켜면 한 줄씩 fo_records 로) ---------- */
@@ -110,6 +113,13 @@ function load() {
   if (!S.r.secdoc && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSec(S.r, today()); save(); }
   var id = localStorage.getItem(APP.meKey);
   ME = id ? L('_user').find(function (u) { return u.id === id && !u.off; }) || null : null;
+  if (SOLO) ME = soloUser();
+}
+function soloUser() {   // 운영 관리자 한 명 (없으면 만듦)
+  var us = L('_user'), u = us.find(function (x) { return x.role === 'adm' && !x.off && x.solo; }) || us.find(function (x) { return x.role === 'adm' && !x.off; }) || us.find(function (x) { return x.role === 'ceo' && !x.off; });
+  if (!u) { u = { id: 'u-admin', name: '관리자', role: 'adm', staff: '', lines: [], lang: 'ko', langSet: true }; R('_user').push(u); save(); }
+  if (!u.solo) { u.solo = true; u.langSet = true; save(); }
+  return u;
 }
 function save() { DATA_VER++; try { localStorage.setItem(APP.key, JSON.stringify(S)); } catch (e) { toast('저장 공간이 모자랍니다: ' + e.message); } }
 function R(c) { return S.r[c] || (S.r[c] = []); }
@@ -150,7 +160,7 @@ function hmTxt(min) { min = Math.round(min || 0); var h = Math.floor(min / 60), 
 function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
 /* ---------- 다국어 (작업자·반장 화면, 공지) ---------- */
-function useLang() { return !!ME && (ME.role === 'wk' || ME.role === 'lead'); }
+function useLang() { return !SOLO && !!ME && (ME.role === 'wk' || ME.role === 'lead'); }
 function curLang() { return useLang() && ME.lang && LANGS[ME.lang] ? ME.lang : 'ko'; }
 function t(k, v) {
   var L1 = LANGS[curLang()] || LANGS.ko, s = L1[k] != null ? L1[k] : (LANGS.ko[k] != null ? LANGS.ko[k] : k);
@@ -237,6 +247,7 @@ function urgentOpen() {
 function go(h) { if (location.hash === '#' + h) render(); else location.hash = h; }
 function render() {
   var app = document.getElementById('app'); closeModal();
+  if (!ME && SOLO) ME = soloUser();
   if (!ME) { document.body.className = 'lgb'; app.innerHTML = loginView(); if (typeof lg3dStart === 'function') lg3dStart(); return; }
   if (typeof LG3 !== 'undefined' && LG3.on) lg3dStop();
   document.body.className = useLang() ? 'big' : '';

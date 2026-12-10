@@ -132,6 +132,7 @@ function mgrHome() {
     '<div class="card">' + kpi('불량률 (이번 달)', pct(mb, mg + mb) + '<small>%</small>', '양품 ' + num(mg) + ' · 불량 ' + num(mb) + ' · 오늘 불량 ' + num(all.bad)) + '</div>' +
     '<div class="card">' + kpi('출근 인원', inRows.length + '<small>/ ' + (act.length - 1) + '명</small>', '내국인 ' + (inRows.length - inFr) + ' · 외국인 ' + inFr + ' (외국인 재직 ' + frAll + ')') + '</div></div>';
 
+  var kpiH = h; h = '';   // (2026-12-10) 관리자 운영: 숫자 → 챙길 일 → 진행표 순서로 한눈에
   // 금형 진행표
   var wl = L('wo').filter(function (w) { return w.status !== 'done' || w.doneAt >= addDays(d, -7); }).sort(function (a, b) { return a.due < b.due ? -1 : 1; });
   h += '<div class="card" style="margin-top:14px"><h3>' + ic('list') + '작업지시 진행표 (납기 순)<a class="r" style="cursor:pointer" onclick="go(\'work\')">작업지시 →</a></h3><div class="tw"><table class="t"><thead><tr><th>번호</th><th>품번·품명</th><th>고객</th><th>납기</th><th>지금 공정</th><th style="min-width:160px">공정 진행</th><th class="n">진행률</th><th class="n">투입/계획(시간)</th></tr></thead><tbody>' +
@@ -145,6 +146,7 @@ function mgrHome() {
   });
   h += '</tbody></table></div></div>';
 
+  var midH = h; h = '';
   // 챙길 일 · 만료 임박
   var todo = [], yd = prevWorkday(d);
   var openOld = L('att').filter(function (a) { return a.in && !a.out && a.date < d; });
@@ -171,11 +173,14 @@ function mgrHome() {
     var noWo = openLines().filter(function (x) { return lineRisk(x) === 'nowo'; });
     if (noWo.length) todo.push(['warn', '작업지시 안 만든 수주 ' + noWo.length + '줄', noWo.slice(0, 3).map(function (x) { return x.l.code + ' 납기 ' + x.l.due; }).join(', '), 'sales/due']);
   }
+  var noCt = act.filter(function (s) { return typeof ctNeed === 'function' && ctNeed(s) && !s.ctSign; });
+  if (noCt.length) todo.push(['warn', '근로계약서 없음 ' + noCt.length + '명', noCt.slice(0, 6).map(function (s) { return s.name; }).join(', ') + (noCt.length > 6 ? ' 외' : '') + ' — 한꺼번에 인쇄할 수 있습니다', 'staff/f:ct']);
   if (noIns.length) todo.push(['bad', '보험 미가입 ' + noIns.length + '건', noIns.map(function (f) { return staffName(f.staff) + '(' + f.kind + ')'; }).join(', '), 'foreign/ins']);
   h += '<div class="g2"><div class="card"><h3>' + ic('check') + '오늘 챙길 일</h3>' + (todo.length ? todo.map(function (x) { return '<div class="li" style="cursor:pointer" onclick="go(\'' + x[3] + '\')"><span class="tag ' + x[0] + '">' + (x[0] === 'bad' ? '급함' : x[0] === 'warn' ? '확인' : '참고') + '</span><div class="x"><b>' + esc(x[1]) + '</b><span class="sub">' + esc(x[2]) + '</span></div></div>'; }).join('') : empty('지금 챙길 일이 없습니다')) + '</div>';
   var ex = expList().filter(function (x) { return dayDiff(d, x.d) <= alertDays()[0]; });
   h += '<div class="card"><h3>' + ic('globe') + '체류·고용허가·계약 만료 임박<a class="r" style="cursor:pointer" onclick="go(\'foreign\')">외국인 직원 →</a></h3>' + (ex.length ? '<div class="tw"><table class="t"><tbody>' + ex.slice(0, 8).map(function (x) { return '<tr style="cursor:pointer" onclick="go(\'staff/' + x.s.id + '\')"><td><b>' + esc(x.s.name) + '</b><div class="sub">' + esc(lineName(x.s.ln)) + (x.s.visa ? ' · ' + esc(x.s.visa) : '') + '</div></td><td>' + x.k + '</td><td>' + x.d + '</td><td>' + expTag(x.d) + '</td></tr>'; }).join('') + '</tbody></table></div>' : empty(alertDays()[0] + '일 안에 만료되는 사람이 없습니다')) + '<div class="sub" style="margin-top:6px">알림: ' + alertDays().join('·') + '일 전 (기본 설정에서 바꿈)</div></div></div>';
 
+  h = kpiH + h + midH;
   var ns = L('notice').filter(function (n) { return !n.until || n.until >= addDays(d, -7); }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }).slice(0, 5);
   h += '<div class="g2" style="margin-top:14px"><div class="card"><h3>' + ic('mega') + '공지 읽음 현황<a class="r" style="cursor:pointer" onclick="go(\'notice\')">공지·지시 →</a></h3>' + (ns.length ? ns.map(function (n) { var st = readStat(n); return '<div class="li" style="cursor:pointer" onclick="go(\'notice/' + n.id + '\')"><div class="x"><b>' + nBadge(n) + ' ' + esc(n.title) + '</b><span class="sub">읽음 ' + st.read + ' / ' + st.all + '명' + (n.kind === 'order' ? ' · 완료 ' + st.done : '') + '</span><div class="pb"><i class="ok" style="width:' + pct(st.read, st.all) + '%"></i></div></div><span class="tag ' + (st.all - st.read ? 'warn' : 'ok') + '">안 읽음 ' + (st.all - st.read) + '</span></div>'; }).join('') : empty('최근 공지가 없습니다')) + '</div>';
   h += '<div>' + shipSoonCard(d) + apHomeCard() + (roleIn('fm ceo') ? drHomeCard() : '') + sdHomeCard() + sfEqCard() + '</div></div>';

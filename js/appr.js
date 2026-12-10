@@ -17,7 +17,7 @@ function apLine(kind, amt, byU) {
 }
 function apAmt(x) { return (x.items || []).reduce(function (q, i) { return q + (+i.qty || 0) * (+i.price || 0); }, 0) || +x.amount || 0; }
 function apCur(x) { return x.status === 'wait' ? x.line.find(function (l) { return !l.st; }) || null : null; }
-function apMine() { return L('appr').filter(function (x) { var c = apCur(x); return c && c.u === ME.id; }); }
+function apMine() { return L('appr').filter(function (x) { var c = apCur(x); return c && (SOLO || c.u === ME.id); }); }   // 관리자 운영: 누구 차례든 관리자가 결과를 기록
 function apTag(x) { return { wait: '<span class="tag warn">' + t('apWait') + '</span>', ok: '<span class="tag ok">' + t('apOk') + '</span>', no: '<span class="tag bad">' + t('apNo') + '</span>', cancel: '<span class="tag">' + t('apCancel') + '</span>' }[x.status] || ''; }
 function apKindT(k) { return { '휴가': t('lvReq') }[k] && useLang() ? t('lvReq') : k; }
 
@@ -84,7 +84,7 @@ function apDetail(id) {
   if (ME.role === 'wk' && x.by !== ME.id) return { title: '문서', html: empty('볼 수 없습니다'), back: 'appr' };
   var c = apCur(x), amt = apAmt(x);
   var h = '<div class="card"><div class="row" style="justify-content:space-between"><div><div class="sub">' + esc(x.no) + ' · ' + esc(x.kind) + ' · ' + x.at.slice(0, 16).replace('T', ' ') + ' · ' + esc(userName(x.by)) + (x.proxy ? ' (대신 올림)' : '') + '</div><h2 style="margin:2px 0 6px;font-size:21px">' + esc(x.title) + ' ' + apTag(x) + (x.urgent ? ' <span class="tag bad">급함</span>' : '') + '</h2></div><div class="row noprint">' +
-    (c && c.u === ME.id ? '<button class="btn ok" onclick="apDo(\'' + id + '\',\'ok\')">' + ic('check') + '승인</button><button class="btn bad" onclick="apDo(\'' + id + '\',\'no\')">반려</button>' : '') + (x.status === 'wait' && x.by === ME.id && !x.line.some(function (l) { return l.st; }) ? '<button class="btn" onclick="apCancel(\'' + id + '\')">올린 것 취소</button>' : '') +
+    (c && (SOLO || c.u === ME.id) ? (SOLO && c.u !== ME.id ? '<span class="sub">' + esc(userName(c.u)) + ' 결재 결과를 대신 기록</span> ' : '') + '<button class="btn ok" onclick="apDo(\'' + id + '\',\'ok\')">' + ic('check') + '승인</button><button class="btn bad" onclick="apDo(\'' + id + '\',\'no\')">반려</button>' : '') + (x.status === 'wait' && x.by === ME.id && !x.line.some(function (l) { return l.st; }) ? '<button class="btn" onclick="apCancel(\'' + id + '\')">올린 것 취소</button>' : '') +
     (x.status === 'ok' && x.kind === '구매 요청' && roleIn('adm fm ceo') && !x.po && typeof poNextNo === 'function' ? '<button class="btn pri" onclick="apToPo(\'' + id + '\')">발주서 만들기</button>' : '') + '<button class="btn" onclick="go(\'appr/print/' + id + '\')">' + ic('print') + '인쇄</button></div></div>';
   if (x.leave) h += '<table class="t" style="margin-top:8px"><tbody><tr><th style="width:120px">누구</th><td>' + esc(staffName(x.leave.staff)) + '</td></tr><tr><th>종류</th><td>' + esc(x.leave.type) + '</td></tr><tr><th>기간</th><td>' + x.leave.from + (x.leave.to !== x.leave.from ? ' ~ ' + x.leave.to : '') + ' (' + x.leave.days + '일)</td></tr><tr><th>사유</th><td>' + esc(x.body || '') + '</td></tr>' + (x.status === 'ok' ? '<tr><th>출퇴근 반영</th><td>' + (x.attDone ? '<span class="tag ok">휴가 기록 넣음</span>' : '') + '</td></tr>' : '') + '</tbody></table>';
   else { if (x.items && x.items.length) h += '<table class="t" style="margin-top:8px"><thead><tr><th>품목</th><th class="n">수량</th><th class="n">단가</th><th class="n">금액</th></tr></thead><tbody>' + x.items.map(function (i) { return '<tr><td>' + esc(i.name) + '</td><td class="n">' + num(i.qty) + '</td><td class="n">' + num(i.price) + '</td><td class="n">' + num(i.qty * i.price) + '</td></tr>'; }).join('') + '<tr><th colspan="3">합계</th><th class="n">' + num(amt) + '원</th></tr></tbody></table>'; if (x.body) h += '<div style="margin-top:8px;white-space:pre-wrap">' + esc(x.body) + '</div>'; }
@@ -92,7 +92,7 @@ function apDetail(id) {
   return { title: '결재 ' + esc(x.no), html: h, back: 'appr' };
 }
 function apDo(id, st) {
-  var x = byId('appr', id), c = apCur(x); if (!c || c.u !== ME.id) return;
+  var x = byId('appr', id), c = apCur(x); if (!c || (!SOLO && c.u !== ME.id)) return;
   var m = prompt(st === 'no' ? '반려 이유 (올린 사람에게 보입니다)' : '의견 (없으면 비워 두세요)', ''); if (m === null) return; if (st === 'no' && !m.trim()) { toast('반려 이유를 적어 주세요'); return; }
   c.st = st; c.at = nowIso(); c.memo = m;
   if (st === 'no') x.status = 'no'; else if (!apCur(x)) { x.status = 'ok'; x.doneAt = nowIso(); }

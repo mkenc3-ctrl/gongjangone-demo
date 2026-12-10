@@ -101,7 +101,7 @@ function sideHtml(r) {
       var on = x.items.some(function (n) { return n[0] === r; });
       h += '<a class="nit' + (on ? ' on' : '') + '" title="' + esc(x.label) + '" onclick="sideClose();go(\'' + (on ? r : x.items[0][0]) + '\')">' + ic(x.icon) + '<span>' + esc(x.label) + (x.items.length > 1 ? ' <small style="opacity:.55">' + x.items.length + '</small>' : '') + '</span></a>';
     });
-    h += '<div class="me"><span>' + esc(ME.name) + ' · ' + t('role_' + ME.role) + '</span><br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a></div>';
+    h += '<div class="me"><span>' + (SOLO ? '관리자 운영 · ' + esc(ME.name) : esc(ME.name) + ' · ' + t('role_' + ME.role)) + '</span>' + (SOLO ? '' : '<br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a>') + '</div>';
     return h;
   }
   var groups = [], by = {};
@@ -116,7 +116,7 @@ function sideHtml(r) {
       h += '<a class="nit' + (n[0] === r ? ' on' : '') + (n[6] === 2 ? ' dim' : '') + '" title="' + esc(navLabel(n)) + '" onclick="sideClose();go(\'' + n[0] + '\')">' + ic(n[2]) + '<span>' + navLabel(n) + '</span>' + (n[6] === 2 ? '<span class="soon">' + t('soon') + '</span>' : '') + '</a>';
     });
   });
-  h += '<div class="me"><span>' + esc(ME.name) + ' · ' + t('role_' + ME.role) + '</span><br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a></div>';
+  h += '<div class="me"><span>' + (SOLO ? '관리자 운영 · ' + esc(ME.name) : esc(ME.name) + ' · ' + t('role_' + ME.role)) + '</span>' + (SOLO ? '' : '<br><a style="color:#C9D2DC;cursor:pointer" onclick="logout()">' + t('logout') + '</a>') + '</div>';
   return h;
 }
 
@@ -143,8 +143,8 @@ var HUBS = [
   { label: '영업·자재', icon: 'truck', items: ['sales', 'stock', 'buy', 'req'] },
   { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'equip', 'safety', 'eqfail', 'mysafe'] },
   { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
+  { label: '기존 자료 올리기', icon: 'down', items: ['archive'] },
   { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport', 'secdoc'] },
-  { label: '내 정보', icon: 'user', items: ['me', 'payslip'] },
   { label: '설정', icon: 'gear', items: ['setup', 'import', 'log'] },
   { label: '프로그램 안내', icon: 'help', items: ['guide'] }
 ];

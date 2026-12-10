@@ -16,10 +16,10 @@ V.staff = function (arg) {
   var tb = function (k, lb, n) { return '<a class="' + (f === k ? 'on' : '') + '" onclick="go(\'staff/f:' + k + '\')">' + lb + (n != null ? ' ' + n : '') + '</a>'; };
   var h = '<div class="bar"><button class="btn pri" onclick="staffEdit()">' + ic('plus') + '직원 추가</button><input type="search" placeholder="이름·사번·직위·국적 찾기" value="' + esc(ST_Q) + '" oninput="ST_Q=this.value" onkeydown="if(event.key===\'Enter\')render()" style="max-width:240px"><button class="btn" onclick="render()">' + ic('search') + '찾기</button><span class="sp"></span><button class="btn" onclick="staffCsv()">' + ic('down') + '엑셀(CSV)</button><button class="btn" onclick="go(\'import\')">' + ic('down') + '한꺼번에 넣기</button></div>';
   h += '<div class="tabs">' + tb('all', '재직', activeStaff().length) + tb('fr', '외국인', activeStaff().filter(function (s) { return s.foreign; }).length) + tb('ct', '근로계약서', activeStaff().filter(function (s) { return ctNeed(s) && !s.ctSign; }).length ? activeStaff().filter(function (s) { return ctNeed(s) && !s.ctSign; }).length + '명 빠짐' : null) + tb('sec', '보안 서약·교육') + tb('off', '퇴사', L('staff').filter(function (s) { return s.status === 'off'; }).length) + '</div>';
-  h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>' + LW() + '</th><th>직위</th><th>입사일</th><th>계정</th><th>국적·체류</th><th>만료 임박</th><th>보안</th></tr></thead><tbody>' +
+  h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>' + LW() + '</th><th>직위</th><th>입사일</th>' + (SOLO ? '' : '<th>계정</th>') + '<th>국적·체류</th><th>만료 임박</th><th>보안</th></tr></thead><tbody>' +
     (list.length ? list.sort(function (a, b) { return a.no < b.no ? -1 : 1; }).map(function (s) {
       var u = userOfStaff(s.id), ex = [['체류', s.stayExp], ['고용허가', s.permitExp], ['계약', s.contractEnd]].filter(function (x) { return x[1] && expSoon(x[1]); });
-      return '<tr style="cursor:pointer" onclick="go(\'staff/' + s.id + '\')"><td class="sub">' + esc(s.no) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(lineName(s.ln)) + '</td><td class="sub">' + esc(s.pos || '') + '</td><td class="sub">' + (s.hire || '') + '</td><td>' + (u ? '<span class="tag">' + ROLES[u.role] + '</span>' + (u.off ? ' <span class="tag bad">정지</span>' : '') : '<span class="mut">없음</span>') + '</td><td>' + (s.foreign ? esc(natName(s.nat)) + ' · ' + esc(s.visa || '') : '<span class="mut">내국인</span>') + '</td><td>' + ex.map(function (x) { return x[0] + ' ' + expTag(x[1]); }).join(' ') + '</td><td>' + secTag(s) + '</td></tr>';
+      return '<tr style="cursor:pointer" onclick="go(\'staff/' + s.id + '\')"><td class="sub">' + esc(s.no) + '</td><td><b>' + esc(s.name) + '</b></td><td>' + esc(lineName(s.ln)) + '</td><td class="sub">' + esc(s.pos || '') + '</td><td class="sub">' + (s.hire || '') + '</td>' + (SOLO ? '' : '<td>' + (u ? '<span class="tag">' + ROLES[u.role] + '</span>' + (u.off ? ' <span class="tag bad">정지</span>' : '') : '<span class="mut">없음</span>') + '</td>') + '<td>' + (s.foreign ? esc(natName(s.nat)) + ' · ' + esc(s.visa || '') : '<span class="mut">내국인</span>') + '</td><td>' + ex.map(function (x) { return x[0] + ' ' + expTag(x[1]); }).join(' ') + '</td><td>' + secTag(s) + '</td></tr>';
     }).join('') : '<tr><td colspan="9">' + empty('해당하는 직원이 없습니다') + '</td></tr>') + '</tbody></table></div></div>';
   return { title: '직원 정보', html: h };
 };
@@ -61,11 +61,11 @@ function staffDetail(id) {
     row('사번', esc(s.no)) + row('이름', '<b>' + esc(s.name) + '</b>' + (s.intern ? ' <span class="tag">현장실습생</span>' : '')) + row(LW(), esc(lineName(s.ln))) + row('직위', esc(s.pos || '')) + row('입사일', (s.hire || '') + (s.hire ? ' <span class="sub">(' + Math.floor(dayDiff(s.hire, today()) / 365) + '년 ' + Math.floor(dayDiff(s.hire, today()) % 365 / 30) + '개월)</span>' : '')) +
     row('급여', !s.wage ? '<span class="sub">입력 안 됨</span>' : s.payType === 'hour' ? '시급 ' + num(s.wage) + '원' + (s.wage && s.wage < S.cfg.minWage ? ' <span class="tag bad">설정 최저임금 미만</span>' : '') : '월급 ' + num(s.wage) + '원') + row('연락처', esc(s.phone || '')) + row('근로계약 끝', s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '<span class="sub">정함 없음</span>') + row('상태', s.status === 'off' ? '<span class="tag bad">퇴사 ' + (s.leftAt || '') + '</span>' : '<span class="tag ok">재직</span>') + (s.memo ? row('메모', esc(s.memo)) : '') +
     '</tbody></table></div>';
-  h += '<div class="card"><h3>' + ic('lock') + '계정 · 보안</h3><table class="t"><tbody>' +
-    row('계정', u ? ROLES[u.role] + (u.role === 'lead' ? ' · ' + (u.lines || []).map(lineName).join(', ') : '') + (u.off ? ' <span class="tag bad">정지</span>' : '') + ' · 언어 ' + (LANG_NAMES[u.lang] || u.lang) : '<span class="mut">없음</span>') +
+  h += '<div class="card"><h3>' + ic('lock') + (SOLO ? '보안' : '계정 · 보안') + '</h3><table class="t"><tbody>' +
+    (SOLO ? '' : row('계정', u ? ROLES[u.role] + (u.role === 'lead' ? ' · ' + (u.lines || []).map(lineName).join(', ') : '') + (u.off ? ' <span class="tag bad">정지</span>' : '') + ' · 언어 ' + (LANG_NAMES[u.lang] || u.lang) : '<span class="mut">없음</span>')) +
     row('출입 구역', esc(s.zone || '-')) + row('보안서약', (s.secPledge || '<span class="tag bad">없음</span>')) + row('보안교육', (s.secEdu || '<span class="tag bad">없음</span>')) + row('보안 상태', secTag(s)) +
     row('개인정보 금고', roleIn('adm ceo') ? '<a style="cursor:pointer" onclick="go(\'pi/' + s.id + '\')">' + (byId('pi', 'pi' + s.id) ? '저장됨 — 열기 →' : '아직 없음 — 넣기 →') + '</a>' : '관리자·대표만') +
-    '</tbody></table><div class="row" style="margin-top:10px">' + (u ? '<button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">계정·역할 바꾸기</button><button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호 다시 정하기</button>' : '<button class="btn sm pri" onclick="acctNew(\'' + s.id + '\')">계정 만들기</button>') + '</div></div></div>';
+    '</tbody></table>' + (SOLO ? '</div>' : '<div class="row" style="margin-top:10px">' + (u ? '<button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">계정·역할 바꾸기</button><button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호 다시 정하기</button>' : '<button class="btn sm pri" onclick="acctNew(\'' + s.id + '\')">계정 만들기</button>') + '</div></div>') + '</div>';
   h += staffContractCard(s);
   if (!s.foreign) h += '<div class="card" style="margin-top:14px"><h3>' + ic('globe') + '국적·비자</h3><div class="sub">내국인으로 되어 있습니다. 외국인 직원이면 「고치기」에서 「외국인 직원」에 체크하고 국적·체류자격·체류 만료일·고용허가 만료일을 넣으면, 여기와 첫 화면에서 만료 알림이 나옵니다. <button class="btn sm" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '고치기</button></div></div>';
   if (s.foreign) {
@@ -75,6 +75,7 @@ function staffDetail(id) {
   }
   h += '<div class="card" style="margin-top:14px"><h3>' + ic('clock') + '이번 달 근태 <a class="r" style="cursor:pointer" onclick="go(\'attsum\')">근태 집계 →</a></h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">' + kpi('근무일', sm.days + '<small>일</small>', '') + kpi('근로', hrs(sm.work) + '<small>시간</small>', '') + kpi('연장', hrs(sm.ot) + '<small>시간</small>', '') + kpi('야간', hrs(sm.night) + '<small>시간</small>', '') + kpi('휴일', hrs(sm.hol) + '<small>시간</small>', '') + '</div></div>';
   h += staffMoreCards(s);
+  if (typeof arStaffCard === 'function') h += arStaffCard(s);
   var cg = L('chg').filter(function (c) { return c.coll === 'staff' && c.ref === s.id; }).slice(-8).reverse();
   if (cg.length) h += '<div class="card"><h3>' + ic('log') + '바꾼 기록</h3>' + cg.map(function (c) { return '<div class="sub">' + c.at.slice(0, 16).replace('T', ' ') + ' · ' + esc(userName(c.by)) + ' · ' + esc(c.what) + (c.why ? ' (' + esc(c.why) + ')' : '') + '</div>'; }).join('') + '</div>';
   return { title: esc(s.name) + ' <span class="sub">' + esc(s.no) + '</span>', html: h, back: 'staff' };
@@ -98,7 +99,7 @@ function staffEdit(id) {
     fld('한국어 수준', inp('sfKor', s.kor, { ph: '예) 작업 지시 이해' })) + fld('비상연락(본국)', inp('sfEmer', s.emer ? s.emer.name + ' / ' + s.emer.rel + ' / ' + s.emer.phone : '', { ph: '이름 / 관계 / 전화' })) +
     '</div></div>' + fld('메모', inp('sfMemo', s.memo), { cls: 'wf' }) +
     '<div class="note wf" style="grid-column:1/-1">주민등록번호·외국인등록번호·여권번호·계좌번호와 신분증 사본은 여기 넣지 않고 「개인정보 금고」에 암호화해서 넣습니다.</div>' +
-    (id ? '' : fld('계정도 만들기', '<label class="chk"><input type="checkbox" id="sfAcct" checked> 작업자 계정 (비밀번호 1234로 시작, 첫 로그인 뒤 바꾸게 안내)</label>', { cls: 'wf' })) +
+    (id || SOLO ? '' : fld('계정도 만들기', '<label class="chk"><input type="checkbox" id="sfAcct" checked> 작업자 계정 (비밀번호 1234로 시작, 첫 로그인 뒤 바꾸게 안내)</label>', { cls: 'wf' })) +
     '</div><div class="acts"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="staffSave(\'' + (id || '') + '\')">저장</button></div>');
 }
 function staffSave(id) {
@@ -113,7 +114,7 @@ function staffSave(id) {
   if (s.foreign) { s.nat = val('sfNat'); s.lang = val('sfLang'); s.visa = val('sfVisa'); s.entry = val('sfEntry'); s.stayExp = val('sfStay'); s.permitExp = val('sfPerm'); s.kor = val('sfKor'); var e = val('sfEmer').split('/').map(function (x) { return x.trim(); }); s.emer = e[0] ? { name: e[0], rel: e[1] || '', phone: e[2] || '' } : null; if (!s.stayExp) { toast('외국인은 체류기간 만료일을 넣어 주세요'); return; } }
   put('staff', s);
   if (id) { var after = JSON.stringify([s.ln, s.wage, s.status, s.stayExp, s.contractEnd]); if (after !== before) chg('staff', s.id, '직원 정보 고침', ''); var u = userOfStaff(s.id); if (u) { u.name = s.name; if (s.status === 'off') u.off = true; put('_user', u); } }
-  else { chg('staff', s.id, '직원 추가'); if (document.getElementById('sfAcct').checked) put('_user', { id: 'u' + s.id.slice(1), name: s.name, role: 'wk', staff: s.id, lines: [], lang: s.foreign ? s.lang : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true }); }
+  else { chg('staff', s.id, '직원 추가'); if (document.getElementById('sfAcct') && document.getElementById('sfAcct').checked) put('_user', { id: 'u' + s.id.slice(1), name: s.name, role: 'wk', staff: s.id, lines: [], lang: s.foreign ? s.lang : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true }); }
   save(); closeModal(); toast('저장했습니다'); go('staff/' + s.id);
 }
 function acctNew(sid) { var s = staffOf(sid); put('_user', { id: 'u' + sid.replace(/^s/, ''), name: s.name, role: 'wk', staff: sid, lines: [], lang: s.foreign ? s.lang || 'en' : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true }); chg('_user', sid, '계정 만듦'); toast('계정을 만들었습니다 (비밀번호 1234)'); render(); }

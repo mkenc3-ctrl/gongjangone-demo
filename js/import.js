@@ -121,7 +121,7 @@ function impApply() {
       s.no = o.no; s.name = o.name; s.ln = lnOf(o.ln); s.pos = o.pos; s.hire = impDate(o.hire); s.payType = /월/.test(o.payType) ? 'month' : 'hour'; s.wage = impNum(o.wage); s.phone = o.phone; s.contractEnd = impDate(o.contractEnd);
       if (o.nat || o.visa || o.stayExp) { s.foreign = true; s.nat = Object.keys(NATS).find(function (k) { return NATS[k] === o.nat || k === String(o.nat).toUpperCase(); }) || o.nat; s.visa = o.visa; s.stayExp = impDate(o.stayExp); s.permitExp = impDate(o.permitExp); s.entry = impDate(o.entry); s.lang = { VN: 'vi', NP: 'ne' }[s.nat] || 'en'; }
       put('staff', s);
-      if (isNew && !userOfStaff(s.id)) put('_user', { id: 'u' + s.id.slice(1), name: s.name, role: 'wk', staff: s.id, lines: [], lang: s.foreign ? s.lang : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true });
+      if (isNew && !SOLO && !userOfStaff(s.id)) put('_user', { id: 'u' + s.id.slice(1), name: s.name, role: 'wk', staff: s.id, lines: [], lang: s.foreign ? s.lang : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true });
     } else if (kind === 'item') {
       var code = String(o.code).toUpperCase(), i = L('item').find(function (y) { return y.code === code; }) || { id: uid('it'), code: code };
       i.name = o.name; i.spec = o.spec; i.unit = o.unit || '개'; i.kind = o.kind || '소모품'; i.cat = o.cat || i.kind; i.price = impNum(o.price); i.safe = impNum(o.safe); i.vendor = custOf(o.vendor, '매입'); i.wh = o.wh || S.cfg.whs[0]; if (i.kind === '원자재') i.cert = true;
