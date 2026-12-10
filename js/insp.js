@@ -7,7 +7,7 @@ function inspAddr() { var c = S.cfg.insp || {}; return (!secMode() && c.addr) ? 
 V.insp = function (arg) {
   var addr = inspAddr(), pub = location.protocol === 'https:';
   var h = '<div class="card" style="padding:12px 14px"><div class="row" style="justify-content:space-between">' +
-    '<div><b>검사ONE</b> <span class="sub">도면(PDF)을 넣으면 치수·공차·주기를 뽑아 발주처 양식 검사성적서·공정도·업체정보 가린 사본을 만듭니다. 사람이 확인한 것만 성적서에 들어갑니다.</span></div>' +
+    '<div><b>검사ONE</b> <span class="sub">도면을 넣으면 치수·공차·주기를 뽑아 발주처 양식 검사성적서·작업표준서·공정도·업체정보 가린 사본을 만듭니다. <b>스캔 도면(jpg·png·tif·스캔 PDF)도 그림 판독으로 읽습니다</b> — 이 PC 안에서만, 인터넷·AI 없이. 그림에서 읽은 값은 「추정」으로 나오니 원래 그림 조각과 비교해 확인하세요. 사람이 확인한 것만 성적서에 들어갑니다.</span></div>' +
     '<div class="row"><span class="tag' + (secMode() ? ' bad' : '') + '">' + (secMode() ? '보안 운영 · 이 PC 안에서만' : '일반 운영') + '</span>' +
     (pub ? '' : '<a class="btn sm" href="' + esc(addr) + '/" target="_blank" rel="noopener">' + ic('eye') + '새 창으로 열기</a>') +
     (roleIn('adm ceo') && !secMode() ? '<button class="btn sm" onclick="inspSet()">' + ic('gear') + '주소</button>' : '') + '</div></div></div>';

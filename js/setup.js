@@ -46,9 +46,10 @@ V.setup = function (arg) {
       fld('개인정보 금고 자동 잠김(분)', inp('ssPi', c.piMinutes || 10, { im: 'numeric' })) + '</div>' + saveBtn('setSec');
     h += '<h3 style="margin-top:20px">대외비 표시 규칙</h3><ul class="sub"><li>작업지시·품목의 보안 등급이 「대외비」면 작업자 화면에는 품명 없이 품번만 보입니다.</li><li>반장·관리자·공장장·대표는 품명까지 봅니다.</li><li>도면 파일은 이 프로그램에 올리지 않습니다 (2단계에서도 사내 보관 원칙).</li></ul>';
   } else if (tab === 'acct') {
+    h += (typeof acctSetHtml === 'function' ? acctSetHtml() : '');
     var us = L('_user').sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     h += '<div class="sub" style="margin-bottom:10px">역할: 작업자(출퇴근·실적·자재 요청) · 반장(+' + LW() + ' 승인·마감) · 관리자(+근태·직원·자재·설정·금고) · 공장장(+전체 생산, 설정·금고 없음) · 대표(전체, 금고)</div><div class="tw"><table class="t"><thead><tr><th>이름</th><th>사번</th><th>역할</th><th>맡은 ' + LW() + '</th><th>언어</th><th>상태</th><th></th></tr></thead><tbody>' +
-      us.map(function (u) { var s = staffOf(u.staff) || {}; return '<tr><td><b>' + esc(u.name) + '</b></td><td class="sub">' + esc(s.no || '') + '</td><td>' + ROLES[u.role] + '</td><td class="sub">' + (u.lines || []).map(lineName).join(', ') + '</td><td class="sub">' + (LANG_NAMES[u.lang] || u.lang) + '</td><td>' + (u.off ? '<span class="tag bad">정지</span>' : u.mustPin ? '<span class="tag warn">비밀번호 바꾸기 전</span>' : '<span class="tag ok">사용</span>') + '</td><td><button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">바꾸기</button> <button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호</button></td></tr>'; }).join('') + '</tbody></table></div>';
+      us.map(function (u) { var s = staffOf(u.staff) || {}; return '<tr><td><b>' + esc(u.name) + '</b></td><td class="sub">' + esc(s.no || '') + '</td><td>' + ROLES[u.role] + (typeof secRoleName === 'function' ? secRoleName(u) : '') + '</td><td class="sub">' + (u.lines || []).map(lineName).join(', ') + '</td><td class="sub">' + (LANG_NAMES[u.lang] || u.lang) + '</td><td>' + (u.off ? '<span class="tag bad">정지</span>' : u.mustPin ? '<span class="tag warn">비밀번호 바꾸기 전</span>' : '<span class="tag ok">사용</span>') + '</td><td><button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">바꾸기</button> <button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호</button></td></tr>'; }).join('') + '</tbody></table></div>';
   } else if (tab === 'net') {
     h += secSetHtml(); setTimeout(secVendCheck, 0);
   } else if (tab === 'data') {

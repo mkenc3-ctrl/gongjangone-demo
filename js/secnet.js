@@ -95,3 +95,60 @@ function secVendCheck() {
     .then(function (t) { e.textContent = '있음 — ' + (t.split('\n')[0] || ''); })
     .catch(function () { e.innerHTML = '<b style="color:#b91c1c">없음</b> — 개발용 PC에서 「반입묶음만들기.py」로 만든 vendor 폴더를 승인 매체로 옮겨 app 폴더에 넣으세요. 없으면 글자 읽기·엑셀·zip·3D 인트로가 꺼집니다.'; });
 }
+
+/* ---------- 보안 회사 1인 1계정 (보고서 5장) : 직위로 역할 대략 셋팅 ---------- */
+// 대표→대표 / 공장장·부장·생산관리→공장장 / 사무·경영지원·총무·경리·차장·과장(사무)→관리자 / 반장·조장·팀장→반장 / 나머지→작업자
+// 시스템 관리자(설정)와 보안담당관(권한 승인·기록 점검)은 다른 사람. 처음 비밀번호 1234, 첫 로그인 때 바꿈.
+function acctOn() { return !!(S.co.opts && S.co.opts.sec && S.co.opts.acct); }
+function roleGuess(s) {
+  var p = (s.pos || '') + ' ' + (s.dept || '');
+  if (/대표/.test(p) && !/생산/.test(p)) return 'ceo';
+  if (/공장장|부장|생산관리|대표/.test(p)) return 'fm';
+  if (/사무|경영|총무|경리|관리과|관리부|인사|차장|과장/.test(p)) return 'adm';
+  if (/반장|조장|팀장|직장/.test(p)) return 'lead';
+  return 'wk';
+}
+function acctPlan() {
+  var act = activeStaff(), rows = act.map(function (s) { var u = userOfStaff(s.id); return { s: s, u: u, role: u && u.role !== 'wk' ? u.role : roleGuess(s) }; });
+  var pick = function (re, not) { var r = rows.find(function (x) { return re.test(x.s.pos || '') && x.s.id !== not; }); return r ? r.s.id : ''; };
+  var cfg = S.cfg.secRoles || {};
+  var sec = cfg.sec || pick(/보안/) || pick(/차장/) || pick(/부장/) || (rows.find(function (x) { return x.role === 'fm'; }) || { s: {} }).s.id || '';
+  var sys = cfg.sys || pick(/사무|CAD|전산/, sec) || (rows.find(function (x) { return x.role === 'adm' && x.s.id !== sec; }) || { s: {} }).s.id || '';
+  return { rows: rows, sec: sec, sys: sys };
+}
+function acctSetHtml() {
+  if (!secMode()) return '';
+  var pl = acctPlan(), opt = function (cur) { return sel(pl.rows.map(function (x) { return [x.s.id, x.s.name + ' (' + (x.s.pos || '') + ')']; }), cur, '고르기'); };
+  var cnt = {}; pl.rows.forEach(function (x) { cnt[x.role] = (cnt[x.role] || 0) + 1; });
+  return '<div class="card" style="border-left:4px solid #C2410C"><h3>' + ic('users') + '보안 회사 1인 1계정 ' + (acctOn() ? '<span class="tag">켜짐</span>' : '<span class="tag warn">꺼짐 — 지금은 관리자 한 명 운영</span>') + '</h3>' +
+    '<div class="sub">직위로 역할을 대략 정했습니다. 표에서 고친 뒤 「셋팅」을 누르세요. 계정이 없는 직원은 새로 만들고(처음 비밀번호 1234, 첫 로그인 때 바꿈), 있는 계정은 역할만 바꿉니다.</div>' +
+    '<div class="fl" style="margin-top:8px">' + fld('시스템 관리자 (설정 담당)', '<select id="acSys">' + opt(pl.sys) + '</select>') + fld('보안담당관 (권한 승인·기록 점검)', '<select id="acSec">' + opt(pl.sec) + '</select>', { hint: '시스템 관리자와 다른 사람이어야 합니다 (보고서 5-1)' }) + '</div>' +
+    '<div class="sub" style="margin:6px 0">' + Object.keys(ROLES).map(function (k) { return ROLES[k] + ' ' + (cnt[k] || 0) + '명'; }).join(' · ') + '</div>' +
+    '<div class="tw" style="max-height:340px;overflow:auto"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>직위</th><th>역할</th><th>계정</th></tr></thead><tbody>' +
+    pl.rows.map(function (x) { return '<tr><td class="sub">' + esc(x.s.no || '') + '</td><td>' + esc(x.s.name) + '</td><td class="sub">' + esc(x.s.pos || '') + '</td><td><select data-ac="' + x.s.id + '">' + sel(Object.keys(ROLES).map(function (k) { return [k, ROLES[k]]; }), x.role) + '</select></td><td class="sub">' + (x.u ? '있음' : '새로 만듦') + '</td></tr>'; }).join('') +
+    '</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="acctApply()">' + ic('check') + '이대로 셋팅하고 1인 1계정 켜기</button>' +
+    (acctOn() ? '<button class="btn" onclick="acctOff()">관리자 한 명 운영으로 돌아가기</button>' : '') + '</div></div>';
+}
+function acctApply() {
+  var sys = val('acSys'), sec = val('acSec');
+  if (!sys || !sec) { toast('시스템 관리자와 보안담당관을 골라 주세요'); return; }
+  if (sys === sec) { toast('시스템 관리자와 보안담당관은 다른 사람이어야 합니다'); return; }
+  var n = 0, m = 0;
+  document.querySelectorAll('[data-ac]').forEach(function (e) {
+    var s = staffOf(e.dataset.ac), u = userOfStaff(e.dataset.ac), r = e.value;
+    if (!s) return;
+    if (!u) { put('_user', { id: 'u' + s.id.replace(/^s/, ''), name: s.name, role: r, staff: s.id, lines: s.ln ? [s.ln] : [], lang: s.foreign ? s.lang || 'en' : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true }); n++; }
+    else if (u.role !== r) { u.role = r; put('_user', u); m++; }
+  });
+  // 지금 쓰는 관리자 계정은 비밀번호가 없으면 1234로 (잠기지 않게)
+  if (ME && !ME.pin) { ME.pin = hashPin('1234'); ME.mustPin = true; put('_user', ME); }
+  S.cfg.secRoles = { sys: sys, sec: sec };
+  S.co.opts.acct = true; SOLO = false; localStorage.setItem(APP.meKey, ME.id);
+  chg('_user', 'all', '1인 1계정 셋팅', '새 계정 ' + n + ' · 역할 바꿈 ' + m + ' · 시스템 관리자 ' + staffName(sys) + ' · 보안담당관 ' + staffName(sec));
+  save(); toast('새 계정 ' + n + '개, 역할 바꿈 ' + m + '개 · 이제 직원마다 사번·비밀번호로 들어옵니다'); render();
+}
+function acctOff() {
+  if (!confirm('직원 로그인을 끄고 관리자 한 명 운영으로 돌아갈까요? (계정은 지우지 않습니다)')) return;
+  S.co.opts.acct = false; SOLO = true; ME = soloUser(); chg('_user', 'all', '관리자 한 명 운영으로'); save(); render();
+}
+function secRoleName(u) { var c = S.cfg.secRoles || {}; return u && u.staff ? (u.staff === c.sys ? ' · 시스템 관리자' : u.staff === c.sec ? ' · 보안담당관' : '') : ''; }

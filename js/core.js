@@ -114,6 +114,7 @@ function load() {
   if (!S.r.secdoc && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSec(S.r, today()); save(); }
   var id = localStorage.getItem(APP.meKey);
   ME = id ? L('_user').find(function (u) { return u.id === id && !u.off; }) || null : null;
+  SOLO = !(S.co.opts && S.co.opts.sec && S.co.opts.acct);   // 보안 회사 1인 1계정을 켜면 직원 로그인
   if (SOLO) ME = soloUser();
 }
 function soloUser() {   // 운영 관리자 한 명 (없으면 만듦)

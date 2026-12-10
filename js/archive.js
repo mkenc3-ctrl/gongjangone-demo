@@ -22,7 +22,7 @@ var AR_GUESS = [
   ['qc', /검사|성적서|밀시트|mill|부적합|NCR|교정|측정/i], ['eq', /설비|점검|수리|정비|기계/], ['cust', /견적|계약|거래처|수주|발주서/],
   ['buy', /세금계산서|명세서|영수증|구매|입고/], ['cert', /사업자|공장등록|ISO|인증|허가|등록증/i], ['dwg', /도면|작업표준|dwg/i]
 ];
-function arCats() { return secMode() ? AR_CATS : AR_CATS.slice(0, -1).concat([['dwg', '도면·작업표준', '도면, 작업표준서, 공정 조건'], AR_CATS[AR_CATS.length - 1]]); }
+function arCats() { return AR_CATS.slice(0, -1).concat([['dwg', '도면·작업표준', '도면, 작업표준서, 공정 조건'], AR_CATS[AR_CATS.length - 1]]); }
 function arCat(k) { return arCats().find(function (c) { return c[0] === k; }) || (k === 'dwg' ? ['dwg', '도면·작업표준', ''] : AR_CATS[AR_CATS.length - 1]); }
 
 /* ---------- 파일 저장 (IndexedDB) ---------- */
@@ -56,7 +56,7 @@ V.archive = function (arg) {
   var a = (arg || '').split('/');
   if (a[0] === 'v' && a[1]) return arView(a[1]);
   var all = L('arch'), list = all.filter(function (x) {
-    return (!AR.cat || x.cat === AR.cat) && (!AR.y || (x.date || '').slice(0, 4) === AR.y) &&
+    return (!AR.cat || (AR.cat === '_chk' ? arNeedCheck(x) : x.cat === AR.cat)) && (!AR.y || (x.date || '').slice(0, 4) === AR.y) &&
       (!AR.q || (x.title + ' ' + (x.memo || '') + ' ' + (x.staff ? staffName(x.staff) : '') + ' ' + x.name + ' ' + (x.text || '')).toLowerCase().indexOf(AR.q.toLowerCase()) >= 0);
   }).sort(function (x, y) { return (y.date || '') < (x.date || '') ? -1 : 1; });
   var years = Array.from(new Set(all.map(function (x) { return (x.date || '').slice(0, 4); }).filter(Boolean))).sort().reverse();
@@ -64,12 +64,14 @@ V.archive = function (arg) {
     '<div style="font-size:18px;font-weight:700;margin-bottom:6px">종이 서류·스캔 파일·사진을 여기에 올리세요</div>' +
     '<div class="sub" style="margin-bottom:12px">여러 개를 한꺼번에 올릴 수 있습니다. 사진은 자동으로 줄여 저장합니다(글자는 읽을 수 있게). PDF·엑셀·한글·워드 파일도 됩니다. 한 파일 30MB까지.</div>' +
     '<div class="row" style="justify-content:center"><label class="btn pri" style="cursor:pointer">' + ic('plus') + '사진 찍기<input type="file" accept="image/*" capture="environment" multiple hidden onchange="arPick(this.files)"></label>' +
-    '<label class="btn" style="cursor:pointer">' + ic('down') + '파일 고르기<input type="file" multiple hidden accept="image/*,.pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.doc,.docx,.txt" onchange="arPick(this.files)"></label></div>' +
+    '<label class="btn" style="cursor:pointer">' + ic('down') + '파일 고르기<input type="file" multiple hidden accept="image/*,.pdf,.xls,.xlsx,.csv,.hwp,.hwpx,.doc,.docx,.txt" onchange="arPick(this.files)"></label>' +
+    '<label class="btn" style="cursor:pointer" title="NAS 폴더를 통째로 고르면 폴더 위치·파일 이름·서류 글자로 알아서 나눕니다">' + ic('layers') + 'NAS 폴더 통째로<input type="file" webkitdirectory multiple hidden onchange="arPick(this.files)"></label></div>' +
+    '<div class="sub" style="margin-top:8px">무엇을 올려도 <b>알아서 분류</b>합니다 — NAS 폴더 위치·파일 이름·서류 속 글자로 분류·보안 등급·직원·날짜를 정하고, 애매하면 「확인 필요」로 모읍니다.</div>' +
     (secMode() ? '<div class="sub" style="margin-top:10px">보안 운영: 고객사 도면·대외비 원본은 올리지 마세요 → 「대외비 문서 대장」에 목록만 적습니다.</div>' : '') + '</div>';
   h += '<div class="tabs"><a class="' + (!AR.cat ? 'on' : '') + '" onclick="AR.cat=\'\';render()">전체 ' + all.length + '</a>' + arCats().map(function (c) {
     var n = all.filter(function (x) { return x.cat === c[0]; }).length;
     return '<a class="' + (AR.cat === c[0] ? 'on' : '') + '" title="' + esc(c[2]) + '" onclick="AR.cat=\'' + c[0] + '\';render()">' + c[1] + (n ? ' ' + n : '') + '</a>';
-  }).join('') + '</div>';
+  }).join('') + (all.some(arNeedCheck) ? '<a class="' + (AR.cat === '_chk' ? 'on' : '') + '" style="color:#b45309" onclick="AR.cat=\'_chk\';render()">확인 필요 ' + all.filter(arNeedCheck).length + '</a>' : '') + '</div>';
   h += '<div class="row" style="margin-bottom:12px">' + inp('arQ', AR.q, { ph: '제목·직원·메모·서류 속 글자로 찾기', attr: ' style="max-width:260px" onkeydown="if(event.key===\'Enter\'){AR.q=this.value;render()}"' }) +
     '<button class="btn sm" onclick="AR.q=val(\'arQ\');render()">' + ic('search') + '찾기</button>' +
     '<select onchange="AR.y=this.value;render()" style="max-width:120px">' + sel(years.map(function (y) { return [y, y + '년']; }), AR.y, '모든 해') + '</select>' +
@@ -85,7 +87,7 @@ function arCard(x) {
     '<div style="height:130px;background:#EEF0F2;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px">' +
     (x.kind === 'img' ? '<img data-th="' + x.id + '" style="max-width:100%;max-height:130px" alt="">' : '<b style="font-size:20px;color:#4A5563">' + ico + '</b>') + '</div>' +
     '<div style="font-weight:700;font-size:14px;line-height:1.3;word-break:break-all">' + esc(x.title) + '</div>' +
-    '<div class="sub" style="font-size:12px">' + esc(c[1]) + ' · ' + esc(x.date || '') + (x.staff ? ' · ' + esc(staffName(x.staff)) : '') + (x.pages > 1 ? ' · ' + x.pages + '장' : '') + (secMode() ? ' ' + secLvTag(x) : '') + '</div>' + arHit(x) + '</div>';
+    '<div class="sub" style="font-size:12px">' + esc(c[1]) + ' · ' + esc(x.date || '') + (x.staff ? ' · ' + esc(staffName(x.staff)) : '') + (x.pages > 1 ? ' · ' + x.pages + '장' : '') + (secMode() ? ' ' + secLvTag(x) : '') + arAutoTag(x) + '</div>' + arHit(x) + '</div>';
 }
 function arAfter() {
   document.querySelectorAll('img[data-th]').forEach(function (im) { arGet('t:' + im.dataset.th).then(function (b) { if (b) im.src = URL.createObjectURL(b); }); });
@@ -104,14 +106,16 @@ function arPick(files, preStaff) {
   var fs = Array.from(files || []).filter(function (f) { if (f.size > 30 * 1048576) { toast(f.name + ': 30MB가 넘어 뺐습니다'); return false; } return true; });
   if (!fs.length) return;
   AR.pend = fs;
-  var guessTxt = fs.map(function (f) { return f.name; }).join(' '), g = (AR_GUESS.find(function (x) { return x[1].test(guessTxt); }) || [AR.cat || 'etc'])[0];
-  if (g === 'dwg' && secMode()) g = 'etc';
-  var st = preStaff || (activeStaff().find(function (s) { return s.name && s.name.length >= 2 && guessTxt.indexOf(s.name) >= 0; }) || {}).id || '';
-  var d0 = (guessTxt.match(/(20\d{2})[-._]?(\d{2})[-._]?(\d{2})/) || []), dd = d0.length ? d0[1] + '-' + d0[2] + '-' + d0[3] : (fs[0].lastModified ? new Date(fs[0].lastModified).toISOString().slice(0, 10) : today());
+  AR.auto = fs.map(function (f) { return arAuto(f.name, (f.webkitRelativePath || '').replace(/[^\/]*$/, ''), ''); });
+  var many = fs.length > 1 || fs.some(function (f) { return f.webkitRelativePath; });
+  var guessTxt = fs.map(function (f) { return f.name; }).join(' '), g = AR.auto[0].cat;
+  var st = preStaff || AR.auto[0].staff || '';
+  var d0 = AR.auto[0].date ? [0].concat(AR.auto[0].date.split('-')) : (guessTxt.match(/(20\d{2})[-._]?(\d{2})[-._]?(\d{2})/) || []), dd = d0.length ? d0[1] + '-' + d0[2] + '-' + d0[3] : (fs[0].lastModified ? new Date(fs[0].lastModified).toISOString().slice(0, 10) : today());
   var imgs = fs.filter(function (f) { return /^image\//.test(f.type); }).length;
   modal('<h2>' + ic('down') + '자료 ' + fs.length + '개 올리기</h2>' +
     '<div class="sub" style="margin-bottom:8px">' + fs.slice(0, 8).map(function (f) { return esc(f.name) + ' (' + arSize(f.size) + ')'; }).join('<br>') + (fs.length > 8 ? '<br>외 ' + (fs.length - 8) + '개' : '') + '</div>' +
-    '<div class="fl">' +
+    (many ? arAutoBox(fs) : '') +
+    '<div class="fl" id="arMan"' + (many ? ' style="display:none"' : '') + '>' +
     fld('분류', '<select id="arC" onchange="var l=document.getElementById(\'arLv\');if(l)l.value=LV_DEF[this.value]||\'3\';var n=document.getElementById(\'arNas\');if(n)n.value=nasPath(this.value)">' + sel(arCats().map(function (c) { return [c[0], c[1] + ' — ' + c[2]]; }), g) + '</select>', { req: 1, cls: 'wf' }) +
     fld('제목', inp('arT', fs.length === 1 ? fs[0].name.replace(/\.[^.]+$/, '') : '', { ph: fs.length > 1 ? '비우면 파일 이름을 제목으로' : '' }), { cls: 'wf' }) +
     fld('서류 날짜', inp('arD', dd, { type: 'date' })) +
@@ -124,7 +128,8 @@ function arPick(files, preStaff) {
     '<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" id="arGo" onclick="arSave()">' + ic('check') + '올리기</button></div>');
 }
 function arSave() {
-  var fs = AR.pend, cat = val('arC'), title = val('arT').trim(), date = val('arD') || today(), staff = val('arS'), memo = val('arM').trim(), lv = val('arLv'), nas = (val('arNas') || '').trim();
+  var fs = AR.pend, cat = val('arC'), title = val('arT').trim(), date = val('arD') || today(), staff = val('arS'), memo = val('arM').trim(), lv = val('arLv'), nas = (val('arNas') || '').trim(), useAuto = !!(document.getElementById('arA') || {}).checked;
+  if (useAuto && AR.auto.some(function (a) { return a.lv1; }) && !confirm('「비밀·군사기밀」 표시가 보이는 자료가 있습니다. 1등급(비밀)은 공장ONE·NAS에 두지 않는 것이 원칙입니다. 그래도 올릴까요? (「확인 필요」로 표시됩니다)')) return;
   var join = document.getElementById('arJ') && document.getElementById('arJ').checked, doOcr = !!(document.getElementById('arO') || {}).checked, newIds = [];
   if (secMode() && (cat === 'dwg' || fs.some(function (f) { return /대외비|도면|dwg|도번/i.test(f.name); })) && !confirm('파일 이름에 「대외비·도면」이 있습니다. 고객사 도면·대외비 원본은 이 보관함에 올리지 않는 것이 원칙입니다. 그래도 올릴까요?')) return;
   var b = document.getElementById('arGo'); if (b) { b.disabled = true; b.textContent = '저장하는 중…'; }
@@ -132,7 +137,7 @@ function arSave() {
   var n = 0;
   groups.reduce(function (p, g) {
     return p.then(function () {
-      var id = uid('ar'), kind = arKind(g[0]), parts = [];
+      var id = uid('ar'), kind = arKind(g[0]), parts = [], A = AR.auto[fs.indexOf(g[0])] || {}, rp = (g[0].webkitRelativePath || '').replace(/[^\/]*$/, ''), single = !useAuto;
       return g.reduce(function (pp, f, k) {
         return pp.then(function () {
           if (kind !== 'img') return arPut('f:' + id + ':' + k, f).then(function () { parts.push({ name: f.name, type: f.type, size: f.size }); });
@@ -143,9 +148,12 @@ function arSave() {
           });
         });
       }, Promise.resolve()).then(function () {
-        put('arch', { id: id, cat: cat, title: title && (groups.length === 1 || join) ? title : (title ? title + ' ' : '') + g[0].name.replace(/\.[^.]+$/, ''), date: date, staff: staff, memo: memo, lv: lv || undefined, nas: nas || undefined,
+        var ac = single ? cat === A.cat : true;   // 한 건 올리기에서 추천 분류 그대로면 자동으로 봄 (글자 읽은 뒤 다시 나눔)
+        put('arch', { id: id, cat: single ? cat : A.cat, title: title && (groups.length === 1 || join) ? title : (title ? title + ' ' : '') + g[0].name.replace(/\.[^.]+$/, ''), date: single ? date : (A.date || (g[0].lastModified ? new Date(g[0].lastModified).toISOString().slice(0, 10) : today())), staff: single ? staff : A.staff, memo: memo,
+          lv: (single ? lv : A.lv) || undefined, nas: (single ? nas : (rp ? nasRoot() + '\\' + rp.slice(Math.max(0, rp.search(/(^|\/)\d\d_/))).replace(/^\//, '').replace(/\//g, '\\').replace(/\\$/, '') : nasPath(A.cat))) || undefined, path: rp || undefined,
+          auto: ac || undefined, conf: ac ? A.conf : undefined, score: ac ? A.score : undefined, why: ac ? A.why : undefined, lv1: A.lv1 || undefined, dateFile: !!aaDate(g[0].name) || undefined,
           kind: kind, name: g[0].name, pages: parts.length, size: parts.reduce(function (s, x) { return s + x.size; }, 0), parts: parts });
-        chg('arch', id, '기존 자료 올림', arCat(cat)[1]); newIds.push(id); n++;
+        chg('arch', id, '기존 자료 올림', arCat(single ? cat : A.cat)[1] + (ac ? ' (자동 분류)' : '')); newIds.push(id); n++;
       });
     });
   }, Promise.resolve()).then(function () { closeModal(); AR.pend = []; toast(n + '건 올렸습니다' + (doOcr ? ' · 글자를 읽는 중입니다' : '')); render(); if (doOcr) arOcrQueue(newIds); })
@@ -157,7 +165,7 @@ function arView(id) {
   var x = byId('arch', id); if (!x || x.del) return { title: '기존 자료', html: empty('없는 자료입니다') };
   var c = arCat(x.cat), h = '<div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(x.title) + '</h3>' +
     '<div class="sub">' + esc(c[1]) + ' · 서류 날짜 ' + esc(x.date || '') + (x.staff ? ' · 직원 <a style="cursor:pointer" onclick="go(\'staff/' + x.staff + '\')">' + esc(staffName(x.staff)) + '</a>' : '') + ' · ' + x.pages + '개 파일 · ' + arSize(x.size || 0) + ' · 올린 날 ' + (x.at || '').slice(0, 10) + '</div>' +
-    (x.memo ? '<div style="margin-top:4px">' + esc(x.memo) + '</div>' : '') + (secMode() ? '<div style="margin-top:4px">' + secLvTag(x) + (x.nas ? ' <span class="sub">원본 NAS: ' + esc(x.nas) + '</span>' : '') + '</div>' : '') + '</div>' +
+    (x.memo ? '<div style="margin-top:4px">' + esc(x.memo) + '</div>' : '') + (x.auto && !x.fixed ? '<div class="sub" style="margin-top:4px">자동 분류' + (x.doc ? ' · 서류 종류 「' + esc(x.doc) + '」' : '') + (x.why ? ' · 근거: ' + esc(x.why) : '') + arAutoTag(x) + ' — 틀리면 「고치기」</div>' : '') + (secMode() ? '<div style="margin-top:4px">' + secLvTag(x) + (x.nas ? ' <span class="sub">원본 NAS: ' + esc(x.nas) + '</span>' : '') + '</div>' : '') + '</div>' +
     '<div class="row"><button class="btn sm" onclick="arEdit(\'' + id + '\')">' + ic('pen') + '고치기</button><button class="btn sm" onclick="arDown(\'' + id + '\')">' + ic('down') + '내려받기</button><button class="btn sm" onclick="arPrint()">' + ic('print') + '인쇄</button><button class="btn sm" onclick="arRemove(\'' + id + '\')">' + ic('x') + '지우기</button></div></div></div>';
   h += '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + ic('search') + '서류 속 글자' + (x.ocrAt ? ' <span class="sub">(' + x.ocrAt.slice(0, 10) + ' 읽음 · 틀린 글자가 있을 수 있음)</span>' : '') + '</h3>' +
     (x.kind === 'img' || x.kind === 'pdf' ? '<button class="btn sm" onclick="arOcrQueue([\'' + id + '\'])">' + ic('search') + (x.ocrAt ? '다시 읽기' : '글자 읽기') + '</button>' + aiArchBtn(x) : '') + '</div>' +
@@ -198,7 +206,7 @@ function arEdit(id) {
     '<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" onclick="arEditSave(\'' + id + '\')">저장</button></div>');
 }
 function arEditSave(id) {
-  var x = byId('arch', id); x.cat = val('aeC'); x.date = val('aeD'); x.title = val('aeT').trim() || x.title; x.staff = val('aeS'); x.memo = val('aeM').trim();
+  var x = byId('arch', id); x.cat = val('aeC'); x.date = val('aeD'); x.title = val('aeT').trim() || x.title; x.staff = val('aeS'); x.memo = val('aeM').trim(); x.fixed = true; x.lv1 = undefined;
   put('arch', x); chg('arch', id, '기존 자료 고침'); closeModal(); render();
 }
 function arRemove(id) {
@@ -311,7 +319,7 @@ function arOcrNext() {
   }, Promise.resolve()).then(function () {
     var s = texts.join('\n\n').replace(/\n{3,}/g, '\n\n').trim();
     if (/\d{6}\s*-\s*[1-4]\d{6}/.test(s)) s = s.replace(/(\d{6}\s*-\s*[1-4])\d{6}/g, '$1******');   // 주민등록번호 뒷자리는 저장 안 함
-    x.text = s.slice(0, 20000); x.ocrAt = nowIso(); put('arch', x);
+    x.text = s.slice(0, 20000); x.ocrAt = nowIso(); arReclass(x); put('arch', x);
   }).catch(function (e) { toast('「' + x.title + '」 글자를 읽지 못했습니다: ' + (e && e.message || e)); })
     .then(function () {
       var r = location.hash.replace('#', '');
@@ -319,4 +327,15 @@ function arOcrNext() {
       if (!AR_OCR.q.length) toast('글자 읽기를 마쳤습니다');
       arOcrNext();
     });
+}
+
+/* 여러 파일·폴더: 자동 분류 미리보기 */
+function arAutoBox(fs) {
+  var cnt = {}, chk = 0;
+  AR.auto.forEach(function (a) { cnt[a.cat] = (cnt[a.cat] || 0) + 1; if (a.conf === 'low' || a.lv1) chk++; });
+  return '<label class="chk" style="font-weight:700;margin-bottom:6px;display:block"><input type="checkbox" id="arA" checked onchange="document.getElementById(\'arMan\').style.display=this.checked?\'none\':\'\'"> 파일마다 알아서 분류 (권장)</label>' +
+    '<div class="sub" style="margin-bottom:6px">' + Object.keys(cnt).map(function (k) { return arCat(k)[1] + ' ' + cnt[k]; }).join(' · ') + (chk ? ' · <b style="color:#b45309">확인 필요 ' + chk + '</b>' : '') + ' — 글자를 읽은 뒤 한 번 더 나눕니다</div>' +
+    '<div class="tw" style="max-height:220px;overflow:auto;margin-bottom:10px"><table class="t"><thead><tr><th>파일</th><th>분류</th>' + (secMode() ? '<th>등급</th>' : '') + '<th>직원</th><th>날짜</th></tr></thead><tbody>' +
+    fs.slice(0, 60).map(function (f, i) { var a = AR.auto[i]; return '<tr><td style="word-break:break-all">' + esc((f.webkitRelativePath || f.name).slice(-48)) + '</td><td>' + esc(arCat(a.cat)[1]) + (a.conf === 'low' ? ' <span class="tag warn" style="font-size:11px">확인</span>' : '') + (a.lv1 ? ' <span class="tag bad" style="font-size:11px">비밀 의심</span>' : '') + '</td>' + (secMode() ? '<td>' + a.lv + '등급</td>' : '') + '<td>' + (a.staff ? esc(staffName(a.staff)) : '') + '</td><td class="sub">' + (a.date || '') + '</td></tr>'; }).join('') +
+    (fs.length > 60 ? '<tr><td colspan="5" class="sub">외 ' + (fs.length - 60) + '개</td></tr>' : '') + '</tbody></table></div>';
 }
