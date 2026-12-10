@@ -100,7 +100,7 @@ var BNAV = {
   x: ['home', 'att', 'prod', 'notice', '@menu']
 };
 function navOf(r) { for (var i = 0; i < NAV.length; i++) if (NAV[i][0] === r) return NAV[i]; return null; }
-function canSee(n, u) { u = u || ME; if (SOLO && u === ME) return !!(n && ME && SOLO_HIDE.indexOf(n[0]) < 0 && (n[0] !== 'secdoc' || !!(S.co.opts && S.co.opts.sec))); return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
+function canSee(n, u) { u = u || ME; if (n && typeof stageHide === 'function' && S.co && stageHide(n[0])) return false; if (SOLO && u === ME) return !!(n && ME && SOLO_HIDE.indexOf(n[0]) < 0 && (n[0] !== 'secdoc' || !!(S.co.opts && S.co.opts.sec))); return !!(n && u && (n[3] === '*' || (' ' + n[3] + ' ').indexOf(' ' + u.role + ' ') >= 0)); }
 function navLabel(n) { if (n[0] === 'home' && !useLang()) return '업무 현황'; return n[5] && useLang() ? t(n[5]) : n[1]; }
 
 /* ---------- 저장 (지금은 이 기기. 서버를 켜면 한 줄씩 fo_records 로) ---------- */

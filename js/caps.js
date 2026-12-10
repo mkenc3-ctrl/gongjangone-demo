@@ -49,7 +49,7 @@ function capsGuess(head, syn) {
 function capsXlsx(cb) {
   if (window.XLSX) return cb();
   toast('엑셀 읽는 부품을 불러옵니다…');
-  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = cb;
+  var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); s.onload = cb;
   s.onerror = function () { toast('인터넷 연결이 없어 엑셀 부품을 못 불러옵니다. 엑셀에서 「CSV로 저장」 뒤 올려 주세요.'); };
   document.head.appendChild(s);
 }
@@ -505,7 +505,7 @@ function nomuBlockRead(aoa) {
 function exceljs(cb) {
   if (window.ExcelJS) return cb();
   toast('엑셀 만드는 부품을 불러옵니다…');
-  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'; s.onload = cb;
+  var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'); s.onload = cb;
   s.onerror = function () { toast('인터넷 연결이 없어 엑셀을 못 만듭니다'); }; document.head.appendChild(s);
 }
 function nomuBlockXlsx(m, cb) {

@@ -85,7 +85,7 @@ function arCard(x) {
     '<div style="height:130px;background:#EEF0F2;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px">' +
     (x.kind === 'img' ? '<img data-th="' + x.id + '" style="max-width:100%;max-height:130px" alt="">' : '<b style="font-size:20px;color:#4A5563">' + ico + '</b>') + '</div>' +
     '<div style="font-weight:700;font-size:14px;line-height:1.3;word-break:break-all">' + esc(x.title) + '</div>' +
-    '<div class="sub" style="font-size:12px">' + esc(c[1]) + ' · ' + esc(x.date || '') + (x.staff ? ' · ' + esc(staffName(x.staff)) : '') + (x.pages > 1 ? ' · ' + x.pages + '장' : '') + '</div>' + arHit(x) + '</div>';
+    '<div class="sub" style="font-size:12px">' + esc(c[1]) + ' · ' + esc(x.date || '') + (x.staff ? ' · ' + esc(staffName(x.staff)) : '') + (x.pages > 1 ? ' · ' + x.pages + '장' : '') + (secMode() ? ' ' + secLvTag(x) : '') + '</div>' + arHit(x) + '</div>';
 }
 function arAfter() {
   document.querySelectorAll('img[data-th]').forEach(function (im) { arGet('t:' + im.dataset.th).then(function (b) { if (b) im.src = URL.createObjectURL(b); }); });
@@ -112,18 +112,19 @@ function arPick(files, preStaff) {
   modal('<h2>' + ic('down') + '자료 ' + fs.length + '개 올리기</h2>' +
     '<div class="sub" style="margin-bottom:8px">' + fs.slice(0, 8).map(function (f) { return esc(f.name) + ' (' + arSize(f.size) + ')'; }).join('<br>') + (fs.length > 8 ? '<br>외 ' + (fs.length - 8) + '개' : '') + '</div>' +
     '<div class="fl">' +
-    fld('분류', '<select id="arC">' + sel(arCats().map(function (c) { return [c[0], c[1] + ' — ' + c[2]]; }), g) + '</select>', { req: 1, cls: 'wf' }) +
+    fld('분류', '<select id="arC" onchange="var l=document.getElementById(\'arLv\');if(l)l.value=LV_DEF[this.value]||\'3\';var n=document.getElementById(\'arNas\');if(n)n.value=nasPath(this.value)">' + sel(arCats().map(function (c) { return [c[0], c[1] + ' — ' + c[2]]; }), g) + '</select>', { req: 1, cls: 'wf' }) +
     fld('제목', inp('arT', fs.length === 1 ? fs[0].name.replace(/\.[^.]+$/, '') : '', { ph: fs.length > 1 ? '비우면 파일 이름을 제목으로' : '' }), { cls: 'wf' }) +
     fld('서류 날짜', inp('arD', dd, { type: 'date' })) +
     fld('관련 직원 (있으면)', '<select id="arS">' + sel(activeStaff().map(function (s) { return [s.id, s.name + ' (' + s.no + ')']; }), st, '없음') + '</select>') +
     (imgs > 1 ? fld('사진 묶기', '<label class="chk"><input type="checkbox" id="arJ"> 사진 ' + imgs + '장을 서류 한 건으로 묶기 (여러 쪽짜리 서류)</label>', { cls: 'wf' }) : '') +
+    secPickFields(g) +
     fld('메모', inp('arM', '', { ph: '예) 2019년 입사 때 원본, 캐비닛 2번 칸' }), { cls: 'wf' }) +
     fld('글자 읽기', '<label class="chk"><input type="checkbox" id="arO" checked> 올린 뒤 사진·PDF 속 글자를 읽어 찾기에 쓰기 (이 PC 안에서 읽음, 장당 수 초)</label>', { cls: 'wf' }) +
     '</div><div class="note">주민등록번호가 보이는 서류는 사진에서 뒷자리를 가리고 찍는 것을 권장합니다. 파일은 이 기기에만 저장됩니다.</div>' +
     '<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" id="arGo" onclick="arSave()">' + ic('check') + '올리기</button></div>');
 }
 function arSave() {
-  var fs = AR.pend, cat = val('arC'), title = val('arT').trim(), date = val('arD') || today(), staff = val('arS'), memo = val('arM').trim();
+  var fs = AR.pend, cat = val('arC'), title = val('arT').trim(), date = val('arD') || today(), staff = val('arS'), memo = val('arM').trim(), lv = val('arLv'), nas = (val('arNas') || '').trim();
   var join = document.getElementById('arJ') && document.getElementById('arJ').checked, doOcr = !!(document.getElementById('arO') || {}).checked, newIds = [];
   if (secMode() && (cat === 'dwg' || fs.some(function (f) { return /대외비|도면|dwg|도번/i.test(f.name); })) && !confirm('파일 이름에 「대외비·도면」이 있습니다. 고객사 도면·대외비 원본은 이 보관함에 올리지 않는 것이 원칙입니다. 그래도 올릴까요?')) return;
   var b = document.getElementById('arGo'); if (b) { b.disabled = true; b.textContent = '저장하는 중…'; }
@@ -142,7 +143,7 @@ function arSave() {
           });
         });
       }, Promise.resolve()).then(function () {
-        put('arch', { id: id, cat: cat, title: title && (groups.length === 1 || join) ? title : (title ? title + ' ' : '') + g[0].name.replace(/\.[^.]+$/, ''), date: date, staff: staff, memo: memo,
+        put('arch', { id: id, cat: cat, title: title && (groups.length === 1 || join) ? title : (title ? title + ' ' : '') + g[0].name.replace(/\.[^.]+$/, ''), date: date, staff: staff, memo: memo, lv: lv || undefined, nas: nas || undefined,
           kind: kind, name: g[0].name, pages: parts.length, size: parts.reduce(function (s, x) { return s + x.size; }, 0), parts: parts });
         chg('arch', id, '기존 자료 올림', arCat(cat)[1]); newIds.push(id); n++;
       });
@@ -156,10 +157,10 @@ function arView(id) {
   var x = byId('arch', id); if (!x || x.del) return { title: '기존 자료', html: empty('없는 자료입니다') };
   var c = arCat(x.cat), h = '<div class="card"><div class="row" style="justify-content:space-between"><div><h3 style="margin:0">' + esc(x.title) + '</h3>' +
     '<div class="sub">' + esc(c[1]) + ' · 서류 날짜 ' + esc(x.date || '') + (x.staff ? ' · 직원 <a style="cursor:pointer" onclick="go(\'staff/' + x.staff + '\')">' + esc(staffName(x.staff)) + '</a>' : '') + ' · ' + x.pages + '개 파일 · ' + arSize(x.size || 0) + ' · 올린 날 ' + (x.at || '').slice(0, 10) + '</div>' +
-    (x.memo ? '<div style="margin-top:4px">' + esc(x.memo) + '</div>' : '') + '</div>' +
+    (x.memo ? '<div style="margin-top:4px">' + esc(x.memo) + '</div>' : '') + (secMode() ? '<div style="margin-top:4px">' + secLvTag(x) + (x.nas ? ' <span class="sub">원본 NAS: ' + esc(x.nas) + '</span>' : '') + '</div>' : '') + '</div>' +
     '<div class="row"><button class="btn sm" onclick="arEdit(\'' + id + '\')">' + ic('pen') + '고치기</button><button class="btn sm" onclick="arDown(\'' + id + '\')">' + ic('down') + '내려받기</button><button class="btn sm" onclick="arPrint()">' + ic('print') + '인쇄</button><button class="btn sm" onclick="arRemove(\'' + id + '\')">' + ic('x') + '지우기</button></div></div></div>';
   h += '<div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">' + ic('search') + '서류 속 글자' + (x.ocrAt ? ' <span class="sub">(' + x.ocrAt.slice(0, 10) + ' 읽음 · 틀린 글자가 있을 수 있음)</span>' : '') + '</h3>' +
-    (x.kind === 'img' || x.kind === 'pdf' ? '<button class="btn sm" onclick="arOcrQueue([\'' + id + '\'])">' + ic('search') + (x.ocrAt ? '다시 읽기' : '글자 읽기') + '</button>' : '') + '</div>' +
+    (x.kind === 'img' || x.kind === 'pdf' ? '<button class="btn sm" onclick="arOcrQueue([\'' + id + '\'])">' + ic('search') + (x.ocrAt ? '다시 읽기' : '글자 읽기') + '</button>' + aiArchBtn(x) : '') + '</div>' +
     (x.text ? '<pre style="white-space:pre-wrap;max-height:220px;overflow:auto;background:#F6F7F8;padding:10px;margin:8px 0 0;font:inherit;font-size:14px">' + arMark(esc(x.text)) + '</pre>' : '<div class="sub" style="margin-top:6px">' + (x.kind === 'img' || x.kind === 'pdf' ? '아직 안 읽었습니다. 「글자 읽기」를 누르면 서류 속 글자로도 찾을 수 있습니다.' : '사진·PDF만 글자를 읽습니다.') + '</div>') + '</div>';
   h += '<div id="arBody">' + (x.parts || []).map(function (p, k) { return '<div class="card" style="text-align:center;padding:8px" data-k="' + k + '"><div class="sub">불러오는 중…</div></div>'; }).join('') + '</div>';
   setTimeout(function () { arLoad(x); }, 0);
@@ -230,7 +231,7 @@ function arZip() {
     }).then(function (b) { var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '기존자료_백업_' + today() + '.zip'; a.click(); });
   };
   if (window.JSZip) return go2();
-  var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'; s.onload = go2; s.onerror = function () { toast('압축 도구를 불러오지 못했습니다 (인터넷 연결 확인)'); }; document.head.appendChild(s);
+  var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'); s.onload = go2; s.onerror = function () { toast('압축 도구를 불러오지 못했습니다 (인터넷 연결 확인)'); }; document.head.appendChild(s);
 }
 /* 직원 상세에 붙는 칸 */
 function arStaffCard(s) {
@@ -260,19 +261,19 @@ function arOcrQueue(ids) {
 }
 function arWorker() {
   if (AR_OCR.w) return Promise.resolve(AR_OCR.w);
-  return new Promise(function (ok) { arJs('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', ok); })
-    .then(function () { return Tesseract.createWorker(['kor', 'eng']); }).then(function (w) { AR_OCR.w = w; return w; });
+  return new Promise(function (ok) { arJs(libUrl('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'), ok); })
+    .then(function () { return Tesseract.createWorker(['kor', 'eng'], 1, secMode() ? { workerPath: libUrl(CDN + 'tesseract.js@5.1.1/dist/worker.min.js'), corePath: libUrl(CDN + 'tesseract.js-core@5.1.1/'), langPath: new URL('vendor/tessdata/', location.href).href } : {}); }).then(function (w) { AR_OCR.w = w; return w; });
 }
 function arPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
-  return new Promise(function (ok) { arJs('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js', ok); }).then(function () {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'; return pdfjsLib;
+  return new Promise(function (ok) { arJs(libUrl('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js'), ok); }).then(function () {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = libUrl('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js'); return pdfjsLib;
   });
 }
 function arOcrBlob(b) { return arWorker().then(function (w) { return w.recognize(b); }).then(function (r) { return (r.data.text || '').replace(/[ \t]+\n/g, '\n'); }); }
 function arOcrPdf(b) {
   return arPdfJs().then(function (lib) { return b.arrayBuffer().then(function (buf) {
-    return lib.getDocument({ data: buf, cMapUrl: 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/', cMapPacked: true }).promise; }); })
+    return lib.getDocument({ data: buf, cMapUrl: libUrl('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/cmaps/'), cMapPacked: true }).promise; }); })
     .then(function (pdf) {
       var n = Math.min(pdf.numPages, 15), out = [], k = 0;
       function page(i) {

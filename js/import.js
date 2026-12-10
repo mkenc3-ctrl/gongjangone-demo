@@ -31,7 +31,7 @@ function impFile(inp2) {
   var f = inp2.files[0]; if (!f) return;
   if (/\.xlsx?$/i.test(f.name)) {
     var go2 = function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; IMP.text = XLSX.utils.sheet_to_csv(ws, { FS: '\t', dateNF: 'yyyy-mm-dd' }); document.getElementById('impT').value = IMP.text; impParse(); }); };
-    if (window.XLSX) go2(); else { toast('엑셀 읽는 부품을 불러옵니다…'); var s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'; s.onload = go2; s.onerror = function () { toast('인터넷 연결이 없어 엑셀을 못 읽습니다. 엑셀에서 「CSV로 저장」 뒤 올려 주세요.'); }; document.head.appendChild(s); }
+    if (window.XLSX) go2(); else { toast('엑셀 읽는 부품을 불러옵니다…'); var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); s.onload = go2; s.onerror = function () { toast('인터넷 연결이 없어 엑셀을 못 읽습니다. 엑셀에서 「CSV로 저장」 뒤 올려 주세요.'); }; document.head.appendChild(s); }
     return;
   }
   var rd = new FileReader(); rd.onload = function () { var t2 = rd.result; if (t2.indexOf('�') >= 0) { var r2 = new FileReader(); r2.onload = function () { IMP.text = r2.result; document.getElementById('impT').value = IMP.text; impParse(); }; r2.readAsText(f, 'euc-kr'); return; } IMP.text = t2; document.getElementById('impT').value = t2; impParse(); }; rd.readAsText(f, 'utf-8');

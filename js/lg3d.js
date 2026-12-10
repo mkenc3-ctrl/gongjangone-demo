@@ -15,7 +15,7 @@ function lg3dStart(intro) {
   if (!window.WebGLRenderingContext) return;
   if (LG3.T) { lg3dBuild(LG3.T, cv, intro); return; }
   if (LG3.loading) return; LG3.loading = true;
-  import(LG3_URL).then(function (T) { LG3.T = T; LG3.loading = false; var c = document.getElementById('lg3c'); if (c) lg3dBuild(T, c, intro); })
+  import(libUrl(LG3_URL)).then(function (T) { LG3.T = T; LG3.loading = false; var c = document.getElementById('lg3c'); if (c) lg3dBuild(T, c, intro); })
     .catch(function () { LG3.loading = false; });
 }
 function lg3dSize() {

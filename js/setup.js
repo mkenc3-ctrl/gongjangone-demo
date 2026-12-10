@@ -1,7 +1,7 @@
 // 공장ONE © 2026 이상호 — 기본 설정 / 열람·수정 기록 / 내 정보
 // 법정 기준(근로시간·가산율·최저임금·휴일·외국인 신고 기한·보험 기한)은 모두 여기서 관리자가 넣음. 코드에 박지 않음.
 'use strict';
-var SET_TABS = [['co', '회사'], ['work', '근무·가산'], ['hol', '휴일'], ['line', LW_SAFE() + '·설비'], ['tpl', '공정 틀'], ['list', '선택 목록'], ['fr', '외국인·만료 알림'], ['sec', '보안'], ['acct', '계정'], ['data', '자료·체험']];
+var SET_TABS = [['co', '회사'], ['work', '근무·가산'], ['hol', '휴일'], ['line', LW_SAFE() + '·설비'], ['tpl', '공정 틀'], ['list', '선택 목록'], ['fr', '외국인·만료 알림'], ['sec', '보안'], ['net', '사내망·AI'], ['acct', '계정'], ['data', '자료·체험']];
 function LW_SAFE() { return '작업반'; }
 function linesTxt(a) { return (a || []).join('\n'); }
 function txtLines(id) { return val(id).split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
@@ -49,6 +49,8 @@ V.setup = function (arg) {
     var us = L('_user').sort(function (a, b) { return a.id < b.id ? -1 : 1; });
     h += '<div class="sub" style="margin-bottom:10px">역할: 작업자(출퇴근·실적·자재 요청) · 반장(+' + LW() + ' 승인·마감) · 관리자(+근태·직원·자재·설정·금고) · 공장장(+전체 생산, 설정·금고 없음) · 대표(전체, 금고)</div><div class="tw"><table class="t"><thead><tr><th>이름</th><th>사번</th><th>역할</th><th>맡은 ' + LW() + '</th><th>언어</th><th>상태</th><th></th></tr></thead><tbody>' +
       us.map(function (u) { var s = staffOf(u.staff) || {}; return '<tr><td><b>' + esc(u.name) + '</b></td><td class="sub">' + esc(s.no || '') + '</td><td>' + ROLES[u.role] + '</td><td class="sub">' + (u.lines || []).map(lineName).join(', ') + '</td><td class="sub">' + (LANG_NAMES[u.lang] || u.lang) + '</td><td>' + (u.off ? '<span class="tag bad">정지</span>' : u.mustPin ? '<span class="tag warn">비밀번호 바꾸기 전</span>' : '<span class="tag ok">사용</span>') + '</td><td><button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">바꾸기</button> <button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호</button></td></tr>'; }).join('') + '</tbody></table></div>';
+  } else if (tab === 'net') {
+    h += secSetHtml(); setTimeout(secVendCheck, 0);
   } else if (tab === 'data') {
     var size = 0; try { size = (localStorage.getItem(APP.key) || '').length; } catch (e) { }
     h += '<div class="g2"><div><h3>지금 자료</h3><table class="t"><tbody>' + [['직원', 'staff'], ['품목', 'item'], ['입출고', 'stockio'], ['작업지시', 'wo'], ['작업일보', 'prod'], ['출퇴근', 'att'], ['공지', 'notice'], ['바꾼 기록', 'chg']].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="n">' + num(L(x[1]).length) + '</td></tr>'; }).join('') + '<tr><td>이 기기 저장 크기</td><td class="n">' + num(Math.round(size / 1024)) + 'KB / 약 5,000KB</td></tr></tbody></table></div><div><h3>자료 옮기기·처음으로</h3>' +
@@ -92,7 +94,7 @@ function setFr() {
   S.cfg.alertDays = ad; S.cfg.calWarn = nval('sfCal') || 30; S.cfg.checklist = ck; S.cfg.insItems = ins; setDone('외국인·알림');
 }
 function setSec() { S.cfg.sec = { eduEvery: nval('ssE') || 0, pledgeEvery: nval('ssP') || 0, note: val('ssN') }; S.cfg.piMinutes = Math.max(1, nval('ssPi') || 10); setDone('보안'); }
-function dataExport() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '공장ONE_백업_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); chg('data', 'export', '전체 자료 내려받기'); save(); }
+function dataExport() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '공장ONE_백업_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); chg('data', 'export', '전체 자료 내려받기'); localStorage.setItem('gj_bak', today()); save(); }
 function dataImport() {
   var f = document.getElementById('dataF').files[0]; if (!f) { toast('파일을 골라 주세요'); return; }
   var rd = new FileReader(); rd.onload = function () { try { var x = JSON.parse(rd.result); if (!x || x.v !== 1 || !x.r) throw 0; if (!confirm('지금 자료를 이 백업 파일로 바꿀까요?')) return; impBackup('백업 파일 불러오기 전'); S = x; save(); toast('불러왔습니다'); location.hash = ''; load(); render(); } catch (e) { toast('공장ONE 백업 파일이 아닙니다'); } }; rd.readAsText(f);
