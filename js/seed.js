@@ -334,6 +334,7 @@ function seedNotices(r, T, rnd, ri) {
 // 그날 작업반(또는 all) 숫자 모으기 — 마감·업무 현황이 같이 씀
 function dayLine(d, ln, rr) {
   rr = rr || S.r;
+  ['prod', 'att', 'staff'].forEach(function (c) { if (!rr[c]) rr[c] = []; });   // 빈 회사로 처음 열 때
   var inL = function (x) { return ln === 'all' || x.ln === ln; };
   var pr = rr.prod.filter(function (p) { return !p.del && p.date === d && inL(p); });
   var at2 = rr.att.filter(function (a) { return !a.del && a.date === d && a.in && inL(a); });
