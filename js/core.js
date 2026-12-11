@@ -390,12 +390,13 @@ function soonView(n) {
 function start() { load(); window.addEventListener('hashchange', render); render(); }
 
 // 작동법 영상 (머리줄 단추) — 영상 파일은 media/howto.mp4, 인터넷 없이 같은 폴더에서 엶
-function howtoOpen() {
+function howtoOpen(src, title) {
+  src = typeof src === 'string' ? src : 'media/howto.mp4'; title = typeof title === 'string' ? title : '팩토리ONE 작동법 영상 <span style="font-weight:400;font-size:15px;color:#C9D2DE">· 2분 40초 · 체험판 화면</span>';
   if (window.speechSynthesis) speechSynthesis.cancel();
   var d = document.createElement('div'); d.id = 'howto';
   d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,14,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML = '<div style="width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px"><b style="font-size:20px">팩토리ONE 작동법 영상 <span style="font-weight:400;font-size:15px;color:#C9D2DE">· 2분 40초 · 체험판 화면</span></b><button class="btn" onclick="howtoClose()">' + ic('x') + '닫기</button></div>' +
-    '<div style="position:relative;width:min(1200px,100%)"><video src="media/howto.mp4" controls playsinline preload="auto" style="display:block;width:100%;max-height:calc(100vh - 90px);background:#000"></video>' +
+  d.innerHTML = '<div style="width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px"><b style="font-size:20px">' + title + '</b><button class="btn" onclick="howtoClose()">' + ic('x') + '닫기</button></div>' +
+    '<div style="position:relative;width:min(1200px,100%)"><video src="' + src + '" controls playsinline preload="auto" style="display:block;width:100%;max-height:calc(100vh - 90px);background:#000"></video>' +
     '<button id="howtoPlay" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 34px;font-size:22px;font-weight:700;color:#fff;background:#E8730C;border:0;border-radius:8px;cursor:pointer">▶ 소리와 함께 재생</button></div>' +
     '<div style="color:#C9D2DE;font-size:14px;margin-top:8px">음성 안내가 나옵니다. 소리가 안 들리면 컴퓨터 음량과 영상 아래 소리 단추를 확인하세요.</div>';
   d.onclick = function (e) { if (e.target === d) howtoClose(); };
@@ -405,7 +406,7 @@ function howtoOpen() {
   pb.onclick = function () { pb.style.display = 'none'; v.play().catch(function () { pb.style.display = ''; }); };
   v.onplay = function () { pb.style.display = 'none'; };
   var pr = v.play(); if (pr && pr.catch) pr.catch(function () { pb.style.display = ''; });
-  v.onerror = function () { v.outerHTML = '<div style="color:#fff;padding:40px;font-size:18px">영상 파일(media/howto.mp4)을 찾지 못했습니다.</div>'; };
+  v.onerror = function () { v.outerHTML = '<div style="color:#fff;padding:40px;font-size:18px">영상 파일(' + src + ')을 찾지 못했습니다.</div>'; };
 }
 function howtoClose() { var d = document.getElementById('howto'); if (d) { var v = d.querySelector('video'); if (v) v.pause(); d.remove(); } }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') howtoClose(); });

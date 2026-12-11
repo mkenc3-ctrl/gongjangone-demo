@@ -57,6 +57,15 @@ V.guide = function (arg) {
   return { title: '프로그램 안내', html: h };
 };
 function gdFlow(title, a) { return '<div style="margin:12px 0"><div class="sub" style="margin-bottom:4px"><b>' + title + '</b></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">' + a.map(function (x, i) { return '<div style="border:1px solid var(--line);border-top:3px solid ' + (i ? 'var(--nav)' : 'var(--acc)') + ';background:#fff;padding:7px 9px"><span style="display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;background:var(--nav);color:#fff;font-size:12px;font-weight:700;margin-right:5px">' + (i + 1) + '</span><b style="font-size:14px">' + x[0] + '</b><div class="sub" style="font-size:12px;margin-top:2px">' + x[1] + '</div></div>'; }).join('') + '</div></div>'; }
+function gdPack() {
+  return '<div class="card"><h3>' + ic('play') + '영상·설명 자료</h3><div class="row" style="flex-wrap:wrap;gap:8px">' +
+    '<button class="btn pri" onclick="howtoOpen()">' + ic('play') + '작동법 영상 (2분 40초)</button>' +
+    '<button class="btn pri" onclick="howtoOpen(\'media/full.mp4\', \'팩토리ONE 종합 안내 영상 · 1부 사내망 NAS·로컬 AI · 2부 작동법 · 3부 검사ONE\')">' + ic('play') + '종합 안내 영상 (1·2·3부)</button>' +
+    '<a class="btn" href="docs/factoryone-biz.pdf" target="_blank" rel="noopener">' + ic('eye') + '사업 설명 자료 보기 (PDF)</a>' +
+    '<a class="btn" href="docs/factoryone-biz.pptx" download="팩토리ONE_사업설명자료.pptx">' + ic('down') + 'PPT 받기</a>' +
+    '<a class="btn" href="docs/factoryone-biz.pdf" download="팩토리ONE_사업설명자료.pdf">' + ic('down') + 'PDF 받기</a></div>' +
+    '<div class="sub" style="margin-top:8px">사업 설명 자료 33쪽: 문제와 기회 · 해결 방안 · 팩토리ONE 기능 · AI 없이 읽는 기능 · 검사ONE · 로컬 AI·보안 · 도입 방법 · 검증과 차별점. 종합 영상은 1부 사내망 NAS·로컬 AI, 2부 작동법, 3부 검사ONE 시연입니다. 모두 인터넷 없이 이 프로그램 안에서 열립니다.</div></div>';
+}
 function gdAbout() {
   var h = '<div class="card"><h3>' + esc(brandName()) + ' — 팩토리ONE</h3><p style="margin:0 0 8px;line-height:1.7">50인 미만 제조 공장의 <b>생산·자재·영업·사람·현장 안전</b>을 한 프로그램에서 관리합니다. 휴대폰·태블릿·PC에서 같은 화면을 씁니다.<br>현장 작업자는 휴대폰으로 <b>출퇴근·작업 기록·고장 신고·안전 확인·휴가 신청</b>만 하고, 사무실은 그 기록을 모아 <b>마감·급여·출하·원가·보고</b>에 씁니다. 같은 자료를 두 번 넣지 않는 것이 원칙입니다.</p>' +
     '<div class="note">지금 체험 회사는 「' + esc(S.co.name || '') + '」입니다. 이름·품번·거래처·금액은 모두 지어 낸 값이고, 실제 품목명·도면·고객사 이름은 넣지 않았습니다.</div></div>';
@@ -66,7 +75,7 @@ function gdAbout() {
     gdFlow('현장', [['TBM', '작업 전 안전 확인'], ['설비 일상점검', '반장이 휴대폰으로'], ['고장·불량', '사진으로 신고'], ['수리·부적합 처리', '원인·재발 방지'], ['일일보고', '반장 → 공장장 → 대표']]) + '</div>';
   var gs = {}; NAV.forEach(function (n) { if (n[0] === 'guide') return; (gs[n[4]] = gs[n[4]] || []).push(n); });
   h += '<div class="card"><h3>메뉴 묶음 (카테고리)</h3><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">' + Object.keys(gs).map(function (g) { return '<div style="border:1px solid var(--line);padding:10px;background:#fff"><b>' + esc(g) + '</b><div class="sub" style="margin-top:4px;line-height:1.6">' + gs[g].map(function (n) { return esc(n[1]); }).join(' · ') + '</div></div>'; }).join('') + '</div><div class="sub" style="margin-top:8px">메뉴마다 하는 일은 「메뉴 안내」 탭에 있습니다. 역할에 따라 보이는 메뉴가 다릅니다.</div></div>';
-  return h;
+  return gdPack() + h;
 }
 var GD_ROLE = [['wk', '작업자'], ['lead', '반장'], ['adm', '관리'], ['fm', '공장장'], ['ceo', '대표']];
 function gdWho(n) { return n[3] === '*' ? '모두' : GD_ROLE.filter(function (r) { return (' ' + n[3] + ' ').indexOf(' ' + r[0] + ' ') >= 0; }).map(function (r) { return r[1]; }).join('·'); }
