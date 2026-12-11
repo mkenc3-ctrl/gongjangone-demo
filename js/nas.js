@@ -65,7 +65,10 @@ function nasPush() {
   clearTimeout(NAS.timer); NAS.timer = 0;
   if (NAS.pushing) { NAS.again = true; return; }
   NAS.pushing = true; var body = JSON.stringify(S);
-  nasFetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': NAS.rev }, body: body }).then(function (r) {
+  nasGz(body).then(function (z) {   // 줄여서 보냄 (몇 년 치 자료도 사내망에 부담 없게)
+    var h = { 'Content-Type': 'application/json', 'If-Match': NAS.rev }; if (z) h['Content-Encoding'] = 'gzip';
+    return nasFetch('api/state', { method: 'PUT', headers: h, body: z || body });
+  }).then(function (r) {
     if (r.status === 409) return r.text().then(function (t) { nasMerge(JSON.parse(t), r.headers.get('X-Rev') || ''); NAS.again = true; });
     if (r.status === 401) { localStorage.removeItem('gj_nas_key'); if (!NAS.needKey) toast('NAS 접속 키가 바뀌었습니다. 왼쪽 아래 빨간 칸을 눌러 새 키를 넣어 주세요.'); NAS.needKey = true; throw new Error('key'); }
     if (!r.ok) throw new Error('put ' + r.status);
@@ -81,6 +84,10 @@ function nasPush() {
     NAS.pushing = false; nasBadge();
     if (NAS.again && !NAS.off) { NAS.again = false; nasPush(); }
   });
+}
+function nasGz(s) {   // gzip으로 줄이기 (브라우저가 못 하면 그대로)
+  if (typeof CompressionStream === 'undefined' || s.length < 4096) return Promise.resolve(null);
+  try { return new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().catch(function () { return null; }); } catch (e) { return Promise.resolve(null); }
 }
 function nasPoll() {   // 다른 PC가 바꿨는지 보고 받아 옴
   if (!NAS.on || NAS.pushing || NAS.timer) return;
