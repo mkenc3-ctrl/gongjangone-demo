@@ -53,9 +53,14 @@ V.setup = function (arg) {
   } else if (tab === 'net') {
     h += (typeof nasSetHtml === 'function' ? nasSetHtml() : '') + secSetHtml(); setTimeout(secVendCheck, 0);
   } else if (tab === 'data') {
+    setTimeout(function () {   // 브라우저가 공간 정리 때 자료를 지우지 않게 보호됐는지
+      var e = document.getElementById('gjsPer'); if (!e || !navigator.storage || !navigator.storage.persisted) return;
+      navigator.storage.persisted().then(function (p) { if (typeof NAS !== 'undefined' && NAS.on) { e.innerHTML = '자료는 NAS에 저장됩니다 (이 PC 저장소는 임시 보관용).'; return; } e.innerHTML = p ? '<b style="color:#067647">이 PC 저장소 보호됨</b> — 브라우저가 공간 정리할 때 지우지 않습니다.' : '<b style="color:#B42318">이 PC 저장소 보호 안 됨</b> — 디스크가 아주 모자라면 브라우저가 지울 수 있습니다. 「전체 자료 내려받기」로 자주 백업하거나, 바탕화면 「공장ONE」 앱(작업 표시줄 고정)으로 쓰면 보호될 가능성이 높아집니다.'; });
+    }, 0);
     var size = 0; try { size = (GJS.get(APP.key) || '').length; } catch (e) { }
     h += '<div class="g2"><div><h3>지금 자료</h3><table class="t"><tbody>' + [['직원', 'staff'], ['품목', 'item'], ['입출고', 'stockio'], ['작업지시', 'wo'], ['작업일보', 'prod'], ['출퇴근', 'att'], ['공지', 'notice'], ['바꾼 기록', 'chg']].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="n">' + num(L(x[1]).length) + '</td></tr>'; }).join('') + '<tr><td>이 기기 저장 크기</td><td class="n">' + num(Math.round(size / 1024)) + 'KB / 약 5,000KB</td></tr></tbody></table></div><div><h3>자료 옮기기·처음으로</h3>' +
       '<div class="row" style="margin-bottom:10px"><button class="btn" onclick="dataExport()">' + ic('down') + '전체 자료 내려받기 (백업 파일)</button></div><div class="row" style="margin-bottom:10px"><input type="file" id="dataF" accept=".json" style="width:auto"><button class="btn" onclick="dataImport()">백업 파일 불러오기</button></div>' +
+      '<div id="gjsPer" class="sub" style="margin-bottom:10px"></div>' +
       '<div class="row" style="margin-bottom:10px"><button class="btn" onclick="resetDemo()">체험 자료 처음 상태로</button></div><div class="row"><button class="btn bad" onclick="dataBlank()">빈 회사로 시작 (체험 자료 모두 지움)</button></div>' +
       '<div class="note">지금 체험판은 이 기기(브라우저)에만 저장됩니다. 실제로 쓸 때는 서버에 저장하도록 바꿉니다 (서버 연결 뒤). <a style="cursor:pointer" onclick="go(\'guide/server\')">사내 서버 설치 안내서 보기</a><br>백업 파일 안의 개인정보 금고 내용은 암호화된 채로 들어갑니다.</div></div></div>';
   }
