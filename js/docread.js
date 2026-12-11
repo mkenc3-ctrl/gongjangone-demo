@@ -54,7 +54,8 @@ function drBizOk(b) {   // 사업자등록번호 검증(국세청 검증식)
 }
 function drNameKey(s) { return (s || '').replace(/\(주\)|주식회사|㈜|\(가상\)|\s/g, ''); }
 function drFields(text) {
-  var t = text || '', lines = t.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean), f = { warn: [] };
+  var t = (text || '').replace(/([\d,.])[Oo]/g, '$10').replace(/([\d,.])[Oo]/g, '$10').replace(/[Oo](\d)/g, '0$1')   // 숫자 사이 O → 0 (스캔 글자 읽기에서 흔함)
+    , lines = t.split(/\n/).map(function (l) { return l.trim(); }).filter(Boolean), f = { warn: [] };
   var head = lines.slice(0, 5).join('').replace(/\s+/g, '');
   f.kind = /세금계산서/.test(head) ? '세금계산서' : /거래명세/.test(head) ? '거래명세서' : /영수증|카드매출/.test(head) ? '영수증' : /견적/.test(head) ? '견적서' : /청구/.test(head) ? '청구서' : (/세금계산서/.test(t) ? '세금계산서' : /거래명세/.test(t) ? '거래명세서' : '');
   var bz = (t.match(/\d{3}\s*-\s*\d{2}\s*-\s*\d{5}/g) || []).map(function (b) { return b.replace(/\s/g, ''); });

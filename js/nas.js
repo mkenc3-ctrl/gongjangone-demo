@@ -4,7 +4,7 @@
 // 인터넷 공개 체험판·NAS 없는 PC에서는 아무것도 하지 않습니다(예전처럼 이 PC에만 저장).
 var NAS = { on: false, rev: '', base: null, key: '', timer: 0, pushing: false, again: false, off: false, info: null, lastOk: 0, stale: false, retry: 0 };
 function nasHdr(x) {
-  var h = x || {}; if (NAS.key) h['X-Key'] = NAS.key;
+  var h = x || {}; if (NAS.key) h['X-Key'] = encodeURIComponent(NAS.key);
   try { if (typeof ME !== 'undefined' && ME) h['X-User'] = encodeURIComponent((ME.name || '') + '(' + ME.id + ')'); } catch (e) {}
   return h;
 }
@@ -155,8 +155,8 @@ if (typeof arPut === 'function') (function () {
     if (!NAS.on) return _put(k, v);
     var isB = typeof Blob !== 'undefined' && v instanceof Blob;
     return nasFetch('api/file/' + encodeURIComponent(k), { method: 'PUT', headers: { 'Content-Type': isB ? (v.type || 'application/octet-stream') : 'application/json', 'X-Kind': isB ? 'blob' : 'json', 'X-Name': isB && v.name ? encodeURIComponent(v.name) : '' }, body: isB ? v : JSON.stringify(v) })
-      .then(function (r) { if (!r.ok) throw new Error('NAS에 파일을 저장하지 못했습니다 (' + r.status + ')'); })
-      .catch(function (e) { toast('NAS 연결이 끊겨 이 PC에 임시 보관했습니다. 연결되면 설정 → 사내망에서 「이 PC 파일 NAS로 올리기」'); localStorage.setItem('gj_nas_files', '1'); return _put(k, v); });
+      .then(function (r) { if (r.status === 413) { var e = new Error('파일이 너무 큽니다 — NAS 설정 한도(기본 60MB)를 넘습니다'); e.big = 1; throw e; } if (!r.ok) throw new Error('NAS에 파일을 저장하지 못했습니다 (' + r.status + ')'); })
+      .catch(function (e) { if (e.big) { toast(e.message); throw e; } toast('NAS 연결이 끊겨 이 PC에 임시 보관했습니다. 연결되면 설정 → 사내망에서 「이 PC 파일 NAS로 올리기」'); localStorage.setItem('gj_nas_files', '1'); return _put(k, v); });
   };
   arGet = function (k) {
     if (!NAS.on) return _get(k);

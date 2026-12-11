@@ -6,7 +6,7 @@ var ST = { f: 'open', m: '' };
 var ST_STATE = { new: ['미처리', 'warn'], chk: ['대조 완료', 'info'], in: ['입고 처리', 'info'], done: ['정리 끝', 'ok'], skip: ['처리 안 함', ''] };
 function stIsDoc(x) { return !x.del && (x.cat === 'buy' || (x.f && x.f.kind) || /거래명세|세금계산서|영수증/.test(x.doc || '')); }
 function stF(x) { if (!x.f && x.text) { x.f = drFields(x.text); clearTimeout(ST.sv); ST.sv = setTimeout(save, 400); } return x.f || { warn: [] }; }   // 읽은 항목은 한 번에 모아 저장 (몇백 건이어도 한 번)
-function stWon(n) { return n ? (+n).toLocaleString() : ''; }
+function stWon(n) { return n ? num(n) : ''; }
 V.stmt = function (arg) {
   if (arg && arg.indexOf('v/') === 0) return stView(arg.slice(2));
   var all = L('arch').filter(stIsDoc), mon = ST.m;
@@ -82,7 +82,12 @@ function stCsv() {
 
 function stDup(x) {   // 같은 거래처·같은 합계·3일 안 → 같은 명세서를 두 번 올린 것일 수 있음
   var f = stF(x); if (!f.total || !(f.vendor || f.bizno)) return null;
-  return L('arch').find(function (a) { if (a.id === x.id || a.del || !a.f || (a.st || 'new') === 'skip') return false; var g = a.f, d = f.date && g.date ? Math.abs(dayDiff(g.date, f.date)) : 99; return g.total === f.total && ((f.vendor && g.vendor === f.vendor) || (f.bizno && g.bizno === f.bizno)) && d <= 3; }) || null;
+  if (!f.date) return null;   // 날짜를 못 읽은 명세서는 비교하지 않음
+  var dk = function (d) { return Math.floor(pd(d).getTime() / 864e5 / 4); };   // 4일 칸
+  var m = lcFresh(); if (!m.__stTot) { var tt = {}, add = function (k, a) { (tt[k] || (tt[k] = [])).push(a); }; R('arch').forEach(function (a) { if (a.del || !a.f || !a.f.total || !a.f.date || (a.st || 'new') === 'skip') return; var q = '|' + dk(a.f.date); if (a.f.vendor) add(a.f.total + '|v' + a.f.vendor + q, a); if (a.f.bizno) add(a.f.total + '|b' + a.f.bizno + q, a); }); m.__stTot = tt; }   // 합계+거래처+날짜 찾기표
+  var cand = [], b0 = dk(f.date);
+  [b0 - 1, b0, b0 + 1].forEach(function (b) { if (f.vendor) cand = cand.concat(m.__stTot[f.total + '|v' + f.vendor + '|' + b] || []); if (f.bizno) cand = cand.concat(m.__stTot[f.total + '|b' + f.bizno + '|' + b] || []); });
+  return cand.find(function (a) { if (a.id === x.id) return false; var g = a.f, d = f.date && g.date ? Math.abs(dayDiff(g.date, f.date)) : 99; return g.total === f.total && ((f.vendor && g.vendor === f.vendor) || (f.bizno && g.bizno === f.bizno)) && d <= 3; }) || null;
 }
 function stAutoLink() {   // 미처리 명세서 중 맞는 발주서가 뚜렷한 것만 자동 연결
   var n = 0, m = 0;

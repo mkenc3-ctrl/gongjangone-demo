@@ -28,6 +28,7 @@ var AA_LV1 = /군사\s*기밀|[ⅡⅢ2-3]\s*급\s*비밀|비밀\s*(문서|등급
 function aaNorm(s) { return (s || '').toUpperCase(); }
 function aaDate(s) {
   var m = s.match(/(20\d{2})\s*[-._년\/]\s*(\d{1,2})\s*[-._월\/]\s*(\d{1,2})/) || s.match(/(20\d{2})(\d{2})(\d{2})/);
+  if (!m) { m = s.match(/(?<![\d,.\-])([23]\d)\s*[.\/]\s*(\d{1,2})\s*[.\/]\s*(\d{1,2})(?![\d,])/); if (m) m[1] = '20' + m[1]; }   // 26.12.03 처럼 두 자리 해
   if (!m) return '';
   var mo = +m[2], d = +m[3]; if (mo < 1 || mo > 12 || d < 1 || d > 31) return '';
   return m[1] + '-' + ('0' + mo).slice(-2) + '-' + ('0' + d).slice(-2);

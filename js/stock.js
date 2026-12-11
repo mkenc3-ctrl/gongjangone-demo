@@ -37,7 +37,7 @@ function itemList(canW) {
   h += '<div class="bar"><input type="search" placeholder="코드·이름·규격 (예: 엔드밀 6, AL7075)" value="' + esc(SK.q) + '" oninput="SK.q=this.value;SK.page=0" onkeydown="if(event.key===\'Enter\')render()" style="max-width:280px"><button class="btn" onclick="render()">' + ic('search') + '찾기</button>' +
     '<select style="width:auto" onchange="SK.kind=this.value;SK.cat=\'\';SK.page=0;render()">' + sel(S.cfg.itemKinds, SK.kind, '종류 전체') + '</select><select style="width:auto" onchange="SK.cat=this.value;SK.page=0;render()">' + sel(cats, SK.cat, '분류 전체') + '</select>' +
     '<label class="chk"><input type="checkbox" ' + (SK.low ? 'checked' : '') + ' onchange="SK.low=this.checked;SK.page=0;render()"> 미달만</label>' + (SK.q || SK.kind || SK.cat || SK.low ? '<button class="btn sm" onclick="SK={q:\'\',kind:\'\',cat:\'\',low:false,page:0};render()">조건 지우기</button>' : '') +
-    '<span class="sp"></span>' + (canW ? '<button class="btn pri" onclick="itemEdit()">' + ic('plus') + '품목 추가</button><button class="btn" onclick="ioEdit()">' + ic('box') + '입고·출고</button>' : '') + '<button class="btn" onclick="itemCsv()">' + ic('down') + '재고표 CSV</button></div>';
+    '<span class="sp"></span>' + (canW ? '<button class="btn pri" onclick="itemEdit()">' + ic('plus') + '품목 추가</button><button class="btn" onclick="ioEdit()">' + ic('box') + '입고·출고</button>' : '') + '<button class="btn" onclick="itemCsv()">' + ic('down') + '재고표 CSV</button><button class="btn" onclick="geomsaOut()" title="원자재·표준부품·공구 목록을 검사ONE 「자재 품목 불러오기」에 넣는 파일로 받기">' + ic('down') + '검사ONE용 자재 품목</button></div>';
   h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>품목코드</th><th>품명</th><th>규격</th><th>종류·분류</th><th>보관</th><th class="n">현재고</th><th class="n">안전재고</th><th class="n">발주 중</th><th class="n">단가</th><th></th></tr></thead><tbody>' +
     (list.length ? list.map(function (i) { var c = m[i.id] || 0, lw = i.safe > 0 && c < i.safe; return '<tr style="cursor:pointer" onclick="go(\'stock/it/' + i.id + '\')"><td class="sub">' + esc(i.code) + '</td><td><b>' + esc(i.name) + '</b>' + (i.sec === '대외비' ? ' <span class="tag bad">대외비</span>' : '') + '</td><td>' + esc(i.spec || '') + '</td><td class="sub">' + esc(i.kind) + ' · ' + esc(i.cat) + '</td><td class="sub">' + esc(i.wh || '') + '</td><td class="n"><b>' + num(c) + '</b> <span class="sub">' + esc(i.unit) + '</span></td><td class="n">' + (i.safe ? num(i.safe) : '') + '</td><td class="n">' + (onOrder(i.id) || '') + '</td><td class="n">' + (i.price ? num(i.price) : '') + '</td><td>' + (lw ? '<span class="tag bad">미달</span>' : '') + (i.kind === '측정구' && i.calDue ? expTag(i.calDue) : '') + '</td></tr>'; }).join('') : '<tr><td colspan="10">' + empty('찾는 품목이 없습니다') + '</td></tr>') + '</tbody></table></div>' +
     '<div class="row" style="justify-content:center;margin-top:10px"><button class="btn sm" ' + (SK.page ? '' : 'disabled') + ' onclick="SK.page--;render()">◀ 앞</button><span class="sub">' + (SK.page + 1) + ' / ' + pages + ' 쪽 · ' + num(all.length) + '개</span><button class="btn sm" ' + (SK.page < pages - 1 ? '' : 'disabled') + ' onclick="SK.page++;render()">뒤 ▶</button></div></div>';
@@ -105,6 +105,17 @@ function ioView() {
 }
 function ioCsv(d1) { var rows = [['일자', '구분', '품목코드', '품목명', '규격', '수량', '단위', '단가', '금액', '로트', '밀시트', '거래처', '작업반', '적요']]; L('stockio').filter(function (x) { return x.date >= d1; }).forEach(function (x) { var i = byId('item', x.item) || {}; rows.push([x.date, ioName(x), i.code, i.name, i.spec, (x.io === 'out' ? -1 : 1) * x.qty, i.unit, x.price || i.price, (x.price || i.price || 0) * x.qty, x.lot, x.cert, vendName(x.vendor), x.ln ? lineName(x.ln) : '', x.ref]); }); csvDown('입출고_' + d1 + '_' + today(), rows); }
 function itemCsv() { var m = stockMap(), rows = [['품목코드', '품목명', '규격', '단위', '품목구분', '분류', '재고수량', '안전재고', '단가', '재고금액', '주거래처', '보관위치']]; L('item').forEach(function (i) { var c = m[i.id] || 0; rows.push([i.code, i.name, i.spec, i.unit, i.kind, i.cat, c, i.safe, i.price, c * (i.price || 0), vendName(i.vendor), i.wh]); }); csvDown('재고현황_' + today(), rows); }
+
+// 검사ONE 연결: 원자재(판재·환봉)·표준부품(헬리코일 등)·공구 목록 + 지금 재고 → 검사ONE이 도면을 보고 소재·공구·부품을 고름
+// 파일로만 주고받음(인터넷·NAS 연결 없이도 됨). 단가·거래처는 넣지 않음
+function geomsaOut() {
+  var m = stockMap(), kinds = { '원자재': 1, '표준부품': 1, '공구': 1 };
+  var its = L('item').filter(function (i) { return kinds[i.kind] && !i.off; }).map(function (i) { return { code: i.code, name: i.name, spec: i.spec || '', kind: i.kind, cat: i.cat || '', unit: i.unit || '', stock: m[i.id] || 0 }; });
+  if (!its.length) { toast('원자재·표준부품·공구 품목이 없습니다'); return; }
+  var d = { from: '공장ONE', what: '검사ONE 자재 품목', at: today(), company: (S.co || {}).name || '', items: its };
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = '자재품목_검사ONE_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  toast('자재 품목 ' + its.length + '개를 파일로 받았습니다 — 검사ONE 「설정 → 자재 품목 불러오기」에 넣으세요');
+}
 
 /* ---------- 재고 실사: ① 세기(저장) → ② 조정 확정 (관리자) ---------- */
 function countView() {

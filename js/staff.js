@@ -201,8 +201,34 @@ function staffContractCard(s) {
     '</tbody></table><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri" onclick="ctPrint(\'' + s.id + '\')">' + ic('print') + (s.intern ? '실습 확인서 인쇄' : '근로계약서 만들기·인쇄') + '</button><button class="btn" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '작성일·교부 기록</button></div>' +
     '<div class="sub" style="margin-top:6px">근로계약서는 서면으로 쓰고 직원에게 한 부를 줘야 합니다 (근로기준법 제17조). 인쇄본은 고용노동부 표준근로계약서 항목을 채운 참고용이며, 노무사 확인 뒤 쓰세요.</div></div>';
 }
+// 연차 (근로기준법 제60조, 입사일 기준) — 1년 미만: 1개월 개근마다 1일(최대 11일) / 1년 이상: 15일, 3년째부터 2년마다 1일 더(최대 25일)
+// 출근율 80% 미만·회계연도 기준 운영·5인 미만 사업장은 다르므로 참고용
+function lvAddY(d, n) { var x = pd(d); x.setFullYear(x.getFullYear() + n); return ymd(x); }
+function lvEntitle(s, asOf) {
+  asOf = asOf || today(); if (!s || !s.hire || s.hire > asOf) return null;
+  var y = 0; while (lvAddY(s.hire, y + 1) <= asOf) y++;
+  if (y < 1) {
+    var a = pd(s.hire), b = pd(asOf), mo = (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth() - (b.getDate() < a.getDate() ? 1 : 0);
+    return { from: s.hire, to: addDays(lvAddY(s.hire, 1), -1), days: Math.min(11, Math.max(0, mo)), kind: '입사 1년 미만 (한 달 개근마다 1일)' };
+  }
+  var st = lvAddY(s.hire, y);
+  return { from: st, to: addDays(lvAddY(s.hire, y + 1), -1), days: Math.min(25, 15 + Math.floor((y - 1) / 2)), kind: '근속 ' + y + '년' };
+}
+function lvUsed(s, from, to) {
+  var ap = L('appr').filter(function (a) { return a.leave && a.leave.staff === s.id && a.status === 'ok' && /연차|반차/.test(a.leave.type || '') && a.leave.from >= from && a.leave.from <= to; });
+  if (ap.length) return ap.reduce(function (q, a) { return q + (+a.leave.days || (/반차/.test(a.leave.type) ? 0.5 : 1)); }, 0);
+  return attOfStaff(s.id).filter(function (a) { return a.date >= from && a.date <= to && /연차|반차/.test(a.leave || ''); }).reduce(function (q, a) { return q + (/반차/.test(a.leave) ? 0.5 : 1); }, 0);
+}
+function lvCard(s) {
+  if (S.cfg.over5 === false) return '<div class="card"><h3>' + ic('flag') + '연차</h3><div class="sub">상시 5명 미만 사업장은 연차 유급휴가 규정(근로기준법 제60조)이 적용되지 않습니다. 회사 규정에 따릅니다.</div></div>';
+  var e = lvEntitle(s); if (!e) return '';
+  var u = lvUsed(s, e.from, e.to), r = e.days - u;
+  return '<div class="card"><h3>' + ic('flag') + '연차 <span class="r sub">' + esc(e.kind) + '</span></h3>' +
+    '<div class="row" style="gap:18px;font-size:15px"><div>생긴 날 <b>' + e.days + '일</b></div><div>쓴 날 <b>' + u + '일</b></div><div>남은 날 <b style="color:' + (r < 0 ? '#B42318' : '#1E2A38') + '">' + r + '일</b></div></div>' +
+    '<div class="sub" style="margin-top:6px">기간 ' + e.from + ' ~ ' + e.to + ' · 입사일 기준, 출근율 80% 이상으로 본 값입니다 (참고용, 근로기준법 제60조). 남은 연차는 기간 끝에 수당 또는 사용 촉진(제61조) 대상입니다.</div></div>';
+}
 function staffMoreCards(s) {
-  var y = today().slice(0, 4), h = '<div class="g2" style="margin-top:14px">';
+  var y = today().slice(0, 4), h = '<div class="g2" style="margin-top:14px">' + lvCard(s);
   var lv = L('appr').filter(function (a) { return a.leave && a.leave.staff === s.id && a.status === 'ok' && String(a.leave.from).slice(0, 4) === y; });
   var used = lv.reduce(function (q, a) { return q + (+a.leave.days || 0); }, 0);
   h += '<div class="card"><h3>' + ic('flag') + y + '년 휴가 <span class="r sub">' + num(used) + '일 씀</span></h3>' + (lv.length ? lv.map(function (a) { return '<div class="sub">' + esc(a.leave.from) + (a.leave.to !== a.leave.from ? '~' + esc(a.leave.to) : '') + ' · ' + esc(a.leave.type) + ' ' + a.leave.days + '일</div>'; }).join('') : '<div class="sub">올해 결재된 휴가 없음</div>') + '</div>';

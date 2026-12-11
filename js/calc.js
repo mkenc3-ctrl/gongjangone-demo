@@ -36,8 +36,7 @@ function attCalc(a) {
 }
 // 한 사람의 기간 계산 (주 40시간 넘는 소정 시간은 연장으로 옮김). 주는 월요일부터.
 function attRange(sid, from, to) {
-  var f0 = monday(from), rows = attOfStaff(sid).filter(function (a) { return a.staff === sid && a.date >= f0 && a.date <= to; })
-    .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+  var f0 = monday(from), rows = attOfStaff(sid, f0, to);   // 이미 날짜 순
   var wk = '', cum = 0, out = [], wmax = W().week;
   rows.forEach(function (a) {
     var c = attCalc(a), m = monday(a.date);

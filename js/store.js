@@ -7,7 +7,9 @@ GJS.init = function () {
   var PFX = APP.key;   // gongjangone-v1, gongjangone-v1-bk-…
   return new Promise(function (ok) {
     var done = false, fin = function () { if (!done) { done = true; ok(); } };
-    setTimeout(function () { if (!done) { GJS.idb = false; fin(); } }, 4000);   // 열리지 않으면 예전 방식
+    // 느린 PC·큰 자료는 열기가 오래 걸릴 수 있음 → 4초 뒤엔 안내만, 60초가 지나도 안 열리면 「읽기만」으로 열어 빈 자료로 덮어쓰지 않게
+    setTimeout(function () { if (!done && document.body) { var m = document.createElement('div'); m.id = 'gjsWait'; m.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#F4F5F7;font:18px sans-serif;color:#1E2A38;z-index:99999'; m.textContent = '자료를 불러오는 중입니다… (자료가 많으면 조금 걸립니다)'; document.body.appendChild(m); } }, 4000);
+    setTimeout(function () { if (!done) { GJS.idb = false; GJS.late = true; fin(); } }, 60000);
     try {
       var q = indexedDB.open('gongjangone-store', 1);
       q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
@@ -17,6 +19,8 @@ GJS.init = function () {
         var t = GJS.db.transaction('kv'), st = t.objectStore('kv'), c = st.openCursor();
         c.onsuccess = function () { var r = c.result; if (r) { GJS.mem[r.key] = r.value; r.continue(); } };
         t.oncomplete = function () {
+          var w = document.getElementById('gjsWait'); if (w) w.remove();
+          if (done) return;   // 이미 「읽기만」으로 열림 → 섞지 않음 (새로 고치면 정상)
           GJS.idb = true;
           // localStorage에 있던 자료를 옮기고 비움 (한 번)
           var mv = [];
@@ -50,10 +54,12 @@ GJS.write = function (k, v) {   // 같은 순서로 하나씩 기록
   return GJS.q;
 };
 GJS.set = function (k, v) {
+  if (GJS.late) { if (typeof toast === 'function') toast('자료를 다 불러오지 못해 저장하지 않았습니다 — 창을 닫고 다시 여세요'); return; }
   if (!GJS.idb) { localStorage.setItem(k, v); return; }   // 한도를 넘으면 예외 → 부르는 쪽에서 알림
   GJS.mem[k] = v; GJS.write(k, v);
 };
 GJS.del = function (k) {
+  if (GJS.late) return;
   if (!GJS.idb) { localStorage.removeItem(k); return; }
   delete GJS.mem[k]; GJS.write(k, null);
 };

@@ -134,10 +134,20 @@ function attIdx() {   // 출퇴근: 사람별·날짜별·사람+날짜 찾기�
   var m = lcFresh(); if (m.__att) return m.__att;
   var s = {}, d = {}, sd = {};
   R('att').forEach(function (a) { if (a.del) return; (s[a.staff] || (s[a.staff] = [])).push(a); (d[a.date] || (d[a.date] = [])).push(a); var k = a.staff + '|' + a.date; if (!sd[k]) sd[k] = a; });
+  Object.keys(s).forEach(function (k) { s[k].sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; }); });   // 사람별은 날짜 순
   return (m.__att = { s: s, d: d, sd: sd });
 }
+function prodOfWo(wo) {   // 작업 기록: 작업지시별 찾기표
+  var m = lcFresh(); if (!m.__prod) { var w = {}; R('prod').forEach(function (p) { if (p.del) return; (w[p.wo] || (w[p.wo] = [])).push(p); }); m.__prod = w; }
+  return m.__prod[wo] || [];
+}
 function attOfDay(d) { return (attIdx().d[d] || []).slice(); }
-function attOfStaff(sid) { return (attIdx().s[sid] || []).slice(); }
+function attOfStaff(sid, from, to) {   // from·to를 주면 그 기간만 (날짜 순 목록에서 바로 찾음)
+  var a = attIdx().s[sid] || []; if (!from && !to) return a.slice();
+  var lo = 0, hi = a.length; if (from) while (lo < hi) { var mid = (lo + hi) >> 1; if (a[mid].date < from) lo = mid + 1; else hi = mid; }
+  var e = lo; while (e < a.length && (!to || a[e].date <= to)) e++;
+  return a.slice(lo, e);
+}
 function byId(c, id) { var a = R(c); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
 function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function put(c, row) {
@@ -167,7 +177,10 @@ function dlabel(s) { return s ? s + ' (' + DOW[dow(s)] + ')' : ''; }
 function monthOf(s) { return String(s).slice(0, 7); }
 function monthDays(m) { var a = m.split('-'), n = new Date(+a[0], +a[1], 0).getDate(), out = []; for (var i = 1; i <= n; i++) out.push(m + '-' + p2(i)); return out; }
 function tm(iso) { return iso ? String(iso).slice(11, 16) : ''; }
-function num(n) { n = Number(n) || 0; return n.toLocaleString('ko-KR', { maximumFractionDigits: 1 }); }
+function num(n) {   // 1,234,567.8 (toLocaleString은 자료가 많으면 느려서 직접 씀)
+  n = Number(n) || 0; var neg = n < 0, r = Math.round(Math.abs(n) * 10) / 10, i = Math.floor(r), f = Math.round((r - i) * 10);
+  return (neg && r ? '-' : '') + String(i).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (f ? '.' + f : '');
+}
 function pct(a, b) { return b ? Math.round(a / b * 1000) / 10 : 0; }
 function hrs(min) { return num(Math.round((min || 0) / 6) / 10); }   // 분 → 시간 (소수 한 자리)
 function hmTxt(min) { min = Math.round(min || 0); var h = Math.floor(min / 60), m = min % 60; return (h ? h + t('hours') + ' ' : '') + (m || !h ? m + t('minutes') : ''); }
@@ -221,7 +234,7 @@ function expSoon(d) { if (!d) return false; return dayDiff(today(), d) <= alertD
 function toast(m) { var e = document.createElement('div'); e.className = 'toast'; e.textContent = m; document.body.appendChild(e); setTimeout(function () { e.remove(); }, 2600); }
 function modal(html) { closeModal(); var m = document.createElement('div'); m.className = 'modal'; m.id = 'mdl'; m.innerHTML = '<div class="box">' + html + '</div>'; m.addEventListener('click', function (e) { if (e.target === m) closeModal(); }); document.body.appendChild(m); var f = m.querySelector('input,select,textarea'); if (f && innerWidth > 900) f.focus(); }
 function closeModal() { var m = document.getElementById('mdl'); if (m) m.remove(); }
-function val(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+function val(id) { var e = document.getElementById(id); return e && e.value != null ? String(e.value).trim() : ''; }
 function nval(id) { var v = val(id).replace(/,/g, ''); return v === '' ? NaN : Number(v); }
 function sel(opts, cur, ph) { return (ph != null ? '<option value="">' + esc(ph) + '</option>' : '') + opts.map(function (o) { var v = Array.isArray(o) ? o[0] : o, l = Array.isArray(o) ? o[1] : o; return '<option value="' + esc(v) + '"' + (String(v) === String(cur == null ? '' : cur) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join(''); }
 function fld(label, inner, o) { o = o || {}; return '<div class="f' + (o.cls ? ' ' + o.cls : '') + '"><label>' + label + (o.req ? ' <span class="req">*</span>' : '') + '</label>' + inner + (o.hint ? '<div class="hint">' + o.hint + '</div>' : '') + '</div>'; }

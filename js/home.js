@@ -39,7 +39,7 @@ function clockOut() {
 
 /* ---------- 작업지시(금형) 도구 ---------- */
 function woCur(w) { return (w.steps || []).find(function (s) { return !s.done; }) || null; }
-function woHrs(w, stepId) { return L('prod').filter(function (p) { return p.wo === w.id && (!stepId || p.step === stepId); }).reduce(function (a, p) { return a + (+p.hrs || 0); }, 0); }
+function woHrs(w, stepId) { return prodOfWo(w.id).filter(function (p) { return !stepId || p.step === stepId; }).reduce(function (a, p) { return a + (+p.hrs || 0); }, 0); }
 function woPct(w) {
   var st = w.steps || []; if (!st.length) return w.status === 'done' ? 100 : 0;
   var tot = 0, got = 0;
