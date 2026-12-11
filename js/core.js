@@ -322,7 +322,7 @@ function shell(r, title, body, back) {
   var bk = '<button class="btn sm bkb" onclick="goBack()" ' + (canBack ? '' : 'disabled') + ' aria-label="' + t('back') + '">' + ic('back') + '<span>' + t('back') + '</span></button>' +
     (r !== 'home' ? '<button class="btn sm bkb hb" onclick="goHome()" aria-label="' + t('toHome') + '">' + ic('home') + '<span>' + t('toHome') + '</span></button>' : '');
   return '<div class="shell' + (sideMini() ? ' mini' : '') + '"><nav class="side" id="side">' + side + '</nav><div class="main">' +
-    '<div class="top"><button class="mbtn" onclick="sideOpen()" aria-label="메뉴">' + ic('menu') + '</button>' + bk + '<h1>' + title + '</h1>' + who + favBtn(r) + (r !== 'guide' ? '<button class="btn sm gdb" onclick="go(\'guide\')" aria-label="' + t('guide') + '">' + ic('help') + '<span>' + t('guide') + '</span></button>' : '') + '</div>' + ub +
+    '<div class="top"><button class="mbtn" onclick="sideOpen()" aria-label="메뉴">' + ic('menu') + '</button>' + bk + '<h1>' + title + '</h1>' + who + favBtn(r) + '<button class="btn sm gdb hvb" onclick="howtoOpen()" aria-label="작동법 영상">' + ic('play') + '<span>작동법 영상</span></button>' + (r !== 'guide' ? '<button class="btn sm gdb" onclick="go(\'guide\')" aria-label="' + t('guide') + '">' + ic('help') + '<span>' + t('guide') + '</span></button>' : '') + '</div>' + ub +
     '<div class="cnt">' + body + '</div></div></div><div class="bnav">' + bn + '</div>';
 }
 function sideOpen() { var s = document.getElementById('side'); if (s) s.classList.add('open'); setTimeout(function () { document.addEventListener('click', sideAway, true); }, 0); }
@@ -388,3 +388,17 @@ function soonView(n) {
 }
 
 function start() { load(); window.addEventListener('hashchange', render); render(); }
+
+// 작동법 영상 (머리줄 단추) — 영상 파일은 media/howto.mp4, 인터넷 없이 같은 폴더에서 엶
+function howtoOpen() {
+  if (window.speechSynthesis) speechSynthesis.cancel();
+  var d = document.createElement('div'); d.id = 'howto';
+  d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,14,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
+  d.innerHTML = '<div style="width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px"><b style="font-size:20px">공장ONE 작동법 영상 <span style="font-weight:400;font-size:15px;color:#C9D2DE">· 2분 40초 · 체험판 화면</span></b><button class="btn" onclick="howtoClose()">' + ic('x') + '닫기</button></div>' +
+    '<video src="media/howto.mp4" controls autoplay playsinline preload="metadata" style="width:min(1200px,100%);max-height:calc(100vh - 90px);background:#000"></video>';
+  d.onclick = function (e) { if (e.target === d) howtoClose(); };
+  document.body.appendChild(d); try { localStorage.setItem('gj_howto_seen', '1'); } catch (e) { }
+  var v = d.querySelector('video'); v.onerror = function () { v.outerHTML = '<div style="color:#fff;padding:40px;font-size:18px">영상 파일(media/howto.mp4)을 찾지 못했습니다.</div>'; };
+}
+function howtoClose() { var d = document.getElementById('howto'); if (d) { var v = d.querySelector('video'); if (v) v.pause(); d.remove(); } }
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape') howtoClose(); });

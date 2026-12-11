@@ -82,7 +82,7 @@ V.archive = function (arg) {
   return { title: '기존 자료 올리기', html: h };
 };
 function arCard(x) {
-  var c = arCat(x.cat), ico = { pdf: 'PDF', xls: '엑셀', hwp: '한글', doc: '워드', file: '파일' }[x.kind];
+  var c = arCat(x.cat), ico = { pdf: 'PDF', xls: '엑셀', hwp: '한글', doc: '워드', file: '파일' }[x.kind] || '파일';
   return '<div class="card" style="padding:8px;margin:0;cursor:pointer" onclick="go(\'archive/v/' + x.id + '\')">' +
     '<div style="height:130px;background:#EEF0F2;display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px">' +
     (x.kind === 'img' ? '<img data-th="' + x.id + '" style="max-width:100%;max-height:130px" alt="">' : '<b style="font-size:20px;color:#4A5563">' + ico + '</b>') + '</div>' +
