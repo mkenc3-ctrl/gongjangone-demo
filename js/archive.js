@@ -271,7 +271,7 @@ function arOcrQueue(ids) {
 function arWorker() {
   if (AR_OCR.w) return Promise.resolve(AR_OCR.w);
   return new Promise(function (ok) { arJs(libUrl('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js'), ok); })
-    .then(function () { return Tesseract.createWorker(['kor', 'eng'], 1, secMode() ? { workerPath: libUrl(CDN + 'tesseract.js@5.1.1/dist/worker.min.js'), corePath: libUrl(CDN + 'tesseract.js-core@5.1.1/'), langPath: new URL('vendor/tessdata/', location.href).href } : {}); }).then(function (w) { AR_OCR.w = w; return w; });
+    .then(function () { return Tesseract.createWorker(['kor', 'eng'], 1, selfHost() ? { workerPath: libUrl(CDN + 'tesseract.js@5.1.1/dist/worker.min.js'), corePath: libUrl(CDN + 'tesseract.js-core@5.1.1/'), langPath: new URL('vendor/tessdata/', location.href).href } : {}); }).then(function (w) { AR_OCR.w = w; return w; });
 }
 function arPdfJs() {
   if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);

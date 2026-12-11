@@ -3,9 +3,10 @@
 // ③ 사내 AI 서버(내부 주소만)로 요약·초안 — 결과는 초안, 담당자 확인 ④ 도입 단계(1·2·3)별 메뉴 ⑤ NAS 백업 알림
 'use strict';
 var CDN = 'https://cdn.jsdelivr.net/npm/';
+// 인터넷 공개 체험판(github.io)만 인터넷에서 도구를 받고, 회사 PC·NAS에 설치한 판은 늘 같은 폴더의 반입 묶음(vendor)에서 읽음 → 인터넷 없이 다 됨
+function selfHost() { return !/github\.io$/i.test(location.hostname); }
 function libUrl(u) {
-  var sec = typeof S !== 'undefined' && S && S.co && S.co.opts && S.co.opts.sec;
-  return sec && u.indexOf(CDN) === 0 ? new URL('vendor/' + u.slice(CDN.length), location.href).href : u;
+  return selfHost() && u.indexOf(CDN) === 0 ? new URL('vendor/' + u.slice(CDN.length), location.href).href : u;
 }
 
 /* ---------- 문서 보안 등급 (보고서 4-1) ---------- */
@@ -64,7 +65,7 @@ function stageHide(r) {
 }
 
 /* ---------- NAS 백업 알림 (보고서 7-2-4) ---------- */
-function bakDays() { var d = localStorage.getItem('gj_bak'); return d ? dayDiff(d, today()) : 999; }
+function bakDays() { if (typeof NAS !== 'undefined' && NAS.on) return NAS.info && NAS.info.backup ? dayDiff(NAS.info.backup.slice(0, 10), today()) : 0; var d = localStorage.getItem('gj_bak'); return d ? dayDiff(d, today()) : 999; }
 function bakTodo() {
   var lim = secMode() ? 1 : 7, n = bakDays();
   if (n < lim) return null;
