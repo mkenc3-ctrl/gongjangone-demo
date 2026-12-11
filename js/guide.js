@@ -64,7 +64,7 @@ function gdPack() {
     '<a class="btn" href="docs/factoryone-biz.pdf" target="_blank" rel="noopener">' + ic('eye') + '사업 설명 자료 보기 (PDF)</a>' +
     '<a class="btn" href="docs/factoryone-biz.pptx" download="팩토리ONE_사업설명자료.pptx">' + ic('down') + 'PPT 받기</a>' +
     '<a class="btn" href="docs/factoryone-biz.pdf" download="팩토리ONE_사업설명자료.pdf">' + ic('down') + 'PDF 받기</a></div>' +
-    '<div class="sub" style="margin-top:8px">사업 설명 자료 33쪽: 문제와 기회 · 해결 방안 · 팩토리ONE 기능 · AI 없이 읽는 기능 · 검사ONE · 로컬 AI·보안 · 도입 방법 · 검증과 차별점. 종합 영상은 1부 사내망 NAS·로컬 AI, 2부 작동법, 3부 검사ONE 시연입니다. 모두 인터넷 없이 이 프로그램 안에서 열립니다.</div></div>';
+    '<div class="sub" style="margin-top:8px">사업 설명 자료 32쪽: 문제와 기회 · 해결 방안 · 팩토리ONE 기능 · AI 없이 읽는 기능 · 검사ONE · 로컬 AI·보안 · 도입 방법 · 검증과 차별점. 종합 영상은 1부 사내망 NAS·로컬 AI, 2부 작동법, 3부 검사ONE 시연입니다. 모두 인터넷 없이 이 프로그램 안에서 열립니다.</div></div>';
 }
 function gdAbout() {
   var h = '<div class="card"><h3>' + esc(brandName()) + ' — 팩토리ONE</h3><p style="margin:0 0 8px;line-height:1.7">50인 미만 제조 공장의 <b>생산·자재·영업·사람·현장 안전</b>을 한 프로그램에서 관리합니다. 휴대폰·태블릿·PC에서 같은 화면을 씁니다.<br>현장 작업자는 휴대폰으로 <b>출퇴근·작업 기록·고장 신고·안전 확인·휴가 신청</b>만 하고, 사무실은 그 기록을 모아 <b>마감·급여·출하·원가·보고</b>에 씁니다. 같은 자료를 두 번 넣지 않는 것이 원칙입니다.</p>' +
