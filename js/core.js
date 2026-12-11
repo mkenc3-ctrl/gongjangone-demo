@@ -243,7 +243,7 @@ function empty(m) { return '<div class="empty">' + m + '</div>'; }
 function soonCard(title, what) { return '<div class="card soon"><h3>' + esc(title) + ' <span class="tag r">2단계</span></h3><div class="sub">' + what + '</div></div>'; }
 // 엑셀(CSV) 내보내기 — 회계 프로그램·세무사무소로 넘길 수 있게 머리글 1줄 + 숫자는 쉼표 없이
 function csvDown(name, rows) {
-  var s = '﻿' + rows.map(function (r) { return r.map(function (c) { c = c == null ? '' : String(c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+  var s = '﻿' + rows.map(function (r) { return r.map(function (c) { c = c == null ? '' : String(c); if (/^[=+@\t\r]/.test(c) || (/^-/.test(c) && isNaN(+c.replace(/,/g, '')))) c = "'" + c;   /* 엑셀이 수식으로 실행하지 않게 */ return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 // 체험판 비밀번호 확인용 간단 해시 (서버판은 Supabase 로그인으로 바뀜)

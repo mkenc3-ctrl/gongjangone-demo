@@ -118,6 +118,7 @@ function inspSave(id, sioId) {
   if (sioId) { var r = byId('stockio', sioId); if (!r) { toast('입고 기록을 찾지 못했습니다'); return; } x.sio = sioId; x.item = r.item; x.lot = r.lot; x.vendor = r.vendor; }
   else { if (!val('ipW')) { toast('작업지시를 골라 주세요'); return; } var w = byId('wo', val('ipW')); if (!w) { toast('작업지시를 다시 골라 주세요'); return; } x.wo = w.id; x.item = w.item; x.lot = w.lot; }
   x.date = val('ipD') || today(); x.kind = val('ipK'); x.qty = nval('ipQ') || 0; x.sample = nval('ipS') || x.qty; x.res = val('ipR'); x.memo = val('ipM'); x.by = ME.id;
+  if (!(x.qty >= 0) || !(x.sample >= 0) || (x.qty && x.sample > x.qty)) { toast('수량·샘플 수를 확인해 주세요 (샘플은 수량보다 많을 수 없음)'); return; }
   if (x.res === '불합격' && !val('ipM')) { toast('불합격 내용을 적어 주세요'); return; }
   put('insp', x); chg('insp', x.id, x.kind + ' 검사 ' + x.res);
   if (x.res === '불합격' && !x.ncr && confirm('불합격입니다. 부적합 보고서를 만들까요?')) { var n = put('ncr', { id: uid('nc'), no: qcNext('NCR', 'ncr', x.date), date: x.date, src: x.kind === '수입' ? '수입 검사' : x.kind === '출하' ? '출하 검사' : '공정', wo: x.wo || '', code: (byId('item', x.item) || {}).code || '', lot: x.lot, qty: x.qty - 0, type: S.cfg.badTypes[0], desc: x.memo, status: 'open', finder: ME.staff || '' }); x.ncr = n.id; put('insp', x); closeModal(); go('qc/ncr/' + n.id); return; }
