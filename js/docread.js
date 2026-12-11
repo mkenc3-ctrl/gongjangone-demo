@@ -65,7 +65,7 @@ function drFields(text) {
   if (f.bizno && !drBizOk(f.bizno)) f.warn.push('사업자번호 검증 안 맞음(잘못 읽었을 수 있음)');
   // 거래처: 사업자번호 → 이름 → 「상호」 줄
   var cs = L('cust'), c = f.bizno && cs.find(function (x) { return (x.bizno || '').replace(/\s/g, '') === f.bizno; });
-  if (!c) { var tk = drNameKey(t); c = cs.filter(function (x) { var k = drNameKey(x.name); return k.length >= 2 && tk.indexOf(k) >= 0 && k !== drNameKey(S.co.name); }).sort(function (a, b) { return (a.kind === '매입' ? -1 : 0) - (b.kind === '매입' ? -1 : 0); })[0]; }
+  if (!c) { var tk = drNameKey(t); c = cs.filter(function (x) { var k = drNameKey(x.name); return [x.name].concat(x.alias || []).some(function (n) { var k = drNameKey(n); return k.length >= 2 && tk.indexOf(k) >= 0 && k !== drNameKey(S.co.name); }); }).sort(function (a, b) { return (a.kind === '매입' ? -1 : 0) - (b.kind === '매입' ? -1 : 0); })[0]; }
   if (c) { f.vendor = c.id; f.vname = c.name; }
   else { var m = t.match(/상\s*호[^\n:：]*[:：\s]\s*([^\n]{2,24})/); if (m) f.vname = m[1].replace(/\s{2,}.*/, '').replace(/[|]/g, '').trim(); }
   f.date = aaDate(t);
@@ -94,6 +94,19 @@ function drFields(text) {
   });
   if (f.items.length && !f.supply) { f.supply = f.items.reduce(function (s2, x) { return s2 + x.amt; }, 0); if (!f.tax) f.tax = Math.round(f.supply / 10); f.total = f.supply + f.tax; f.how = '품목 합으로 셈'; f.warn.push('공급가액을 품목 합으로 셈 — 확인'); }
   if (f.items.length && f.supply) { var sm = f.items.reduce(function (s2, x) { return s2 + x.amt; }, 0); if (Math.abs(sm - f.supply) > Math.max(10, f.supply * 0.01)) f.warn.push('품목 합 ' + sm.toLocaleString() + '원 ≠ 공급가액'); }
+  // 품목 → 품목 목록(자재) 맞춤, 단가 변동(등록 단가·지난 명세서와 3% 넘게 다르면)
+  var its = L('item'), prev = L('arch').filter(function (a) { return a.fOk && a.f && a.text !== t && (!f.vendor || a.f.vendor === f.vendor); }).sort(function (a, b) { return (b.f.date || '') > (a.f.date || '') ? 1 : -1; });
+  f.items.forEach(function (it) {
+    var nk = drNameKey(it.name).toUpperCase(), best = null, bs = 0;
+    its.forEach(function (i) { var a = drNameKey(i.name).toUpperCase(), sc = 0; if (a.length >= 2 && nk.indexOf(a) >= 0) sc = a.length; if (i.code && nk.indexOf(String(i.code).toUpperCase()) >= 0) sc = 99; if (sc && f.vendor && i.vendor === f.vendor) sc += 5; if (sc > bs) { bs = sc; best = i; } });
+    if (best) { it.item = best.id; it.code = best.code; }
+    var was = 0, from = '';
+    prev.some(function (a) { var p = (a.f.items || []).find(function (q) { return (it.item && q.item === it.item) || drNameKey(q.name) === drNameKey(it.name); }); if (p && p.price) { was = p.price; from = '지난 명세서 ' + (a.f.date || ''); return true; } });
+    if (!was && best && best.price) { was = best.price; from = '등록 단가'; }
+    if (was && Math.abs(it.price - was) > was * 0.03) { it.was = was; f.warn.push('단가 변동: ' + it.name + ' ' + it.price.toLocaleString() + '원 (' + from + ' ' + was.toLocaleString() + '원)'); }
+  });
+  if (f.date && f.date > today()) f.warn.push('일자가 오늘보다 뒤 (' + f.date + ') — 잘못 읽었을 수 있음');
+  else if (f.date && dayDiff(f.date, today()) > 400) f.warn.push('1년 넘은 일자 (' + f.date + ')');
   if (!f.total) f.warn.push('합계 금액을 못 읽음');
   if (!f.vendor) f.warn.push('거래처 목록에 없는 곳' + (f.vname ? ' (' + f.vname + ')' : ''));
   return f;
@@ -104,7 +117,7 @@ function drPoMatch(f) {   // 연결할 발주서 추천: 같은 거래처의 진
     if (f.vendor && p.vendor === f.vendor) sc += 3;
     if (p.status === 'sent' || p.status === 'part') sc += 2;
     if (f.supply && amt) sc += Math.max(0, 3 - Math.abs(amt - f.supply) / Math.max(1, f.supply) * 10);
-    (f.items || []).forEach(function (it) { (p.lines || []).forEach(function (l) { var i = byId('item', l.item); if (i && it.name.indexOf(i.name) >= 0) sc += 2; }); });
+    (f.items || []).forEach(function (it) { (p.lines || []).forEach(function (l) { var i = byId('item', l.item); if (it.item && l.item === it.item) sc += 3; else if (i && it.name.indexOf(i.name) >= 0) sc += 2; }); });
     return { p: p, amt: amt, sc: sc };
   }).sort(function (a, b) { return b.sc - a.sc; }).slice(0, 4);
 }

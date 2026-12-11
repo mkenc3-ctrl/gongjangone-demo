@@ -207,8 +207,8 @@ function arEdit(id) {
     '<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn" onclick="closeModal()">닫기</button><button class="btn pri" onclick="arEditSave(\'' + id + '\')">저장</button></div>');
 }
 function arEditSave(id) {
-  var x = byId('arch', id); x.cat = val('aeC'); x.date = val('aeD'); x.title = val('aeT').trim() || x.title; x.staff = val('aeS'); x.memo = val('aeM').trim(); x.fixed = true; x.lv1 = undefined;
-  put('arch', x); chg('arch', id, '기존 자료 고침'); closeModal(); render();
+  var x = byId('arch', id), oc = x.cat; x.cat = val('aeC'); x.date = val('aeD'); x.title = val('aeT').trim() || x.title; x.staff = val('aeS'); x.memo = val('aeM').trim(); x.fixed = true; x.lv1 = undefined;
+  put('arch', x); if (oc !== x.cat && typeof aaLearn === 'function') aaLearn(x, x.cat); chg('arch', id, '기존 자료 고침'); closeModal(); render();
 }
 function arRemove(id) {
   var x = byId('arch', id); if (!confirm('「' + x.title + '」을(를) 지울까요? 이 기기에 저장된 파일도 지워지고 되살릴 수 없습니다.')) return;

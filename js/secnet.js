@@ -140,7 +140,8 @@ function acctApply() {
     if (!u) { put('_user', { id: 'u' + s.id.replace(/^s/, ''), name: s.name, role: r, staff: s.id, lines: s.ln ? [s.ln] : [], lang: s.foreign ? s.lang || 'en' : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true }); n++; }
     else if (u.role !== r) { u.role = r; put('_user', u); m++; }
   });
-  // 지금 쓰는 관리자 계정은 비밀번호가 없으면 1234로 (잠기지 않게)
+  // 지금 쓰는 「관리자」(직원과 안 이어진 임시 계정)는 시스템 관리자 직원 계정으로 바꿈 — 사번으로 다시 들어올 수 있게
+  if (ME && !ME.staff) { var su = userOfStaff(sys); if (su) { if (su.role === 'wk' || su.role === 'lead') su.role = 'adm'; put('_user', su); var a0 = R('_user'), k0 = a0.indexOf(ME); if (k0 >= 0) a0.splice(k0, 1); ME = su; } }
   if (ME && !ME.pin) { ME.pin = hashPin('1234'); ME.mustPin = true; put('_user', ME); }
   S.cfg.secRoles = { sys: sys, sec: sec };
   S.co.opts.acct = true; SOLO = false; localStorage.setItem(APP.meKey, ME.id);

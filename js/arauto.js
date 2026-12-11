@@ -50,6 +50,10 @@ function arAuto(name, path, text) {
   // 사업자번호가 거래처 목록에 있으면: 매입처 → 구매 서류, 매출처 → 거래처·계약
   (text || '').replace(/\s/g, '').replace(/(\d{3}-\d{2}-\d{5})/g, function (b) { var c = L('cust').find(function (x) { return (x.bizno || '').replace(/\s/g, '') === b; }); if (c) { if (c.kind === '매입' || c.kind === '외주') { sc.buy += 8; why.push('매입처 사업자번호'); } else sc.cust += 4; } return b; });
   if (/공급가액/.test(tx) && /세액/.test(tx)) { sc.buy += 6; }
+  // 사람이 전에 고친 분류 (같은 서식 제목·거래처 사업자번호·폴더·파일 이름 모양)
+  var lm = S.cfg.arLearn || {}, lh = 0;
+  aaSigs(name, path, text).forEach(function (k) { var o = lm[k]; if (!o) return; Object.keys(o).forEach(function (c) { var w = (k[0] === 'b' || k[0] === 'h' ? 9 : 6) * Math.min(o[c], 3); sc[c] = (sc[c] || 0) + w; lh += w; }); });
+  if (lh) why.push('전에 고친 분류');
   var cats = arCats().map(function (c) { return c[0]; }).filter(function (c) { return c !== 'etc'; });
   var rank = cats.map(function (c) { return [c, sc[c] || 0]; }).sort(function (a, b) { return b[1] - a[1]; });
   var cat = rank[0][1] >= 3 ? rank[0][0] : 'etc', top = rank[0][1], gap = top - rank[1][1];
@@ -83,3 +87,24 @@ function arReclass(x) {   // 글자 읽기 뒤: 사람이 안 고친 자동 분�
   if (r.lv1) x.lv1 = true;
 }
 function aaBlindName(n) { return /^(scan|스캔|img|image|dsc|kakaotalk|photo|사진|문서|document|cam|복사본|\d+)[\s_\-\d.()]*\./i.test(n || ''); }
+
+// 사람이 고친 분류를 기억 → 다음부터 같은 서식·거래처·폴더·이름 모양이면 그 분류로 (이 기기 S.cfg.arLearn, 외부 전송 없음)
+function aaSigs(name, path, text) {
+  var s = [], t = text || '', mine = (S.co.bizno || '').replace(/\s/g, '');
+  var h = t.split(/\n/).map(function (l) { return l.replace(/[\s\d.,:;\-_/()|\[\]]+/g, ''); }).filter(function (l) { return l.length >= 3 && l.length <= 20; })[0];
+  if (h) s.push('h:' + h);
+  (t.replace(/\s/g, '').match(/\d{3}-\d{2}-\d{5}/g) || []).forEach(function (b) { if (b !== mine) s.push('b:' + b); });
+  var d = String(path || '').split(/[\\/]/).filter(Boolean); d.pop(); if (d.length) s.push('d:' + d[d.length - 1]);
+  var nm = String(name || '').replace(/\.[^.]+$/, ''), nk = nm.replace(/[\d\s_\-.()]+/g, '');
+  if (nk.length >= 3 && !aaBlindName(nm + '.x')) s.push('n:' + nk);
+  return Array.from(new Set(s)).slice(0, 6);
+}
+function aaLearn(x, cat) {
+  var m = S.cfg.arLearn = S.cfg.arLearn || {};
+  aaSigs(x.name || x.title, x.path, x.text).forEach(function (k) { var o = m[k] || (m[k] = {}); o[cat] = (o[cat] || 0) + 1; });
+  var ks = Object.keys(m); if (ks.length > 3000) ks.slice(0, ks.length - 3000).forEach(function (k) { delete m[k]; });
+  // 아직 사람이 안 본 애매한 자료는 바로 다시 나눔
+  var n = 0; L('arch').forEach(function (a) { if (a.id !== x.id && a.auto && !a.fixed && a.conf === 'low') { var c0 = a.cat; a.score = 0; arReclass(a); if (a.cat !== c0) { put('arch', a); n++; } } });
+  if (n) toast('고친 분류를 배웠습니다. 비슷한 자료 ' + n + '건도 다시 나눴습니다');
+}
+function aaLearnCount() { return Object.keys(S.cfg.arLearn || {}).length; }
