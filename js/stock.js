@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 자재·재고(500품목 기준) / 구매·발주 / 현장 자재 요청
+// 팩토리ONE © 2026 이상호 — 자재·재고(500품목 기준) / 구매·발주 / 현장 자재 요청
 // 원칙: 품목코드는 만든 뒤 못 바꿈 · 재고는 입출고 기록을 더해서 계산(직접 숫자 고치지 않음) · 실사는 「세기 → 조정 확정」 두 단계
 // 원자재는 소재 로트(히트 번호)·밀시트 번호를 같이 기록 → 작업지시·완제품까지 추적
 'use strict';
@@ -112,7 +112,7 @@ function geomsaOut() {
   var m = stockMap(), kinds = { '원자재': 1, '표준부품': 1, '공구': 1 };
   var its = L('item').filter(function (i) { return kinds[i.kind] && !i.off; }).map(function (i) { return { code: i.code, name: i.name, spec: i.spec || '', kind: i.kind, cat: i.cat || '', unit: i.unit || '', stock: m[i.id] || 0 }; });
   if (!its.length) { toast('원자재·표준부품·공구 품목이 없습니다'); return; }
-  var d = { from: '공장ONE', what: '검사ONE 자재 품목', at: today(), company: (S.co || {}).name || '', items: its };
+  var d = { from: '팩토리ONE', what: '검사ONE 자재 품목', at: today(), company: (S.co || {}).name || '', items: its };
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(d, null, 1)], { type: 'application/json' })); a.download = '자재품목_검사ONE_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   toast('자재 품목 ' + its.length + '개를 파일로 받았습니다 — 검사ONE 「설정 → 자재 품목 불러오기」에 넣으세요');
 }

@@ -1,4 +1,4 @@
-// 공장ONE language file — English
+// 팩토리ONE language file — English
 var LANGS = window.LANGS || {};
 LANGS.en = {
   nav_home: 'Home', nav_att: 'Attendance', nav_prod: 'Production', nav_notice: 'Notices', nav_me: 'My info', nav_work: "Today's work",

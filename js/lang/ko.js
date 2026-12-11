@@ -1,4 +1,4 @@
-// 공장ONE 언어 파일 — 한국어 (기준). 새 언어는 이 파일을 복사해 값만 바꾸고 factory.html 에 넣으면 됩니다.
+// 팩토리ONE 언어 파일 — 한국어 (기준). 새 언어는 이 파일을 복사해 값만 바꾸고 factory.html 에 넣으면 됩니다.
 var LANGS = window.LANGS || {};
 var LANG_NAMES = { ko: '한국어', en: 'English', vi: 'Tiếng Việt', ne: 'नेपाली' };
 LANGS.ko = {

@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 첫 화면: 작업자·반장(내 작업) / 관리자·공장장·대표(업무 현황)
+// 팩토리ONE © 2026 이상호 — 첫 화면: 작업자·반장(내 작업) / 관리자·공장장·대표(업무 현황)
 'use strict';
 V.home = function () {
   if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
@@ -257,6 +257,7 @@ function voiceAuto() {
 window.addEventListener('hashchange', function () { if (VOICE_OK) speechSynthesis.cancel(); });
 // 음성 안내 숫자는 일·이·삼·사로 읽음 (조합ONE koNum과 같음)
 function koNum(t) {
+  t = String(t).replace(/ONE/g, '원');
   var D = '영일이삼사오육칠팔구'.split(''), U = ['', '십', '백', '천'], B = ['', '만', '억', '조'];
   function n4(n) { var d = String(n).split('').reverse(), s = ''; for (var i = d.length - 1; i >= 0; i--) { var k = +d[i]; if (k) s += (k === 1 && i > 0 ? '' : D[k]) + U[i]; } return s; }
   function rd(x) {

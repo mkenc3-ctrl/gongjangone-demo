@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호. 모든 권리 보유. 저작권자의 서면 허락 없이 복제·배포·수정·재사용할 수 없습니다.
+// 팩토리ONE © 2026 이상호. 모든 권리 보유. 저작권자의 서면 허락 없이 복제·배포·수정·재사용할 수 없습니다.
 // 공통: 상태·저장·권한·메뉴·화면 틀·작은 도구
 'use strict';
 var APP = { key: 'gongjangone-v1', meKey: 'gongjangone-me' };
@@ -305,9 +305,9 @@ function goBack() {
 }
 function goHome() { closeModal(); go('home'); }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('mdl')) closeModal(); });
-function brandName() { return (S && S.co && (S.co.brand || (S.co.name ? S.co.name + ' 팩토리' : ''))) || '공장ONE'; }   // 화면 위 이름 (기본 설정 → 회사에서 고침)
+function brandName() { return (S && S.co && (S.co.brand || (S.co.name ? S.co.name + ' 팩토리' : ''))) || '팩토리ONE'; }   // 화면 위 이름 (기본 설정 → 회사에서 고침)
 function shell(r, title, body, back) {
-  document.title = brandName() + ' · 공장ONE';
+  document.title = brandName() + ' · 팩토리ONE';
   var side = sideHtml(r);
   var u = urgentOpen(), ub = '';
   if (u.length) { var x = u[0], tx = ntext(x); ub = '<div class="urg" onclick="go(\'notice/' + x.id + '\')">' + ic('alert') + '<span>[' + t('urgent') + '] ' + esc(tx.t) + (u.length > 1 ? ' <small>+' + (u.length - 1) + '</small>' : '') + '</span><button>' + t('check') + '</button></div>'; }
@@ -338,7 +338,7 @@ function loginView() {
     return '<button class="rc" onclick="loginAs(\'' + u.id + '\')">' + ic(a[0] === 'wk' ? 'user' : a[0] === 'lead' ? 'users' : a[0] === 'adm' ? 'doc' : a[0] === 'fm' ? 'factory' : 'chart') + '<span><b>' + p[1] + '</b><span class="sub">' + esc(u.name) + ' · ' + p[2] + '</span></span></button>';
   }).join('');
   return '<div class="lg3"><canvas id="lg3c" aria-hidden="true"></canvas><div class="lg3v"></div></div>' +
-    '<div class="login l3"><div class="hero"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">공장ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
+    '<div class="login l3"><div class="hero"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">팩토리ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
     '<p class="tg">생산·자재·사람·안전·결재를<br>휴대폰 하나로.</p><div class="h3n">배경은 가상 3D 그림입니다 (실제 공장 위치·건물과 다릅니다)</div></div>' +
     '<div class="lgc"><div class="card"><h3>' + ic('login') + '사번으로 로그인</h3><div class="fl" style="grid-template-columns:1fr">' +
     fld('사번', inp('lgNo', '', { ph: '예) P012', attr: ' autocomplete="username" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? {} : { req: 1 }) +
@@ -394,11 +394,18 @@ function howtoOpen() {
   if (window.speechSynthesis) speechSynthesis.cancel();
   var d = document.createElement('div'); d.id = 'howto';
   d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(10,14,22,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px';
-  d.innerHTML = '<div style="width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px"><b style="font-size:20px">공장ONE 작동법 영상 <span style="font-weight:400;font-size:15px;color:#C9D2DE">· 2분 40초 · 체험판 화면</span></b><button class="btn" onclick="howtoClose()">' + ic('x') + '닫기</button></div>' +
-    '<video src="media/howto.mp4" controls autoplay playsinline preload="metadata" style="width:min(1200px,100%);max-height:calc(100vh - 90px);background:#000"></video>';
+  d.innerHTML = '<div style="width:min(1200px,100%);display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:10px"><b style="font-size:20px">팩토리ONE 작동법 영상 <span style="font-weight:400;font-size:15px;color:#C9D2DE">· 2분 40초 · 체험판 화면</span></b><button class="btn" onclick="howtoClose()">' + ic('x') + '닫기</button></div>' +
+    '<div style="position:relative;width:min(1200px,100%)"><video src="media/howto.mp4" controls playsinline preload="auto" style="display:block;width:100%;max-height:calc(100vh - 90px);background:#000"></video>' +
+    '<button id="howtoPlay" style="display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 34px;font-size:22px;font-weight:700;color:#fff;background:#E8730C;border:0;border-radius:8px;cursor:pointer">▶ 소리와 함께 재생</button></div>' +
+    '<div style="color:#C9D2DE;font-size:14px;margin-top:8px">음성 안내가 나옵니다. 소리가 안 들리면 컴퓨터 음량과 영상 아래 소리 단추를 확인하세요.</div>';
   d.onclick = function (e) { if (e.target === d) howtoClose(); };
   document.body.appendChild(d); try { localStorage.setItem('gj_howto_seen', '1'); } catch (e) { }
-  var v = d.querySelector('video'); v.onerror = function () { v.outerHTML = '<div style="color:#fff;padding:40px;font-size:18px">영상 파일(media/howto.mp4)을 찾지 못했습니다.</div>'; };
+  var v = d.querySelector('video'), pb = d.querySelector('#howtoPlay');
+  v.muted = false; v.volume = 1;
+  pb.onclick = function () { pb.style.display = 'none'; v.play().catch(function () { pb.style.display = ''; }); };
+  v.onplay = function () { pb.style.display = 'none'; };
+  var pr = v.play(); if (pr && pr.catch) pr.catch(function () { pb.style.display = ''; });
+  v.onerror = function () { v.outerHTML = '<div style="color:#fff;padding:40px;font-size:18px">영상 파일(media/howto.mp4)을 찾지 못했습니다.</div>'; };
 }
 function howtoClose() { var d = document.getElementById('howto'); if (d) { var v = d.querySelector('video'); if (v) v.pause(); d.remove(); } }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') howtoClose(); });

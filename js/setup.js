@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 기본 설정 / 열람·수정 기록 / 내 정보
+// 팩토리ONE © 2026 이상호 — 기본 설정 / 열람·수정 기록 / 내 정보
 // 법정 기준(근로시간·가산율·최저임금·휴일·외국인 신고 기한·보험 기한)은 모두 여기서 관리자가 넣음. 코드에 박지 않음.
 'use strict';
 var SET_TABS = [['co', '회사'], ['work', '근무·가산'], ['hol', '휴일'], ['line', LW_SAFE() + '·설비'], ['tpl', '공정 틀'], ['list', '선택 목록'], ['fr', '외국인·만료 알림'], ['sec', '보안'], ['net', '사내망·AI'], ['acct', '계정'], ['data', '자료·체험']];
@@ -55,7 +55,7 @@ V.setup = function (arg) {
   } else if (tab === 'data') {
     setTimeout(function () {   // 브라우저가 공간 정리 때 자료를 지우지 않게 보호됐는지
       var e = document.getElementById('gjsPer'); if (!e || !navigator.storage || !navigator.storage.persisted) return;
-      navigator.storage.persisted().then(function (p) { if (typeof NAS !== 'undefined' && NAS.on) { e.innerHTML = '자료는 NAS에 저장됩니다 (이 PC 저장소는 임시 보관용).'; return; } e.innerHTML = p ? '<b style="color:#067647">이 PC 저장소 보호됨</b> — 브라우저가 공간 정리할 때 지우지 않습니다.' : '<b style="color:#B42318">이 PC 저장소 보호 안 됨</b> — 디스크가 아주 모자라면 브라우저가 지울 수 있습니다. 「전체 자료 내려받기」로 자주 백업하거나, 바탕화면 「공장ONE」 앱(작업 표시줄 고정)으로 쓰면 보호될 가능성이 높아집니다.'; });
+      navigator.storage.persisted().then(function (p) { if (typeof NAS !== 'undefined' && NAS.on) { e.innerHTML = '자료는 NAS에 저장됩니다 (이 PC 저장소는 임시 보관용).'; return; } e.innerHTML = p ? '<b style="color:#067647">이 PC 저장소 보호됨</b> — 브라우저가 공간 정리할 때 지우지 않습니다.' : '<b style="color:#B42318">이 PC 저장소 보호 안 됨</b> — 디스크가 아주 모자라면 브라우저가 지울 수 있습니다. 「전체 자료 내려받기」로 자주 백업하거나, 바탕화면 「팩토리ONE」 앱(작업 표시줄 고정)으로 쓰면 보호될 가능성이 높아집니다.'; });
     }, 0);
     var size = 0; try { size = (GJS.get(APP.key) || '').length; } catch (e) { }
     h += '<div class="g2"><div><h3>지금 자료</h3><table class="t"><tbody>' + [['직원', 'staff'], ['품목', 'item'], ['입출고', 'stockio'], ['작업지시', 'wo'], ['작업일보', 'prod'], ['출퇴근', 'att'], ['공지', 'notice'], ['바꾼 기록', 'chg']].map(function (x) { return '<tr><td>' + x[0] + '</td><td class="n">' + num(L(x[1]).length) + '</td></tr>'; }).join('') + '<tr><td>이 기기 저장 크기</td><td class="n">' + num(Math.round(size / 1024)) + 'KB / 약 5,000KB</td></tr></tbody></table></div><div><h3>자료 옮기기·처음으로</h3>' +
@@ -100,10 +100,10 @@ function setFr() {
   S.cfg.alertDays = ad; S.cfg.calWarn = nval('sfCal') || 30; S.cfg.checklist = ck; S.cfg.insItems = ins; setDone('외국인·알림');
 }
 function setSec() { S.cfg.sec = { eduEvery: nval('ssE') || 0, pledgeEvery: nval('ssP') || 0, note: val('ssN') }; S.cfg.piMinutes = Math.max(1, nval('ssPi') || 10); setDone('보안'); }
-function dataExport() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '공장ONE_백업_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); chg('data', 'export', '전체 자료 내려받기'); localStorage.setItem('gj_bak', today()); save(); }
+function dataExport() { var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = '팩토리ONE_백업_' + today() + '.json'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); chg('data', 'export', '전체 자료 내려받기'); localStorage.setItem('gj_bak', today()); save(); }
 function dataImport() {
   var f = document.getElementById('dataF').files[0]; if (!f) { toast('파일을 골라 주세요'); return; }
-  var rd = new FileReader(); rd.onload = function () { try { var x = JSON.parse(rd.result); if (!x || x.v !== 1 || !x.r) throw 0; if (!confirm('지금 자료를 이 백업 파일로 바꿀까요?')) return; impBackup('백업 파일 불러오기 전'); S = x; save(); toast('불러왔습니다'); location.hash = ''; load(); render(); } catch (e) { toast('공장ONE 백업 파일이 아닙니다'); } }; rd.readAsText(f);
+  var rd = new FileReader(); rd.onload = function () { try { var x = JSON.parse(rd.result); if (!x || x.v !== 1 || !x.r) throw 0; if (!confirm('지금 자료를 이 백업 파일로 바꿀까요?')) return; impBackup('백업 파일 불러오기 전'); S = x; save(); toast('불러왔습니다'); location.hash = ''; load(); render(); } catch (e) { toast('팩토리ONE 백업 파일이 아닙니다'); } }; rd.readAsText(f);
 }
 function dataBlank() {
   if (!confirm('체험 자료를 모두 지우고 빈 회사로 시작할까요? (지금 내 계정만 대표로 남습니다)')) return;

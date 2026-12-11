@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 화면 편의: 자주 보는 화면(사람마다 고름)·메뉴 접기·첫 화면 카드 접기
+// 팩토리ONE © 2026 이상호 — 화면 편의: 자주 보는 화면(사람마다 고름)·메뉴 접기·첫 화면 카드 접기
 // 저장은 이 기기(브라우저)에 사람별로 — 업무 자료가 아니라 화면 모양이라 기록(chg)에 남기지 않음
 'use strict';
 var FAV_MAX = 8, FAV_BAR = 3;   // 8개까지, 앞의 3개는 휴대폰 아래 막대
@@ -93,7 +93,7 @@ function sideMini() { return !!uiGet().mini; }
 function sideMiniToggle() { var u = uiGet(); u.mini = !u.mini; uiSet(u); render(); }
 function sideHtml(r) {
   var mini = sideMini();
-  var h = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div class="bn"><b>' + esc(brandName()) + '</b><small>공장ONE' + (S.co.opts && S.co.opts.sec ? ' · 보안 운영' : '') + '</small></div>' +
+  var h = '<div class="brand"><div class="mk">' + ic('factory') + '</div><div class="bn"><b>' + esc(brandName()) + '</b><small>팩토리ONE' + (S.co.opts && S.co.opts.sec ? ' · 보안 운영' : '') + '</small></div>' +
     '<button class="mnb" onclick="sideMiniToggle()" title="' + t(mini ? 'sideWide' : 'sideNarrow') + '" aria-label="' + t(mini ? 'sideWide' : 'sideNarrow') + '">' + ic(mini ? 'chevr' : 'chevl') + '</button></div>';
   h += favSide(r);
   if (!useLang()) {   // 묶은 메뉴 (2026-12-10): 비슷한 화면은 한 메뉴, 화면 안 위쪽 단추로 오감

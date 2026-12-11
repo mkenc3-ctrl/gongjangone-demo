@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 기존 자료 올리기 (스캔·사진·문서 보관함)
+// 팩토리ONE © 2026 이상호 — 기존 자료 올리기 (스캔·사진·문서 보관함)
 // 종이 서류를 휴대폰으로 찍거나 스캔한 파일·PDF·엑셀·한글 파일을 분류해 보관한다.
 // 파일은 이 기기 IndexedDB(gongjangone-files)에, 목록(분류·제목·날짜·직원)은 S.r.arch 에 저장. 밖으로 보내지 않음.
 // 고객사 도면·대외비 원본은 여기 올리지 않음 → 「대외비 문서 대장」에 목록만.
@@ -130,7 +130,7 @@ function arPick(files, preStaff) {
 }
 function arSave() {
   var fs = AR.pend, cat = val('arC'), title = val('arT').trim(), date = val('arD') || today(), staff = val('arS'), memo = val('arM').trim(), lv = val('arLv'), nas = (val('arNas') || '').trim(), useAuto = !!(document.getElementById('arA') || {}).checked;
-  if (useAuto && AR.auto.some(function (a) { return a.lv1; }) && !confirm('「비밀·군사기밀」 표시가 보이는 자료가 있습니다. 1등급(비밀)은 공장ONE·NAS에 두지 않는 것이 원칙입니다. 그래도 올릴까요? (「확인 필요」로 표시됩니다)')) return;
+  if (useAuto && AR.auto.some(function (a) { return a.lv1; }) && !confirm('「비밀·군사기밀」 표시가 보이는 자료가 있습니다. 1등급(비밀)은 팩토리ONE·NAS에 두지 않는 것이 원칙입니다. 그래도 올릴까요? (「확인 필요」로 표시됩니다)')) return;
   var join = document.getElementById('arJ') && document.getElementById('arJ').checked, doOcr = !!(document.getElementById('arO') || {}).checked, newIds = [];
   if (secMode() && (cat === 'dwg' || fs.some(function (f) { return /대외비|도면|dwg|도번/i.test(f.name); })) && !confirm('파일 이름에 「대외비·도면」이 있습니다. 고객사 도면·대외비 원본은 이 보관함에 올리지 않는 것이 원칙입니다. 그래도 올릴까요?')) return;
   var b = document.getElementById('arGo'); if (b) { b.disabled = true; b.textContent = '저장하는 중…'; }

@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 시작 인트로 (3D 산업단지 위로 내려오며 회사 이름)
+// 팩토리ONE © 2026 이상호 — 시작 인트로 (3D 산업단지 위로 내려오며 회사 이름)
 // 프로그램을 켤 때 한 번(창을 새로 열 때마다), 누르거나 아무 키나 누르면 넘어감. 설정 → 회사 「시작 인트로」로 끔.
 // 3D는 lg3d.js 장면을 그대로 씀. 인터넷이 없어 3D를 못 불러오면 노을 그라데이션 위 글자만 나옴.
 'use strict';
@@ -12,7 +12,7 @@ function introRun() {
   el.innerHTML = '<div class="lg3"><canvas id="lg3c" aria-hidden="true"></canvas><div class="itv"></div></div>' +
     '<div class="itx"><div class="itk">' + esc(S.co.industry ? S.co.industry.split(/[,·]/)[0] : '스마트 공장 운영') + '</div>' +
     '<div class="itn">' + esc(brandName()) + '</div><div class="itl"></div>' +
-    '<div class="its">공장ONE <span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + wk + '요일</span></div></div>' +
+    '<div class="its">팩토리ONE <span>' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + wk + '요일</span></div></div>' +
     '<button class="itskip" onclick="introEnd()">건너뛰기</button>';
   document.body.appendChild(el);
   if (typeof lg3dStart === 'function') lg3dStart(true);

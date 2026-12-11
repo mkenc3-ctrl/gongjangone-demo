@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — NAS 서버(nas/server.py)와 함께 쓰기
+// 팩토리ONE © 2026 이상호 — NAS 서버(nas/server.py)와 함께 쓰기
 // NAS 주소로 열면: 모든 자료·파일을 NAS에 저장하고, 여러 PC·휴대폰이 같은 자료를 봄.
 // 끊겨도 이 PC에 임시로 계속 저장 → 다시 연결되면 자동으로 올림. 동시에 고친 것은 줄 단위로 합침(사라지지 않게).
 // 인터넷 공개 체험판·NAS 없는 PC에서는 아무것도 하지 않습니다(예전처럼 이 PC에만 저장).
@@ -217,7 +217,7 @@ function nasBackupNow() {
 function nasInfo() { return fetch('api/ping', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (p) { NAS.info = p; if (location.hash.indexOf('setup') >= 0 && !nasBusyUi()) render(); }).catch(function () {}); }
 function nasSetHtml() {
   if (!NAS.on) {
-    return '<div class="card"><h3>' + ic('layers') + 'NAS 서버</h3><div class="sub">지금은 이 PC(브라우저)에만 저장합니다. 회사 NAS에 「공장ONE NAS 서버」를 설치하면 모든 PC·휴대폰이 같은 자료를 쓰고, 매일 자동 백업됩니다. 설치 방법: 공장ONE 폴더의 <b>nas\\NAS_설치안내.html</b></div></div>';
+    return '<div class="card"><h3>' + ic('layers') + 'NAS 서버</h3><div class="sub">지금은 이 PC(브라우저)에만 저장합니다. 회사 NAS에 「팩토리ONE NAS 서버」를 설치하면 모든 PC·휴대폰이 같은 자료를 쓰고, 매일 자동 백업됩니다. 설치 방법: 팩토리ONE 폴더의 <b>nas\\NAS_설치안내.html</b></div></div>';
   }
   var p = NAS.info || {}, d = p.disk || {}, ago = Math.round((Date.now() - NAS.lastOk) / 1000);
   var bd = p.backup ? dayDiff(p.backup.slice(0, 10), today()) : 999;
@@ -230,5 +230,5 @@ function nasSetHtml() {
     '<tr><td>프로그램 판</td><td>' + esc(p.ver || '') + (p.key ? ' · 접속 키 사용' : ' · 사내망만 허용') + '</td></tr>' +
     '</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="nasBackupNow()">' + ic('down') + '지금 백업</button>' +
     '<button class="btn" onclick="nasUpFiles()">' + ic('arru') + '이 PC에 있던 파일 NAS로 올리기</button><button class="btn" onclick="nasInfo()">새로 확인</button></div>' +
-    '<div class="sub" style="margin-top:6px">자료는 NAS의 공장ONE\\nas\\data, 백업은 nas\\backup 에 있습니다. 저장할 때마다 시간별 사본(data\\hist)도 남깁니다. NAS가 잠깐 꺼져도 이 PC에 보관했다가 다시 연결되면 자동으로 올립니다.</div></div>';
+    '<div class="sub" style="margin-top:6px">자료는 NAS의 팩토리ONE\\nas\\data, 백업은 nas\\backup 에 있습니다. 저장할 때마다 시간별 사본(data\\hist)도 남깁니다. NAS가 잠깐 꺼져도 이 PC에 보관했다가 다시 연결되면 자동으로 올립니다.</div></div>';
 }

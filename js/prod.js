@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 생산: 작업지시(로트)·공정 진행 / 작업일보 / 일일 마감 / 월 합산
+// 팩토리ONE © 2026 이상호 — 생산: 작업지시(로트)·공정 진행 / 작업일보 / 일일 마감 / 월 합산
 'use strict';
 function canWo() { return roleIn('adm fm'); }
 function canStep(st) { return roleIn('adm fm') || (ME.role === 'lead' && (ME.lines || []).indexOf(st.ln) >= 0); }

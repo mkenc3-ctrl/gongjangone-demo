@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 자료 저장소
+// 팩토리ONE © 2026 이상호 — 자료 저장소
 // 예전: 브라우저 localStorage(약 5MB 한도 — 실제 회사 1년쯤이면 가득 참) → 지금: IndexedDB(디스크 여유만큼, 오프라인 그대로)
 // 화면 코드는 그대로 동기식으로 읽고 쓰도록, 열 때 한 번 메모리로 올리고 쓸 때마다 IndexedDB에 바로 기록합니다.
 // IndexedDB를 못 쓰는 브라우저(사생활 보호 창 등)에서는 예전처럼 localStorage를 씁니다.
@@ -73,13 +73,13 @@ GJS.single = function () {
   var NAME = 'gongjangone-main', bc = new BroadcastChannel('gongjangone-tab'), hold = null;
   bc.onmessage = function (e) {
     if (e.data === 'take' && hold) {   // 다른 창이 넘겨 달라고 함 → 기록 마치고 읽기만으로
-      GJS.flush().then(function () { GJS.ro = true; var r = hold; hold = null; r(); GJS.roShow('다른 창에서 공장ONE을 쓰기로 해서 이 창은 읽기만 합니다.'); });
+      GJS.flush().then(function () { GJS.ro = true; var r = hold; hold = null; r(); GJS.roShow('다른 창에서 팩토리ONE을 쓰기로 해서 이 창은 읽기만 합니다.'); });
     }
   };
   navigator.locks.request(NAME, { ifAvailable: true }, function (l) {
     if (l) return new Promise(function (r) { hold = r; });   // 이 창이 씀 (창을 닫으면 저절로 풀림)
     GJS.ro = true;
-    GJS.roShow('공장ONE이 다른 창에서 이미 열려 있어 이 창은 읽기만 합니다.', function () {
+    GJS.roShow('팩토리ONE이 다른 창에서 이미 열려 있어 이 창은 읽기만 합니다.', function () {
       bc.postMessage('take');
       navigator.locks.request(NAME, function () { location.reload(); return new Promise(function () {}); });   // 넘겨받으면 새 자료로 다시 엶
     });

@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 기존 자료 자동 분류 (NAS에서 무엇을 올려도 알아서 나눔)
+// 팩토리ONE © 2026 이상호 — 기존 자료 자동 분류 (NAS에서 무엇을 올려도 알아서 나눔)
 // 근거 세 가지를 점수로 합침: ① NAS 폴더 위치(01_공용…06_보안, 폴더 이름 낱말) ② 파일 이름 ③ 서류 속 글자(글자 읽기 뒤 다시 분류)
 // 정하는 것: 분류·보안 등급·관련 직원·서류 날짜. 점수가 낮으면 「확인 필요」. 사람이 고치면 그 뒤로 자동으로 바꾸지 않음. AI 아님(낱말 규칙).
 'use strict';
@@ -77,7 +77,7 @@ function arAuto(name, path, text) {
 }
 function arAutoTag(x) {
   if (!x.auto || x.fixed) return '';
-  if (x.lv1) return ' <span class="tag bad" style="font-size:11px" title="비밀 표시가 있음 — 공장ONE·NAS에 두지 않는 자료일 수 있음">비밀 의심</span>';
+  if (x.lv1) return ' <span class="tag bad" style="font-size:11px" title="비밀 표시가 있음 — 팩토리ONE·NAS에 두지 않는 자료일 수 있음">비밀 의심</span>';
   return x.conf === 'low' ? ' <span class="tag warn" style="font-size:11px" title="자동 분류 점수가 낮음">확인 필요</span>' : ' <span class="tag" style="font-size:11px" title="' + esc(x.why || '') + '">자동</span>';
 }
 function arNeedCheck(x) { return x.auto && !x.fixed && (x.conf === 'low' || x.lv1); }

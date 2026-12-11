@@ -1,5 +1,5 @@
-// 공장ONE © 2026 이상호 — 검사ONE 연결 (도면 → 검사성적서)
-// 검사ONE은 회사 PC에서 따로 도는 프로그램(파이썬, Documents\검사ONE, 「검사ONE 켜기」). 공장ONE 메뉴 안에 그 화면을 그대로 띄운다.
+// 팩토리ONE © 2026 이상호 — 검사ONE 연결 (도면 → 검사성적서)
+// 검사ONE은 회사 PC에서 따로 도는 프로그램(파이썬, Documents\검사ONE, 「검사ONE 켜기」). 팩토리ONE 메뉴 안에 그 화면을 그대로 띄운다.
 // 보안 회사: 검사ONE은 이 PC 안에서만(127.0.0.1) — 다른 PC·휴대폰에서 못 엶. 일반 회사: 사내망 주소를 넣어 다른 PC에서도 열 수 있음.
 'use strict';
 function secMode() { return !!(S.co.opts && S.co.opts.sec); }
@@ -23,7 +23,7 @@ V.insp = function (arg) {
 function inspHow() {
   return '<ol style="line-height:1.8;margin:10px 0 0 18px"><li>회사 PC 바탕화면의 <b>「검사ONE 켜기」</b>를 두 번 누릅니다 (검은 창이 뜨면 닫지 마세요).</li>' +
     '<li>이 화면에서 <b>「다시 연결」</b>을 누르면 검사ONE 화면이 아래에 들어옵니다.</li>' +
-    '<li>검사ONE 로그인은 따로 합니다 (도면을 다루는 프로그램이라 공장ONE과 비밀번호를 나눔).</li></ol>' +
+    '<li>검사ONE 로그인은 따로 합니다 (도면을 다루는 프로그램이라 팩토리ONE과 비밀번호를 나눔).</li></ol>' +
     (secMode() ? '<div class="note" style="margin-top:8px">보안 운영: 검사ONE은 이 PC 안에서만 열립니다. 도면·성적서 파일은 이 PC의 검사ONE\\data 폴더에만 저장되고, 밖으로 보내는 기능은 꺼져 있습니다.</div>' :
       '<div class="note" style="margin-top:8px">일반 운영: 검사ONE을 사내망에 열어(「--lan」으로 켜기) 「주소」에 그 PC 주소(예 http://192.168.0.10:8792)를 넣으면 다른 PC에서도 씁니다.</div>');
 }

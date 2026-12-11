@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 공지·긴급공지·라인 지시 (언어별 번역문, 읽음·완료 확인)
+// 팩토리ONE © 2026 이상호 — 공지·긴급공지·라인 지시 (언어별 번역문, 읽음·완료 확인)
 'use strict';
 function ntext(n, lang) {
   lang = lang || curLang();

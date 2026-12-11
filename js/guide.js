@@ -1,4 +1,4 @@
-// 공장ONE © 2026 이상호 — 프로그램 안내 (모든 화면 머리줄 「프로그램 안내」 단추)
+// 팩토리ONE © 2026 이상호 — 프로그램 안내 (모든 화면 머리줄 「프로그램 안내」 단추)
 // 메뉴 안내는 메뉴 목록(NAV)에서 바로 만들므로, 메뉴가 늘면 GD 에 한 줄만 더하면 됨
 'use strict';
 var GD = {
@@ -28,7 +28,7 @@ var GD = {
   appr: ['문서·결재', '휴가 신청(작업자 모국어)·구매 요청·지출결의·기안, 결재선 설정, 휴가 승인 → 출퇴근 자동 반영, 구매 요청 → 발주서'],
   dreport: ['일일보고', '반장 → 공장장 → 대표, 숫자는 자동, 결정 요청·급함 표시'],
   insp: ['검사ONE (도면→성적서)', '회사 PC에서 따로 도는 검사ONE 화면을 이 안에 띄움. 도면(벡터 PDF·스캔 그림·스캔 PDF)을 넣으면 치수·공차·주기를 뽑아 검사성적서·작업표준서·공정도를 만들고 사람이 확인. 스캔은 그림 판독(이 PC 안, 한 장 1~2분)이라 모두 원래 그림과 비교해 확인. 보안 운영이면 이 PC 안에서만'],
-  net: ['사내망·AI (보안 회사)', '설정 → 사내망·AI. 도입 단계(1 인사·근태·보안 → 2 품질 → 3 생산·자재), NAS 주소(보관 위치 기본값), 사내 AI 서버(내부 주소만, 비우면 AI 안 씀). 보안 회사면 인터넷 주소를 부르지 않고 반입 묶음(app\\vendor)의 도구를 씀. 기존 자료마다 보안 등급(2 대외비·3 사내 한정·4 일반)과 NAS 원본 위치, 2등급은 AI 요약 안 함. 백업은 하루 한 번 NAS 07_공장ONE'],
+  net: ['사내망·AI (보안 회사)', '설정 → 사내망·AI. 도입 단계(1 인사·근태·보안 → 2 품질 → 3 생산·자재), NAS 주소(보관 위치 기본값), 사내 AI 서버(내부 주소만, 비우면 AI 안 씀). 보안 회사면 인터넷 주소를 부르지 않고 반입 묶음(app\\vendor)의 도구를 씀. 기존 자료마다 보안 등급(2 대외비·3 사내 한정·4 일반)과 NAS 원본 위치, 2등급은 AI 요약 안 함. 백업은 하루 한 번 NAS 07_팩토리ONE'],
   stmt: ['거래명세서 처리', '거래명세서·세금계산서·영수증을 찍거나 올리면 이 PC 안에서 글자를 읽어 거래처(사업자번호)·일자·공급가액·세액·합계·품목을 채움. 확인 → 발주서와 대조 → 입고 처리 → 정리 끝, 월 정리표(CSV)로 경리·세무사에게. 읽은 값은 참고 — 원본과 확인'],
   archive: ['기존 자료 올리기', '종이 서류를 휴대폰으로 찍거나 스캔·PDF·엑셀·한글 파일을 올려 분류(근로계약·급여·외국인·안전·품질·설비·거래처·세금계산서·인증)로 보관. 직원과 연결하면 직원 화면에도 나옴. 파일은 이 기기에만 저장 — 「전체 백업(zip)」으로 따로 보관하세요'],
   secdoc: ['대외비 문서 대장', '도면·사양서 접수 번호, 보관 위치, 열람 권한, 현장 대출·반납(기본 당일), 사본·파기(입회자), 분기 점검. 파일·내용은 넣지 않고 목록만'],
@@ -43,9 +43,9 @@ var GD_ALL = false;
 // 사내 서버 설치 안내서 (docs/server-guide.html·pdf — 원본은 공장ONE/문서/사내서버_설치안내서.html)
 function gdServer() {
   return '<div class="card"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:12px"><div><h3 style="margin-bottom:4px">' + ic('doc') + '사내 서버 설치 안내서</h3>' +
-    '<div class="sub">공장ONE 자료를 회사 밖 인터넷이 아니라 <b>회사 안 서버 한 대</b>(남는 PC 또는 NAS)에 저장하는 방법입니다. 설치 담당 직원이 순서대로 따라 하고 ☐에 표시하도록 만들었습니다. A4 9쪽.</div>' +
-    '<div class="sub" style="margin-top:4px">순서: 보안 담당자와 정할 것 → 준비물·값 → 서버 자리·전원 → 남는 PC / NAS 준비 → 공장ONE 서버판 설치 → 와이파이 → 백업 → VPN(허용할 때만) → 입사·퇴사 → 점검표 → 문제가 생기면 → 설치 기록표</div></div>' +
-    '<div class="row" style="flex:none"><a class="btn pri" href="docs/server-guide.html" target="_blank" rel="noopener">' + ic('eye') + '새 창으로 크게 보기</a><a class="btn" href="docs/server-guide.pdf" download="공장ONE_사내서버_설치안내서.pdf">' + ic('down') + 'PDF 받기</a></div></div>' +
+    '<div class="sub">팩토리ONE 자료를 회사 밖 인터넷이 아니라 <b>회사 안 서버 한 대</b>(남는 PC 또는 NAS)에 저장하는 방법입니다. 설치 담당 직원이 순서대로 따라 하고 ☐에 표시하도록 만들었습니다. A4 9쪽.</div>' +
+    '<div class="sub" style="margin-top:4px">순서: 보안 담당자와 정할 것 → 준비물·값 → 서버 자리·전원 → 남는 PC / NAS 준비 → 팩토리ONE 서버판 설치 → 와이파이 → 백업 → VPN(허용할 때만) → 입사·퇴사 → 점검표 → 문제가 생기면 → 설치 기록표</div></div>' +
+    '<div class="row" style="flex:none"><a class="btn pri" href="docs/server-guide.html" target="_blank" rel="noopener">' + ic('eye') + '새 창으로 크게 보기</a><a class="btn" href="docs/server-guide.pdf" download="팩토리ONE_사내서버_설치안내서.pdf">' + ic('down') + 'PDF 받기</a></div></div>' +
     '<div class="note" style="margin-top:10px">서버판 설치 묶음(6장)은 제작자가 따로 드립니다. 1~5장(서버 준비·정전 대비)과 8장(백업)은 지금 바로 할 수 있습니다.</div></div>' +
     '<div class="card" style="padding:0;overflow:hidden"><iframe src="docs/server-guide.html" title="사내 서버 설치 안내서" style="width:100%;height:78vh;border:0;display:block"></iframe></div>';
 }
@@ -58,7 +58,7 @@ V.guide = function (arg) {
 };
 function gdFlow(title, a) { return '<div style="margin:12px 0"><div class="sub" style="margin-bottom:4px"><b>' + title + '</b></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">' + a.map(function (x, i) { return '<div style="border:1px solid var(--line);border-top:3px solid ' + (i ? 'var(--nav)' : 'var(--acc)') + ';background:#fff;padding:7px 9px"><span style="display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;background:var(--nav);color:#fff;font-size:12px;font-weight:700;margin-right:5px">' + (i + 1) + '</span><b style="font-size:14px">' + x[0] + '</b><div class="sub" style="font-size:12px;margin-top:2px">' + x[1] + '</div></div>'; }).join('') + '</div></div>'; }
 function gdAbout() {
-  var h = '<div class="card"><h3>' + esc(brandName()) + ' — 공장ONE</h3><p style="margin:0 0 8px;line-height:1.7">50인 미만 제조 공장의 <b>생산·자재·영업·사람·현장 안전</b>을 한 프로그램에서 관리합니다. 휴대폰·태블릿·PC에서 같은 화면을 씁니다.<br>현장 작업자는 휴대폰으로 <b>출퇴근·작업 기록·고장 신고·안전 확인·휴가 신청</b>만 하고, 사무실은 그 기록을 모아 <b>마감·급여·출하·원가·보고</b>에 씁니다. 같은 자료를 두 번 넣지 않는 것이 원칙입니다.</p>' +
+  var h = '<div class="card"><h3>' + esc(brandName()) + ' — 팩토리ONE</h3><p style="margin:0 0 8px;line-height:1.7">50인 미만 제조 공장의 <b>생산·자재·영업·사람·현장 안전</b>을 한 프로그램에서 관리합니다. 휴대폰·태블릿·PC에서 같은 화면을 씁니다.<br>현장 작업자는 휴대폰으로 <b>출퇴근·작업 기록·고장 신고·안전 확인·휴가 신청</b>만 하고, 사무실은 그 기록을 모아 <b>마감·급여·출하·원가·보고</b>에 씁니다. 같은 자료를 두 번 넣지 않는 것이 원칙입니다.</p>' +
     '<div class="note">지금 체험 회사는 「' + esc(S.co.name || '') + '」입니다. 이름·품번·거래처·금액은 모두 지어 낸 값이고, 실제 품목명·도면·고객사 이름은 넣지 않았습니다.</div></div>';
   h += '<div class="card"><h3>일의 흐름</h3>' +
     gdFlow('생산·영업', [['수주', '고객 주문·납기'], ['작업지시', 'BOM 공정 자동'], ['소재 출고', '로트·밀시트'], ['작업일보', '시간·양품·불량'], ['검사', '초도품·공정·출하'], ['출하', '명세서·성적서'], ['매출·원가', '월 집계·로트 원가']]) +

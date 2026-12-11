@@ -1,4 +1,4 @@
-// 공장ONE tệp ngôn ngữ — Tiếng Việt (cần người bản ngữ kiểm tra lại)
+// 팩토리ONE tệp ngôn ngữ — Tiếng Việt (cần người bản ngữ kiểm tra lại)
 var LANGS = window.LANGS || {};
 LANGS.vi = {
   nav_home: 'Trang chủ', nav_att: 'Chấm công', nav_prod: 'Nhập sản lượng', nav_notice: 'Thông báo', nav_me: 'Thông tin', nav_work: 'Việc hôm nay',
