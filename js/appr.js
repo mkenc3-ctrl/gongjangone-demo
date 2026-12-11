@@ -63,6 +63,7 @@ function apSave(kind) {
   var x = { id: uid('ap'), no: apNo(), kind: kind, by: ME.id, at: nowIso(), status: 'wait' };
   if (kind === '휴가') {
     var f = val('apF'), to = val('apTo') || f, sid = val('apSt') || ME.staff; if (!f || to < f) { toast(t('needDate')); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || dayDiff(f, to) > 366) { toast('휴가 날짜를 확인해 주세요 (한 번에 1년까지)'); return; }
     var days = 0; for (var d = f; d <= to; d = addDays(d, 1)) if (!isHol(d)) days++;
     if (/반차/.test(val('apLt'))) days = days / 2;
     x.leave = { type: val('apLt'), from: f, to: to, days: days, staff: sid }; x.title = staffName(sid) + ' ' + val('apLt') + ' ' + f + (to !== f ? ' ~ ' + to : ''); x.body = val('apB');

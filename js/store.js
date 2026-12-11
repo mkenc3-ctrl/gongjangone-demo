@@ -28,7 +28,7 @@ GJS.init = function () {
           mv.forEach(function (k) { if (GJS.mem[k] === undefined) GJS.set(k, localStorage.getItem(k)); });
           GJS.q.then(function () { if (!GJS.err) mv.forEach(function (k) { localStorage.removeItem(k); }); });
           try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // 브라우저가 공간 정리할 때 지우지 않게
-          fin();
+          fin(); GJS.single();
         };
         t.onerror = function () { GJS.idb = false; fin(); };
       };
@@ -38,6 +38,7 @@ GJS.init = function () {
 // 큰 자료는 화면을 먼저 그린 뒤 잠깐 있다가 한 번에 기록 (연달아 저장하면 한 번만 글자로 바꿈 — 몇 년 치 자료에서도 누를 때 멈칫하지 않게)
 GJS.lazy = {}; GJS.lt = 0;
 GJS.setLazy = function (k, fn) {
+  if (GJS.ro) { GJS.set(k, ''); return; }
   if (!GJS.idb || GJS.late) { GJS.set(k, fn()); return; }
   GJS.lazy[k] = fn; clearTimeout(GJS.lt); GJS.lt = setTimeout(GJS.flush, 400);
 };
@@ -65,13 +66,39 @@ GJS.write = function (k, v) {   // 같은 순서로 하나씩 기록
   }).then(function () { GJS.pend--; });
   return GJS.q;
 };
+// 같은 PC에서 두 창으로 열면 나중에 저장한 창이 다른 창 내용을 덮어씀 → 한 창만 쓰기 (다른 창은 「읽기만」, 「여기서 쓰기」로 넘겨받음)
+GJS.ro = false;
+GJS.single = function () {
+  if (!navigator.locks || typeof BroadcastChannel === 'undefined') return;
+  var NAME = 'gongjangone-main', bc = new BroadcastChannel('gongjangone-tab'), hold = null;
+  bc.onmessage = function (e) {
+    if (e.data === 'take' && hold) {   // 다른 창이 넘겨 달라고 함 → 기록 마치고 읽기만으로
+      GJS.flush().then(function () { GJS.ro = true; var r = hold; hold = null; r(); GJS.roShow('다른 창에서 공장ONE을 쓰기로 해서 이 창은 읽기만 합니다.'); });
+    }
+  };
+  navigator.locks.request(NAME, { ifAvailable: true }, function (l) {
+    if (l) return new Promise(function (r) { hold = r; });   // 이 창이 씀 (창을 닫으면 저절로 풀림)
+    GJS.ro = true;
+    GJS.roShow('공장ONE이 다른 창에서 이미 열려 있어 이 창은 읽기만 합니다.', function () {
+      bc.postMessage('take');
+      navigator.locks.request(NAME, function () { location.reload(); return new Promise(function () {}); });   // 넘겨받으면 새 자료로 다시 엶
+    });
+  });
+};
+GJS.roShow = function (msg, btn) {
+  var d = document.getElementById('gjsRo'); if (!d) { d = document.createElement('div'); d.id = 'gjsRo'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#B42318;color:#fff;padding:10px 16px;font:15px sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap'; document.body.appendChild(d); }
+  d.innerHTML = '<b>' + msg + '</b> 고친 내용은 저장되지 않습니다.' + (btn ? ' <button style="padding:6px 12px;font:inherit;border:0;background:#fff;color:#B42318;cursor:pointer">이 창에서 쓰기</button>' : ' 이 창은 닫아 주세요.');
+  if (btn) d.querySelector('button').onclick = btn;
+};
 GJS.set = function (k, v) {
+  if (GJS.ro) { if (typeof toast === 'function') toast('이 창은 읽기만 합니다 — 고친 내용은 저장되지 않았습니다'); return; }
   delete GJS.lazy[k];   // 기다리던 늦은 기록보다 지금 것이 우선
   if (GJS.late) { if (typeof toast === 'function') toast('자료를 다 불러오지 못해 저장하지 않았습니다 — 창을 닫고 다시 여세요'); return; }
   if (!GJS.idb) { localStorage.setItem(k, v); return; }   // 한도를 넘으면 예외 → 부르는 쪽에서 알림
   GJS.mem[k] = v; GJS.write(k, v);
 };
 GJS.del = function (k) {
+  if (GJS.ro) return;
   delete GJS.lazy[k];
   if (GJS.late) return;
   if (!GJS.idb) { localStorage.removeItem(k); return; }

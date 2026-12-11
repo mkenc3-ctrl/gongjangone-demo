@@ -115,8 +115,8 @@ function inspEdit(id, sioId) {
 }
 function inspSave(id, sioId) {
   var x = id ? byId('insp', id) : { id: uid('ip') };
-  if (sioId) { var r = byId('stockio', sioId); x.sio = sioId; x.item = r.item; x.lot = r.lot; x.vendor = r.vendor; }
-  else { if (!val('ipW')) { toast('작업지시를 골라 주세요'); return; } var w = byId('wo', val('ipW')); x.wo = w.id; x.item = w.item; x.lot = w.lot; }
+  if (sioId) { var r = byId('stockio', sioId); if (!r) { toast('입고 기록을 찾지 못했습니다'); return; } x.sio = sioId; x.item = r.item; x.lot = r.lot; x.vendor = r.vendor; }
+  else { if (!val('ipW')) { toast('작업지시를 골라 주세요'); return; } var w = byId('wo', val('ipW')); if (!w) { toast('작업지시를 다시 골라 주세요'); return; } x.wo = w.id; x.item = w.item; x.lot = w.lot; }
   x.date = val('ipD') || today(); x.kind = val('ipK'); x.qty = nval('ipQ') || 0; x.sample = nval('ipS') || x.qty; x.res = val('ipR'); x.memo = val('ipM'); x.by = ME.id;
   if (x.res === '불합격' && !val('ipM')) { toast('불합격 내용을 적어 주세요'); return; }
   put('insp', x); chg('insp', x.id, x.kind + ' 검사 ' + x.res);

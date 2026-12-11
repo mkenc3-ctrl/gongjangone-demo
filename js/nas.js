@@ -12,10 +12,25 @@ function nasFetch(u, o) { o = o || {}; o.headers = nasHdr(o.headers); o.cache = 
 function nasBoot() {
   if (!/^https?:$/.test(location.protocol) || /github\.io$/i.test(location.hostname)) return Promise.resolve();
   NAS.key = localStorage.getItem('gj_nas_key') || '';
-  return fetch('api/ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
-    if (!p || p.app !== 'gongjangone') return;
+  var was = localStorage.getItem('gj_nas_host') === location.host;   // 이 주소에서 NAS로 쓰던 PC
+  function ping(n) {
+    return fetch('api/ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }).then(function (p) {
+      if ((!p || p.app !== 'gongjangone') && was && n < 3) return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return ping(n + 1); });
+      return p;
+    });
+  }
+  return ping(0).then(function (p) {
+    if (!p || p.app !== 'gongjangone') {
+      if (was) nasNoConn();
+      return;
+    }
+    localStorage.setItem('gj_nas_host', location.host);
     NAS.info = p; return nasFirst();
-  }).catch(function () {});
+  }).catch(function () { if (was || NAS.info) nasNoConn(); });
+}
+function nasNoConn() {   // NAS로 쓰던 PC인데 연결이 안 됨 → 이 PC에만 따로 저장되어 갈라지지 않게 읽기만
+  GJS.ro = true;
+  setTimeout(function () { GJS.roShow('NAS에 연결하지 못했습니다 (NAS가 꺼졌거나 사내망 끊김).', function () { location.reload(); }); var b = document.querySelector('#gjsRo button'); if (b) b.textContent = '다시 연결'; }, 0);
 }
 function nasGetState() {
   return nasFetch('api/state').then(function (r) {
@@ -43,7 +58,7 @@ function nasFirst() {   // 화면을 열 때: NAS 자료를 이 PC에 받음 (�
 function nasStart() {
   if (!NAS.on) return;
   var _save = save;
-  save = function () { _save(); nasSoon(); };   // 저장할 때마다 이 PC에 + NAS로
+  save = function () { _save(); if (!GJS.ro) nasSoon(); };   // 저장할 때마다 이 PC에 + NAS로
   NAS.saveLocal = _save;
   if (NAS.emptyNew && confirm('NAS가 비어 있습니다. 처음 설치한 것 같습니다.\n\n[확인] 우리 회사 자료로 새로 시작 (빈 상태 — 설정 → 처음 자료 넣기)\n[취소] 체험 자료(가상 회사)로 둘러보기')) {
     S.r = { _line: R('_line'), _user: [] }; S.demo = false; S.co.name = '우리 회사'; S.co.opts = S.co.opts || {}; S.co.opts.sec = true; S.co.opts.acct = false;
