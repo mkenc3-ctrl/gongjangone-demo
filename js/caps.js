@@ -306,7 +306,7 @@ function capsNomuView() {
     '<div class="sub" style="margin-bottom:8px">노무사 양식 파일을 올리면 머리글을 읽어 자동으로 맞춥니다 (날짜가 1~31로 옆으로 늘어선 표면 「월간 근태표」로 알아봄). 그 뒤 아래 글에서 고칠 수 있습니다. 한 줄에 <b>머리글 | 항목</b>.</div>' +
     '<div class="row" style="gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px">' + fld('노무사 양식 파일에서 읽기', '<input type="file" accept=".xlsx,.xls,.csv" onchange="nomuFromFile(this)" style="width:auto">') + '</div>' +
     '<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">' +
-    fld('모양', '<select id="nmL" onchange="nomuSave(true)">' + sel([['block', '사람마다 여러 줄 (정상·연장·야간… 날짜가 옆으로, 승산정밀 노무사 양식)'], ['list', '사람·날짜마다 한 줄'], ['grid', '월간 근태표 (사람마다 한 줄, 날짜가 옆으로)']], n.layout) + '</select>') +
+    fld('모양', '<select id="nmL" onchange="nomuSave(true)">' + sel([['block', '사람마다 여러 줄 (정상·연장·야간… 날짜가 옆으로, 노무사 양식)'], ['list', '사람·날짜마다 한 줄'], ['grid', '월간 근태표 (사람마다 한 줄, 날짜가 옆으로)']], n.layout) + '</select>') +
     fld('시간 적는 법', '<select id="nmT">' + sel([['hm', '8:30 (시:분)'], ['h', '8.5 (시간, 소수)'], ['m', '510 (분)']], n.tf) + '</select>') +
     fld('맨 위 제목 줄', inp('nmTi', n.title, { ph: '비우면 제목 없음' }), { hint: '{회사} {년} {월} 이 바뀜' }) + fld('파일 이름 앞부분', inp('nmFi', n.file || '근태_노무사')) + '</div>' +
     '<label class="ck" style="display:block;margin:6px 0"><input type="checkbox" id="nmZ"' + (n.zeroBlank ? ' checked' : '') + '> 0은 빈칸으로</label>';

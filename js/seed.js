@@ -57,7 +57,7 @@ function seedData() {
   var T = today(), now = new Date(), nowM = now.getHours() * 60 + now.getMinutes();
   var hm = function (m) { return p2(Math.floor(m / 60) % 24) + ':' + p2(m % 60); };
   var ymdS = function (d) { return d.replace(/-/g, '').slice(2); };
-  var D = { v: 1, demo: true, co: { name: '승산정밀', ceo: '조대표', bizNo: '000-00-00000', tel: '055-000-0000', bizType: '제조업', bizItem: '항공·방산 정밀부품', addr: '경상남도 창원시 성산구', industry: '방산·항공 정밀부품 가공 (난삭재·초정밀·5축 가공)', lineWord: '작업반', mode: 'job', opts: { lot: true, sec: true }, note: '공개 정보(소재지·업종·주력 분야)만 실제이고 나머지는 모두 예시 자료입니다' }, cfg: defaultCfg(), r: {} };
+  var D = { v: 1, demo: true, co: { name: 'OO정밀', ceo: '조대표', bizNo: '000-00-00000', tel: '055-000-0000', bizType: '제조업', bizItem: '항공·방산 정밀부품', addr: '경상남도 창원시 성산구', industry: '방산·항공 정밀부품 가공 (난삭재·초정밀·5축 가공)', lineWord: '작업반', mode: 'job', opts: { lot: true, sec: true }, note: '공개 정보(소재지·업종·주력 분야)만 실제이고 나머지는 모두 예시 자료입니다' }, cfg: defaultCfg(), r: {} };
   var r = D.r; ['_line', '_user', 'staff', 'item', 'wo', 'prod', 'dclose', 'att', 'notice', 'nread', 'chg', 'pilog', 'pi', 'fwork', 'fins', 'dorm', 'fdeduct', 'cust', 'stockio', 'po', 'matreq', 'count'].forEach(function (k) { r[k] = []; });
   var stamp = addDays(T, -30) + 'T07:00:00';
 

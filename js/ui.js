@@ -144,7 +144,8 @@ var HUBS = [
   { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'insp', 'equip', 'safety', 'eqfail', 'mysafe'] },
   { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
   { label: '기존 자료 올리기', icon: 'down', items: ['archive'] },
-  { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport', 'secdoc'] },
+  { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport'] },
+  { label: '보안', icon: 'lock', items: ['secdoc', 'secout', 'secrep', 'ai'] },
   { label: '설정', icon: 'gear', items: ['setup', 'import', 'log'] },
   { label: '프로그램 안내', icon: 'help', items: ['guide'] }
 ];

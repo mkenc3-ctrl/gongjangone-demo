@@ -119,7 +119,8 @@ function dataBlank() {
 /* ---------- 열람·수정 기록 ---------- */
 V.log = function (arg) {
   var f = arg || 'chg', tb = function (k, lb) { return '<a class="' + (f === k ? 'on' : '') + '" onclick="go(\'log/' + k + '\')">' + lb + '</a>'; };
-  var h = '<div class="tabs">' + tb('chg', '고친·지운 기록') + tb('pi', '개인정보 열람 기록') + '</div>';
+  var h = '<div class="tabs">' + tb('chg', '고친·지운 기록') + tb('pi', '개인정보 열람 기록') + tb('acc', '접속 기록') + '</div>';
+  if (f === 'acc') return { title: '열람·수정 기록', html: h + accView() };
   if (f === 'pi') return { title: '열람·수정 기록', html: h + (S.cfg.pi ? piLogView() : empty('금고를 아직 만들지 않았습니다')) };
   var cg = L('chg').slice().reverse(), names = { att: '출퇴근', prod: '작업일보', wo: '작업지시', staff: '직원', _user: '계정', item: '품목', po: '발주', cfg: '설정', count: '재고 실사', fwork: '외국인 업무', notice: '공지', dclose: '마감', import: '자료 넣기', data: '자료' };
   h += '<div class="bar"><span class="sub">근로시간·실적·재고를 고치면 이유와 함께 여기에 남습니다 (고치거나 지울 수 없음).</span><span class="sp"></span><button class="btn" onclick="logCsv()">' + ic('down') + 'CSV</button></div><div class="card"><div class="tw"><table class="t"><thead><tr><th>시각</th><th>누가</th><th>무엇</th><th>내용</th><th>이유</th></tr></thead><tbody>' +

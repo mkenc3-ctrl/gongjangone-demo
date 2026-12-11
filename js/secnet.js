@@ -34,7 +34,7 @@ function aiOn() { return !!aiCfg().url; }
 function aiAddrOk(u) { return /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+)(:\d+)?\/?$/i.test(u); }
 function aiAsk(kind, text, ref) {   // kind: 요약 | 초안
   var c = aiCfg(); if (!c.url) return Promise.reject(new Error('사내 AI 서버 주소가 없습니다 (설정 → 사내망·AI)'));
-  var p = kind === '요약' ? '다음 회사 문서를 한국어로 5줄 이내로 요약하세요. 숫자·날짜·품번은 그대로 옮기고, 모르는 것은 지어내지 마세요.\n\n' :
+  var p = kind === '질문' ? '당신은 제조공장 사무 보조입니다. 아래 회사 자료(숫자 요약)만 근거로 한국어로 답하세요. 자료에 없는 것은 지어내지 말고 「자료 없음」이라고 쓰세요.\n\n' : kind === '요약' ? '다음 회사 문서를 한국어로 5줄 이내로 요약하세요. 숫자·날짜·품번은 그대로 옮기고, 모르는 것은 지어내지 마세요.\n\n' :
     '다음 내용을 바탕으로 한국어 업무 문서 초안을 쓰세요. 사실은 주어진 내용에서만 가져오고, 확인이 필요한 곳은 [확인 필요]로 표시하세요.\n\n';
   chg('ai', ref || '', '사내 AI ' + kind + ' 요청', (ME ? ME.name : '') + ' · ' + text.length + '자');   // 보고서 7-2-5: 요청 기록
   return fetch(c.url.replace(/\/+$/, '') + '/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -43,7 +43,7 @@ function aiAsk(kind, text, ref) {   // kind: 요약 | 초안
     .then(function (j) { return (j.response || '').trim(); });
 }
 function aiShow(kind, text, ref) {
-  modal('사내 AI ' + kind + ' (초안)', '<div class="sub" id="aiSt">사내 AI 서버에 묻는 중… (' + esc(aiCfg().url) + ')</div><pre id="aiOut" style="white-space:pre-wrap;font:inherit;background:#F6F7F8;padding:10px;min-height:80px;margin-top:8px"></pre>' +
+  modal('<h3>사내 AI ' + kind + ' (초안)</h3><div class="sub" id="aiSt">사내 AI 서버에 묻는 중… (' + esc(aiCfg().url) + ')</div><pre id="aiOut" style="white-space:pre-wrap;font:inherit;background:#F6F7F8;padding:10px;min-height:80px;margin-top:8px"></pre>' +
     '<div class="note">AI 답변은 초안입니다. 대외 제출·기술자료·검사성적서에 쓰기 전에 담당자가 원본과 대조하고 확인하세요.</div>' +
     '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="aiCopy()">' + ic('doc') + '복사</button><button class="btn pri" onclick="closeModal()">닫기</button></div>');
   aiAsk(kind, text, ref).then(function (s) { var o = document.getElementById('aiOut'); if (o) o.textContent = s || '(빈 답변)'; var t = document.getElementById('aiSt'); if (t) t.textContent = '받은 시각 ' + nowIso().slice(11, 16) + ' · 모델 ' + (aiCfg().model || 'qwen2.5:7b'); })

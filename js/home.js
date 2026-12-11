@@ -178,6 +178,7 @@ function mgrHome() {
   var noCt = act.filter(function (s) { return typeof ctNeed === 'function' && ctNeed(s) && !s.ctSign; });
   if (noCt.length) todo.push(['warn', '근로계약서 없음 ' + noCt.length + '명', noCt.slice(0, 6).map(function (s) { return s.name; }).join(', ') + (noCt.length > 6 ? ' 외' : '') + ' — 한꺼번에 인쇄할 수 있습니다', 'staff/f:ct']);
   var bk = typeof bakTodo === 'function' && bakTodo(); if (bk) todo.push(bk);
+  if (typeof soTodo === 'function') soTodo().forEach(function (x) { todo.push(x); });
   var stN = typeof stIsDoc === 'function' ? L('arch').filter(function (x) { return stIsDoc(x) && (x.st || 'new') === 'new'; }).length : 0;
   if (stN) todo.push(['warn', '거래명세서 미처리 ' + stN + '건', '확인 → 발주서 대조 → 입고 처리', 'stmt']);
   if (noIns.length) todo.push(['bad', '보험 미가입 ' + noIns.length + '건', noIns.map(function (f) { return staffName(f.staff) + '(' + f.kind + ')'; }).join(', '), 'foreign/ins']);

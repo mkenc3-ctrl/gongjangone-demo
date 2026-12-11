@@ -87,6 +87,9 @@ var NAV = [
   ['dreport', '일일보고', 'flag', 'lead adm fm ceo', '결재·보고'],
   ['archive', '기존 자료 올리기', 'down', 'adm fm ceo', '결재·보고'],
   ['secdoc', '대외비 문서 대장', 'lock', 'lead adm fm ceo', '보안'],
+  ['secout', '자료 반출입', 'shield', 'lead adm fm ceo', '보안'],
+  ['secrep', '보안 점검 보고서', 'check', 'adm ceo', '보안'],
+  ['ai', '사내 AI', 'star', 'adm fm ceo', '보안'],
   ['import', '처음 자료 넣기', 'down', 'adm ceo', '설정'],
   ['setup', '기본 설정', 'gear', 'adm ceo', '설정'],
   ['log', '열람·수정 기록', 'log', 'adm ceo', '설정'],
@@ -112,6 +115,7 @@ function load() {
   if (!S.r.sorder && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSales(S.r, today()); save(); }
   if (!S.r.paymon && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedPay(S.r, today()); save(); }
   if (!S.r.equip && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedStage2(S.r, today()); save(); }
+  if (S.demo && S.co && S.co.name === '승산정밀') { S.co.name = 'OO정밀'; if (S.co.brand === '승산정밀 팩토리') delete S.co.brand; }   // 체험 회사 이름 (2026-12-12)
   if (!S.r.secdoc && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSec(S.r, today()); save(); }
   var id = localStorage.getItem(APP.meKey);
   ME = id ? L('_user').find(function (u) { return u.id === id && !u.off; }) || null : null;
@@ -339,16 +343,16 @@ function loginView() {
   }).join('');
   return '<div class="lg3"><canvas id="lg3c" aria-hidden="true"></canvas><div class="lg3v"></div></div>' +
     '<div class="login l3"><div class="hero"><div class="hd"><div class="mk">' + ic('factory') + '</div><div><h1>' + esc(brandName()) + '</h1><div class="sub">팩토리ONE · 50인 미만 제조공장 행정관리</div></div></div>' +
-    '<p class="tg">생산·자재·사람·안전·결재를<br>휴대폰 하나로.</p><div class="h3n">배경은 가상 3D 그림입니다 (실제 공장 위치·건물과 다릅니다)</div></div>' +
+    '<p class="tg">생산·자재·사람·안전·결재를<br>' + (secMode() ? '사내망 PC 하나로.' : '휴대폰 하나로.') + '</p><div class="h3n">배경은 가상 3D 그림입니다 (실제 공장 위치·건물과 다릅니다)</div></div>' +
     '<div class="lgc"><div class="card"><h3>' + ic('login') + '사번으로 로그인</h3><div class="fl" style="grid-template-columns:1fr">' +
     fld('사번', inp('lgNo', '', { ph: '예) P012', attr: ' autocomplete="username" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? {} : { req: 1 }) +
     fld('비밀번호 (숫자 4자리)', inp('lgPin', '', { type: 'password', im: 'numeric', attr: ' autocomplete="current-password" onkeydown="if(event.key===\'Enter\')loginPin()"' }), S.demo ? { hint: '체험판은 비워 두고 「로그인」만 눌러도 들어갑니다 (사번을 넣으면 그 사람, 비우면 대표 화면).' } : { req: 1 }) +
     '</div><div style="margin-top:14px"><button class="btn pri" onclick="loginPin()">' + ic('login') + '로그인</button></div>' +
-    '<div class="note">실제 사용 때는 작업자가 휴대폰번호로 가입 신청 → 관리자 승인 방식으로 바뀝니다 (서버 연결 뒤).</div></div>' +
+    (secMode() ? '' : '<div class="note">실제 사용 때는 작업자가 휴대폰번호로 가입 신청 → 관리자 승인 방식으로 바뀝니다 (서버 연결 뒤).</div>') + '</div>' +
     '<div class="card"><h3>' + ic('users') + '역할별로 둘러보기 (체험)</h3><div style="display:grid;gap:8px">' + cards + '</div></div></div>' +
-    '<p class="sub lgf">방산·항공 정밀부품 가공 공장(창원 승산정밀 공개 정보 기준) 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
+    '<p class="sub lgf">방산·항공 정밀부품 가공 공장을 가정한 가상 예시 자료입니다. 이름·품번·거래처·숫자는 모두 지어 낸 값입니다. 실제 직원 정보를 넣지 마세요. · <a style="cursor:pointer" onclick="resetDemo()">체험 자료 처음으로</a></p></div>';
 }
-function loginAs(id) { var u = userOf(id); if (!u) return; ME = u; localStorage.setItem(APP.meKey, u.id); location.hash = 'home'; render(); }
+function loginAs(id) { var u = userOf(id); if (!u) return; ME = u; if (typeof accLog === 'function') accLog('로그인', u.id); localStorage.setItem(APP.meKey, u.id); location.hash = 'home'; render(); }
 function loginPin() {
   var no = val('lgNo').toUpperCase(), pin = val('lgPin');
   var s = L('staff').find(function (x) { return String(x.no).toUpperCase() === no; }), u = s && userOfStaff(s.id);
@@ -356,10 +360,10 @@ function loginPin() {
     if (!u || u.off) u = L('_user').find(function (x) { return x.role === 'ceo' && !x.off; }) || L('_user')[0];
     if (u) loginAs(u.id); return;
   }
-  if (!u || u.off || u.pin !== hashPin(pin)) { toast('사번 또는 비밀번호가 맞지 않습니다'); return; }
+  if (!u || u.off || u.pin !== hashPin(pin)) { if (typeof accLog === 'function') accLog('로그인 실패', u ? u.id : '', '사번 ' + no.slice(0, 12)); toast('사번 또는 비밀번호가 맞지 않습니다'); return; }
   loginAs(u.id);
 }
-function logout() { NAVH = []; try { sessionStorage.removeItem('fo-hist'); } catch (e) { } ME = null; localStorage.removeItem(APP.meKey); PI_KEY = null; location.hash = ''; render(); }
+function logout() { if (ME && typeof accLog === 'function') accLog('로그아웃', ME.id); NAVH = []; try { sessionStorage.removeItem('fo-hist'); } catch (e) { } ME = null; localStorage.removeItem(APP.meKey); PI_KEY = null; location.hash = ''; render(); }
 function resetDemo() { if (!confirm('이 기기의 체험 자료를 처음 상태로 되돌릴까요? 넣은 내용은 사라집니다.')) return; GJS.del(APP.key); localStorage.removeItem(APP.meKey); load(); render(); toast('처음 상태로 되돌렸습니다'); }
 
 /* ---------- 언어 고르기 ---------- */

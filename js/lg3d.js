@@ -1,4 +1,5 @@
 // 팩토리ONE © 2026 이상호 — 로그인 전 첫 화면 배경: 가상 산업단지 3D (해 질 녘, 천천히 돎)
+function lg3Name() { var n = String((typeof S !== 'undefined' && S.co && S.co.name) || '').replace(/\(주\)|주식회사|\s/g, ''); return n.slice(0, 6) || '팩토리'; }
 // three.js 0.160 (jsdelivr) 은 로그인 화면이 처음 열릴 때만 불러옴. 못 불러오면 그라데이션 배경만 남음.
 // 실제 공장 위치·건물 모양과 다른 가상 그림입니다.
 'use strict';
@@ -131,14 +132,14 @@ function lg3dBuild(T, cv, intro) {
   for (var f = 1; f <= OF; f++) box(OW + 0.8, 0.45, OD + 0.8, M(0xd5dae0, { r: 0.4, m: 0.3 }), ox2, f * FH + 0.9, oz2, C);   // 층 띠
   box(2.2, OH + 4, 2.2, accM, ox2 + OW / 2 - 1.1, (OH + 4) / 2 + 0.9, oz2 + OD / 2 + 0.6, C);   // 주황 날개
   box(OW + 1, 1.2, OD + 1, navyM, ox2, OH + 1.5, oz2, C);                                     // 옥상 테
-  var signM = new T.MeshStandardMaterial({ map: lg3Tex(T, '승산정밀', { bg: '#1E2A38', bar: '#C2410C' }), emissive: 0xffffff, emissiveMap: lg3Tex(T, '승산정밀', { bg: '#000', fg: '#fff' }), emissiveIntensity: 0.9, roughness: 0.5 });
+  var signM = new T.MeshStandardMaterial({ map: lg3Tex(T, lg3Name(), { bg: '#1E2A38', bar: '#C2410C' }), emissive: 0xffffff, emissiveMap: lg3Tex(T, lg3Name(), { bg: '#000', fg: '#fff' }), emissiveIntensity: 0.9, roughness: 0.5 });
   var sign = new T.Mesh(new T.BoxGeometry(22, 5.5, 0.6), [navyM, navyM, navyM, navyM, signM, navyM]); sign.position.set(ox2 - 4, OH + 5.4, oz2 + OD / 2 - 1.5); sign.castShadow = true; C.add(sign);
   box(0.5, 3, 0.5, navyM, ox2 - 12, OH + 2.8, oz2 + OD / 2 - 1.8, C); box(0.5, 3, 0.5, navyM, ox2 + 4, OH + 2.8, oz2 + OD / 2 - 1.8, C);
   // 연결 통로 · 출입 차양
   box(14, 4, 6, glassM, ox2 + OW / 2 + 7, 6, oz2 - 4, C);
   box(12, 0.5, 6, navyM, ox2 - 6, 4.6, oz2 + OD / 2 + 3, C);
   // 정문 표석
-  var gsign = new T.Mesh(new T.BoxGeometry(14, 2.6, 1.2), [navyM, navyM, navyM, navyM, new T.MeshStandardMaterial({ map: lg3Tex(T, '승산정밀', { bg: '#2a3442', fg: '#f3f1ea', fs: 130 }), roughness: 0.6 }), navyM]);
+  var gsign = new T.Mesh(new T.BoxGeometry(14, 2.6, 1.2), [navyM, navyM, navyM, navyM, new T.MeshStandardMaterial({ map: lg3Tex(T, lg3Name(), { bg: '#2a3442', fg: '#f3f1ea', fs: 130 }), roughness: 0.6 }), navyM]);
   gsign.position.set(-52, 2.2, BD / 2 - 6); gsign.castShadow = true; C.add(gsign);
   // 주차장 줄·차
   for (var pk = 0; pk < 14; pk++) { var pl = new T.Mesh(new T.BoxGeometry(0.3, 0.05, 6), lineM); pl.position.set(-8 + pk * 3.2, 0.95, 40); C.add(pl); }
