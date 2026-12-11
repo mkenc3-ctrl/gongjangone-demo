@@ -67,16 +67,16 @@ function nasPush() {
   NAS.pushing = true; var body = JSON.stringify(S);
   nasFetch('api/state', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'If-Match': NAS.rev }, body: body }).then(function (r) {
     if (r.status === 409) return r.text().then(function (t) { nasMerge(JSON.parse(t), r.headers.get('X-Rev') || ''); NAS.again = true; });
-    if (r.status === 401) { localStorage.removeItem('gj_nas_key'); throw new Error('key'); }
+    if (r.status === 401) { localStorage.removeItem('gj_nas_key'); if (!NAS.needKey) toast('NAS 접속 키가 바뀌었습니다. 왼쪽 아래 빨간 칸을 눌러 새 키를 넣어 주세요.'); NAS.needKey = true; throw new Error('key'); }
     if (!r.ok) throw new Error('put ' + r.status);
     return r.json().then(function (j) {
       NAS.rev = j.rev; NAS.base = JSON.parse(body); NAS.off = false; NAS.retry = 0; NAS.lastOk = Date.now();
       if (JSON.stringify(S) === body) localStorage.setItem('gj_nas_pending', '0');
-      if (NAS.reloadAfter) { NAS.reloadAfter = false; location.hash = 'setup'; location.reload(); }
+      if (NAS.reloadAfter) { NAS.reloadAfter = false; GJS.flush().then(function () { location.hash = 'setup'; location.reload(); }); }
     });
   }).catch(function () {
     NAS.off = true; NAS.retry = Math.min((NAS.retry || 0) + 1, 6);
-    clearTimeout(NAS.rt); NAS.rt = setTimeout(nasPush, 3000 * NAS.retry);   // 끊김: 이 PC에 보관하고 잠시 뒤 다시
+    clearTimeout(NAS.rt); if (!NAS.needKey) NAS.rt = setTimeout(nasPush, 3000 * NAS.retry);   // 키가 틀리면 새 키를 넣을 때까지 기다림   // 끊김: 이 PC에 보관하고 잠시 뒤 다시
   }).then(function () {
     NAS.pushing = false; nasBadge();
     if (NAS.again && !NAS.off) { NAS.again = false; nasPush(); }
@@ -84,7 +84,7 @@ function nasPush() {
 }
 function nasPoll() {   // 다른 PC가 바꿨는지 보고 받아 옴
   if (!NAS.on || NAS.pushing || NAS.timer) return;
-  nasFetch('api/rev').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (j) {
+  nasFetch('api/rev').then(function (r) { if (r.status === 401) { NAS.needKey = true; throw 0; } if (!r.ok) throw 0; NAS.needKey = false; return r.json(); }).then(function (j) {
     var wasOff = NAS.off; NAS.off = false; NAS.lastOk = Date.now();
     if (wasOff && localStorage.getItem('gj_nas_pending') === '1') { nasPush(); return; }
     if (!j.rev || j.rev === NAS.rev) { nasBadge(); return; }
@@ -144,8 +144,8 @@ function nasMerge3(b, l, s) {
 function nasBadge() {
   if (!NAS.on) return;
   var el = document.getElementById('nasB');
-  if (!el) { el = document.createElement('div'); el.id = 'nasB'; el.onclick = function () { if (NAS.stale) { NAS.stale = false; render(); } else go('setup/net'); }; document.body.appendChild(el); }
-  var st = NAS.off ? ['bad', 'NAS 연결 끊김 — 이 PC에 보관 중, 다시 연결되면 자동으로 올림'] : NAS.stale ? ['warn', '다른 자리에서 바뀐 내용이 있습니다 — 눌러서 새로 보기'] : (NAS.timer || NAS.pushing) ? ['', 'NAS에 저장 중…'] : ['ok', 'NAS 저장됨'];
+  if (!el) { el = document.createElement('div'); el.id = 'nasB'; el.onclick = function () { if (NAS.needKey) { var k = prompt('NAS 접속 키를 넣어 주세요.'); if (k) { NAS.key = k.trim(); localStorage.setItem('gj_nas_key', NAS.key); NAS.needKey = false; NAS.retry = 0; nasPush(); } return; } if (NAS.stale) { NAS.stale = false; render(); } else go('setup/net'); }; document.body.appendChild(el); }
+  var st = NAS.needKey ? ['bad', 'NAS 접속 키가 바뀌었습니다 — 눌러서 새 키 넣기 (고친 내용은 이 PC에 보관 중)'] : NAS.off ? ['bad', 'NAS 연결 끊김 — 이 PC에 보관 중, 다시 연결되면 자동으로 올림'] : NAS.stale ? ['warn', '다른 자리에서 바뀐 내용이 있습니다 — 눌러서 새로 보기'] : (NAS.timer || NAS.pushing) ? ['', 'NAS에 저장 중…'] : ['ok', 'NAS 저장됨'];
   el.className = st[0]; el.textContent = st[1];
 }
 // 올린 파일: NAS의 data/files 로 (없으면 이 PC 브라우저 저장소에서 찾음 — NAS 쓰기 전에 올린 것)

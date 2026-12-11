@@ -35,7 +35,19 @@ GJS.init = function () {
     } catch (e) { GJS.idb = false; fin(); }
   });
 };
+// 큰 자료는 화면을 먼저 그린 뒤 잠깐 있다가 한 번에 기록 (연달아 저장하면 한 번만 글자로 바꿈 — 몇 년 치 자료에서도 누를 때 멈칫하지 않게)
+GJS.lazy = {}; GJS.lt = 0;
+GJS.setLazy = function (k, fn) {
+  if (!GJS.idb || GJS.late) { GJS.set(k, fn()); return; }
+  GJS.lazy[k] = fn; clearTimeout(GJS.lt); GJS.lt = setTimeout(GJS.flush, 400);
+};
+GJS.flush = function () {
+  clearTimeout(GJS.lt); GJS.lt = 0;
+  Object.keys(GJS.lazy).forEach(function (k) { var f = GJS.lazy[k]; delete GJS.lazy[k]; GJS.set(k, f()); });
+  return GJS.q;
+};
 GJS.get = function (k) {
+  if (GJS.lazy[k]) GJS.flush();
   if (!GJS.idb) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   var v = GJS.mem[k]; return v === undefined ? null : v;
 };
@@ -54,16 +66,19 @@ GJS.write = function (k, v) {   // 같은 순서로 하나씩 기록
   return GJS.q;
 };
 GJS.set = function (k, v) {
+  delete GJS.lazy[k];   // 기다리던 늦은 기록보다 지금 것이 우선
   if (GJS.late) { if (typeof toast === 'function') toast('자료를 다 불러오지 못해 저장하지 않았습니다 — 창을 닫고 다시 여세요'); return; }
   if (!GJS.idb) { localStorage.setItem(k, v); return; }   // 한도를 넘으면 예외 → 부르는 쪽에서 알림
   GJS.mem[k] = v; GJS.write(k, v);
 };
 GJS.del = function (k) {
+  delete GJS.lazy[k];
   if (GJS.late) return;
   if (!GJS.idb) { localStorage.removeItem(k); return; }
   delete GJS.mem[k]; GJS.write(k, null);
 };
 GJS.keys = function () {
+  GJS.flush();
   if (!GJS.idb) { var a = []; for (var i = 0; i < localStorage.length; i++) a.push(localStorage.key(i)); return a; }
   return Object.keys(GJS.mem);
 };
@@ -72,4 +87,6 @@ GJS.usage = function () {   // → Promise {used, quota} (MB)
   return navigator.storage.estimate().then(function (e) { return { used: Math.round(e.usage / 1e5) / 10, quota: Math.round(e.quota / 1e6) }; }).catch(function () { return null; });
 };
 // 창을 닫는 순간 아직 기록 중이면 잠깐 붙잡음 (보통 0.01초 안에 끝남)
-window.addEventListener('beforeunload', function (e) { if (GJS.pend > 0) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('visibilitychange', function () { if (document.hidden) GJS.flush(); });   // 다른 창으로 가거나 최소화하면 바로 기록
+window.addEventListener('pagehide', function () { GJS.flush(); });
+window.addEventListener('beforeunload', function (e) { GJS.flush(); if (GJS.pend > 0) { e.preventDefault(); e.returnValue = ''; } });

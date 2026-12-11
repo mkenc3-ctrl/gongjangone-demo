@@ -124,7 +124,7 @@ function soloUser() {   // 운영 관리자 한 명 (없으면 만듦)
   if (!u.solo) { u.solo = true; u.langSet = true; save(); }
   return u;
 }
-function save() { DATA_VER++; try { GJS.set(APP.key, JSON.stringify(S)); } catch (e) { toast('저장 공간이 모자랍니다: ' + e.message); } }
+function save() { DATA_VER++; try { GJS.setLazy(APP.key, function () { return JSON.stringify(S); }); } catch (e) { toast('저장 공간이 모자랍니다: ' + e.message); } }
 function R(c) { return S.r[c] || (S.r[c] = []); }
 // 자료가 바뀔 때(DATA_VER)까지 걸러 둔 목록을 다시 씀 — 몇 년 치 자료에서도 화면이 빠르게
 var LC = { v: -1, m: {} };
