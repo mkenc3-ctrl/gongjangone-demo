@@ -101,13 +101,13 @@ function impPreview() {
   h += '<div class="row" style="margin-top:12px"><button class="btn pri" ' + (cnt.new + cnt.over ? '' : 'disabled') + ' onclick="impApply()">' + ic('check') + '⑤ ' + (cnt.new + cnt.over) + '줄 넣기</button><span class="sub">오류 줄은 빼고 넣습니다. 넣기 전 지금 자료를 이 기기에 백업합니다.</span></div></div>';
   return h;
 }
-function impBackups() { var a = []; for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf(APP.key + '-bk-') === 0) { try { var m = JSON.parse(localStorage.getItem(k + '-m')); if (m) a.push({ key: k, at: m.at, what: m.what }); } catch (e) { } } } return a.sort(function (x, y) { return x.at < y.at ? 1 : -1; }); }
+function impBackups() { var a = []; GJS.keys().forEach(function (k) { if (k.indexOf(APP.key + '-bk-') === 0) { try { var m = JSON.parse(GJS.get(k + '-m')); if (m) a.push({ key: k, at: m.at, what: m.what }); } catch (e) { } } }); return a.sort(function (x, y) { return x.at < y.at ? 1 : -1; }); }
 function impBackup(what) {
-  var bk = impBackups(); bk.slice(2).forEach(function (b) { localStorage.removeItem(b.key); localStorage.removeItem(b.key + '-m'); });
+  var bk = impBackups(); bk.slice(2).forEach(function (b) { GJS.del(b.key); GJS.del(b.key + '-m'); });
   var k = APP.key + '-bk-' + Date.now();
-  try { localStorage.setItem(k, JSON.stringify(S)); localStorage.setItem(k + '-m', JSON.stringify({ at: nowIso(), what: what })); return true; } catch (e) { return confirm('저장 공간이 모자라 백업을 못 했습니다. 백업 없이 넣을까요?'); }
+  try { GJS.set(k, JSON.stringify(S)); GJS.set(k + '-m', JSON.stringify({ at: nowIso(), what: what })); return true; } catch (e) { return confirm('저장 공간이 모자라 백업을 못 했습니다. 백업 없이 넣을까요?'); }
 }
-function impUndo(k) { if (!confirm('이 백업 때로 모든 자료를 되돌릴까요? 그 뒤에 넣은 것은 사라집니다.')) return; var s = localStorage.getItem(k); if (!s) return; S = JSON.parse(s); save(); chg('import', k, '백업으로 되돌림'); save(); toast('되돌렸습니다'); render(); }
+function impUndo(k) { if (!confirm('이 백업 때로 모든 자료를 되돌릴까요? 그 뒤에 넣은 것은 사라집니다.')) return; var s = GJS.get(k); if (!s) return; S = JSON.parse(s); save(); chg('import', k, '백업으로 되돌림'); save(); toast('되돌렸습니다'); render(); }
 function impNum(v) { return +String(v || '').replace(/,/g, '') || 0; }
 function impApply() {
   var kind = IMP.kind, d = IMP_DEF[kind], list = IMP.rows.list.filter(function (x) { return x.st === 'new' || x.st === 'over'; });

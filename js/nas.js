@@ -31,13 +31,13 @@ function nasGetState() {
 function nasFirst() {   // 화면을 열 때: NAS 자료를 이 PC에 받음 (전에 못 올린 것이 남아 있으면 합침)
   return nasGetState().then(function (o) {
     NAS.on = true; NAS.lastOk = Date.now(); NAS.rev = o.rev;
-    var loc = null; try { loc = JSON.parse(localStorage.getItem(APP.key) || 'null'); } catch (e) {}
+    var loc = null; try { loc = JSON.parse(GJS.get(APP.key) || 'null'); } catch (e) {}
     var pend = localStorage.getItem('gj_nas_pending') === '1';
     if (!o.srv) { NAS.base = null; NAS.first = true; NAS.emptyNew = !loc; return; }   // NAS가 비어 있음 → 이 PC 자료(없으면 새로)를 올림
     var use = o.srv;
     if (pend && loc && loc.v === o.srv.v) { use = nasMerge3(null, loc, o.srv); NAS.first = true; }   // 끊긴 동안 고친 것
     NAS.base = o.srv;
-    localStorage.setItem(APP.key, JSON.stringify(use));
+    GJS.set(APP.key, JSON.stringify(use));
   });
 }
 function nasStart() {
@@ -104,7 +104,7 @@ function nasMerge(srv, rev) {
   if (!srv) return;
   var meId = (typeof ME !== 'undefined' && ME) ? ME.id : '';
   S = nasMerge3(NAS.base, S, srv); NAS.base = srv; NAS.rev = rev;
-  if (NAS.saveLocal) NAS.saveLocal(); else localStorage.setItem(APP.key, JSON.stringify(S));
+  if (NAS.saveLocal) NAS.saveLocal(); else GJS.set(APP.key, JSON.stringify(S));
   if (typeof DATA_VER !== 'undefined') DATA_VER++;
   if (meId && typeof userOf === 'function') { var u = userOf(meId); if (u) ME = u; }
   if (nasBusyUi()) { NAS.stale = true; nasBadge(); } else render();

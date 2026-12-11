@@ -101,7 +101,7 @@ function leadPanel() {
   var d = today(), h = '<h2 style="font-size:18px;margin:24px 0 10px">내 ' + LW() + ' 관리</h2>';
   (ME.lines || []).forEach(function (ln) {
     var x = dayLine(d, ln), cl = lineClosed(d, ln), mem = activeStaff().filter(function (s) { return s.ln === ln; });
-    var inIds = L('att').filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; });
+    var inIds = attOfDay(d).filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; });
     var absent = mem.filter(function (s) { return inIds.indexOf(s.id) < 0; });
     var wait = L('wo').filter(function (w) { var c = woCur(w); return w.status === 'run' && c && c.ln === ln; });
     h += '<div class="card"><h3>' + ic('factory') + esc(lineName(ln)) + (cl ? ' <span class="tag ok">마감함</span>' : '') + '</h3>' +
@@ -121,7 +121,7 @@ function kpi(label, big, sub2) { return '<div><div class="sub">' + label + '</di
 /* ---------- 관리자·공장장·대표: 업무 현황 ---------- */
 function mgrHome() {
   var d = today(), all = dayLine(d, 'all'), act = activeStaff(), frAll = act.filter(function (s) { return s.foreign; }).length;
-  var inRows = L('att').filter(function (a) { return a.date === d && a.in; }), inIds = inRows.map(function (a) { return a.staff; });
+  var inRows = attOfDay(d).filter(function (a) { return a.date === d && a.in; }), inIds = inRows.map(function (a) { return a.staff; });
   var inFr = inRows.filter(function (a) { var s = staffOf(a.staff); return s && s.foreign; }).length;
   var mon = monthOf(d), mp = L('prod').filter(function (p) { return monthOf(p.date) === mon; }), mg = 0, mb = 0, mh = 0;
   mp.forEach(function (p) { mg += +p.good || 0; mb += +p.bad || 0; mh += +p.hrs || 0; });

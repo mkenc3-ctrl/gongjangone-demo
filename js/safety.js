@@ -30,7 +30,7 @@ function tbmView(d) {
   var my = ME.role === 'lead' && myStaff() ? myStaff().ln : '', ls = lines().filter(function (l) { return !my || l.id === my; });
   var h = '<div class="bar"><input type="date" value="' + d + '" onchange="go(\'safety/tbm/\'+this.value)" style="width:auto"><span class="sp"></span><span class="sub">반장이 주제를 고르고 시작하면, 작업자는 휴대폰 첫 화면에서 모국어로 보고 「확인」을 누릅니다</span>' + (roleIn('adm fm ceo') ? '<button class="btn" onclick="tbmTopicEdit()">주제 목록 고치기</button>' : '') + '</div>';
   h += ls.map(function (l) {
-    var x = tbmOf(d, l.id), mem = activeStaff().filter(function (s) { return s.ln === l.id; }), att = L('att').filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; });
+    var x = tbmOf(d, l.id), mem = activeStaff().filter(function (s) { return s.ln === l.id; }), att = attOfDay(d).filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; });
     var here = mem.filter(function (s) { return att.indexOf(s.id) >= 0; }), ok = x ? x.ack || [] : [];
     return '<div class="card"><h3>' + esc(l.name) + ' ' + (x ? '<span class="tag ok">' + esc(staffName(x.leader)) + ' · ' + (x.at || '').slice(11, 16) + '</span> <span class="tag ' + (ok.length >= here.length ? 'ok' : 'warn') + '">확인 ' + ok.length + ' / 출근 ' + here.length + '</span>' : '<span class="tag warn">아직 안 함</span>') + '</h3>' +
       (x ? '<div>' + x.topics.map(function (k) { return '<span class="tag" style="margin:2px">' + esc(k) + '</span>'; }).join('') + '</div>' + (x.memo ? '<div class="sub" style="margin-top:6px">' + esc(x.memo) + '</div>' : '') + '<div class="sub" style="margin-top:6px">확인 안 한 출근자: ' + (here.filter(function (s) { return !ok.some(function (o) { return o.staff === s.id; }); }).map(function (s) { return esc(s.name); }).join(', ') || '없음') + '</div>' : '') +
@@ -49,7 +49,7 @@ function tbmSave(d, ln) {
   var x = tbmOf(d, ln) || { id: 'tbm' + d.replace(/-/g, '') + ln, date: d, ln: ln, ack: [], leader: ME.staff || '' };
   x.topics = tp; x.memo = val('tbM'); if (!x.leader) x.leader = ME.staff || ''; put('tbm', x); closeModal(); render();
 }
-function tbmAll(d, ln) { var x = tbmOf(d, ln), att = L('att').filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; }); activeStaff().filter(function (s) { return s.ln === ln && att.indexOf(s.id) >= 0 && !x.ack.some(function (o) { return o.staff === s.id; }); }).forEach(function (s) { x.ack.push({ staff: s.id, at: nowIso(), by: ME.id }); }); put('tbm', x); render(); }
+function tbmAll(d, ln) { var x = tbmOf(d, ln), att = attOfDay(d).filter(function (a) { return a.date === d && a.in; }).map(function (a) { return a.staff; }); activeStaff().filter(function (s) { return s.ln === ln && att.indexOf(s.id) >= 0 && !x.ack.some(function (o) { return o.staff === s.id; }); }).forEach(function (s) { x.ack.push({ staff: s.id, at: nowIso(), by: ME.id }); }); put('tbm', x); render(); }
 function tbmAck(id) { var x = byId('tbm', id), s = myStaff(); if (!s) return; if (!x.ack.some(function (o) { return o.staff === s.id; })) { x.ack.push({ staff: s.id, at: nowIso(), lang: curLang() }); put('tbm', x); } toast(t('ackDone')); render(); }
 
 // 작업자·반장 첫 화면 카드: 오늘 TBM + 받을 교육
@@ -172,7 +172,7 @@ function eqCheckEdit() { var m = S.cfg.eqCheck || {}; cfgText('설비 종류별 
 /* ---------- 관리자 첫 화면: 안전·설비 ---------- */
 function sfEqCard() {
   var d = today(), out = [];
-  var noTbm = lines().filter(function (l) { return l.lead && !tbmOf(d, l.id) && L('att').some(function (a) { return a.date === d && a.in && a.ln === l.id; }); });
+  var noTbm = lines().filter(function (l) { return l.lead && !tbmOf(d, l.id) && attOfDay(d).some(function (a) { return a.date === d && a.in && a.ln === l.id; }); });
   if (noTbm.length) out.push(['warn', '오늘 TBM 안 한 ' + LW() + ': ' + noTbm.map(function (l) { return l.name; }).join(', '), 'safety/tbm']);
   if (typeof eqList === 'function') {
     var noChk = lines().filter(function (l) { return eqList().some(function (e) { return e.ln === l.id && eqChecks(e).length && e.status !== 'idle' && !eqCheckOf(e, d); }); });

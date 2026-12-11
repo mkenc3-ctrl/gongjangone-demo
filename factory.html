@@ -283,47 +283,48 @@ body.lgb{background:#0f1823}
 </head>
 <body>
 <div id="app"></div>
-<script src="js/lang/ko.js?v=2612111426"></script>
-<script src="js/lang/en.js?v=2612111426"></script>
-<script src="js/lang/vi.js?v=2612111426"></script>
-<script src="js/lang/ne.js?v=2612111426"></script>
-<script src="js/core.js?v=2612111426"></script>
-<script src="js/calc.js?v=2612111426"></script>
-<script src="js/seed.js?v=2612111426"></script>
-<script src="js/seed2.js?v=2612111426"></script>
-<script src="js/home.js?v=2612111426"></script>
-<script src="js/att.js?v=2612111426"></script>
-<script src="js/caps.js?v=2612111426"></script>
-<script src="js/prod.js?v=2612111426"></script>
-<script src="js/bom.js?v=2612111426"></script>
-<script src="js/qc.js?v=2612111426"></script>
-<script src="js/equip.js?v=2612111426"></script>
-<script src="js/safety.js?v=2612111426"></script>
-<script src="js/appr.js?v=2612111426"></script>
-<script src="js/notice.js?v=2612111426"></script>
-<script src="js/staff.js?v=2612111426"></script>
-<script src="js/pi.js?v=2612111426"></script>
-<script src="js/stock.js?v=2612111426"></script>
-<script src="js/sales.js?v=2612111426"></script>
-<script src="js/pay.js?v=2612111426"></script>
-<script src="js/guide.js?v=2612111426"></script>
-<script src="js/secdoc.js?v=2612111426"></script>
-<script src="js/secnet.js?v=2612111426"></script>
-<script src="js/arauto.js?v=2612111426"></script>
-<script src="js/docread.js?v=2612111426"></script>
-<script src="js/stmt.js?v=2612111426"></script>
-<script src="js/archive.js?v=2612111426"></script>
-<script src="js/insp.js?v=2612111426"></script>
-<script src="js/ui.js?v=2612111426"></script>
-<script src="js/lg3d.js?v=2612111426"></script>
-<script src="js/import.js?v=2612111426"></script>
-<script src="js/setup.js?v=2612111426"></script>
-<script src="js/intro.js?v=2612111426"></script>
-<script src="js/nas.js?v=2612111426"></script>
+<script src="js/lang/ko.js?v=2612111456"></script>
+<script src="js/lang/en.js?v=2612111456"></script>
+<script src="js/lang/vi.js?v=2612111456"></script>
+<script src="js/lang/ne.js?v=2612111456"></script>
+<script src="js/store.js?v=2612111456"></script>
+<script src="js/core.js?v=2612111456"></script>
+<script src="js/calc.js?v=2612111456"></script>
+<script src="js/seed.js?v=2612111456"></script>
+<script src="js/seed2.js?v=2612111456"></script>
+<script src="js/home.js?v=2612111456"></script>
+<script src="js/att.js?v=2612111456"></script>
+<script src="js/caps.js?v=2612111456"></script>
+<script src="js/prod.js?v=2612111456"></script>
+<script src="js/bom.js?v=2612111456"></script>
+<script src="js/qc.js?v=2612111456"></script>
+<script src="js/equip.js?v=2612111456"></script>
+<script src="js/safety.js?v=2612111456"></script>
+<script src="js/appr.js?v=2612111456"></script>
+<script src="js/notice.js?v=2612111456"></script>
+<script src="js/staff.js?v=2612111456"></script>
+<script src="js/pi.js?v=2612111456"></script>
+<script src="js/stock.js?v=2612111456"></script>
+<script src="js/sales.js?v=2612111456"></script>
+<script src="js/pay.js?v=2612111456"></script>
+<script src="js/guide.js?v=2612111456"></script>
+<script src="js/secdoc.js?v=2612111456"></script>
+<script src="js/secnet.js?v=2612111456"></script>
+<script src="js/arauto.js?v=2612111456"></script>
+<script src="js/docread.js?v=2612111456"></script>
+<script src="js/stmt.js?v=2612111456"></script>
+<script src="js/archive.js?v=2612111456"></script>
+<script src="js/insp.js?v=2612111456"></script>
+<script src="js/ui.js?v=2612111456"></script>
+<script src="js/lg3d.js?v=2612111456"></script>
+<script src="js/import.js?v=2612111456"></script>
+<script src="js/setup.js?v=2612111456"></script>
+<script src="js/intro.js?v=2612111456"></script>
+<script src="js/nas.js?v=2612111456"></script>
 <script>
 /* 화면 파일 하나라도 덜 받아졌으면(NAS 막 켠 때·와이파이 끊김) 잠깐 뒤 한 번 다시 받음 */
 (function () {
-  var need = ['start', 'load', 'defaultCfg', 'render', 'nasBoot', 'arPut', 'drFields', 'introRun'], miss = need.filter(function (f) { return typeof window[f] !== 'function'; });
+  var need = ['GJS', 'start', 'load', 'defaultCfg', 'render', 'nasBoot', 'arPut', 'drFields', 'introRun'], miss = need.filter(function (f) { return !window[f]; });
   if (miss.length) {
     var n = +(sessionStorage.getItem('gj_rl') || 0);
     document.body.innerHTML = '<div style="padding:40px;font:18px sans-serif;text-align:center">' + (n < 3 ? '화면 파일을 다시 받는 중입니다…' : '화면 파일을 받지 못했습니다. NAS가 켜져 있는지, 사내망(와이파이)에 연결돼 있는지 확인한 뒤 <a href="javascript:location.reload()">다시 열기</a>를 눌러 주세요.') + '</div>';
@@ -331,7 +332,7 @@ body.lgb{background:#0f1823}
     return;
   }
   sessionStorage.removeItem('gj_rl');
-  nasBoot().then(function () { start(); nasStart(); introRun(); });
+  GJS.init().then(nasBoot).then(function () { start(); nasStart(); introRun(); });
 })();
 </script>
 </body>

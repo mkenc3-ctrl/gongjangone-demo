@@ -36,7 +36,7 @@ function attCalc(a) {
 }
 // 한 사람의 기간 계산 (주 40시간 넘는 소정 시간은 연장으로 옮김). 주는 월요일부터.
 function attRange(sid, from, to) {
-  var f0 = monday(from), rows = L('att').filter(function (a) { return a.staff === sid && a.date >= f0 && a.date <= to; })
+  var f0 = monday(from), rows = attOfStaff(sid).filter(function (a) { return a.staff === sid && a.date >= f0 && a.date <= to; })
     .sort(function (a, b) { return a.date < b.date ? -1 : 1; });
   var wk = '', cum = 0, out = [], wmax = W().week;
   rows.forEach(function (a) {
@@ -56,7 +56,7 @@ function attSum(list) {
 // 출퇴근 상태: 아직 퇴근 안 한 기록(밤샘 근무는 다음 날 아침까지 20시간 안)
 function attOpen(sid) {
   var lim = Date.now() - 20 * 3600000;
-  return L('att').filter(function (a) { return a.staff === sid && a.in && !a.out && dt(a.in).getTime() > lim; }).sort(function (a, b) { return a.in < b.in ? 1 : -1; })[0] || null;
+  return attOfStaff(sid).filter(function (a) { return a.staff === sid && a.in && !a.out && dt(a.in).getTime() > lim; }).sort(function (a, b) { return a.in < b.in ? 1 : -1; })[0] || null;
 }
-function attOn(sid, d) { return L('att').find(function (a) { return a.staff === sid && a.date === d; }) || null; }
+function attOn(sid, d) { return attIdx().sd[sid + '|' + d] || null; }
 function isoNow() { return nowIso().slice(0, 16); }

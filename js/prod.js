@@ -260,7 +260,7 @@ V.close = function (arg) {
   h += '<div class="grid">';
   lnF.forEach(function (ln) {
     var x = dayLine(d, ln), cl = lineClosed(d, ln), mem = activeStaff().filter(function (s) { return s.ln === ln; }).length;
-    var wm = L('att').filter(function (a) { return a.date === d && a.ln === ln && a.in; }).reduce(function (a, r2) { return a + attCalc(r2).work; }, 0);
+    var wm = attOfDay(d).filter(function (a) { return a.date === d && a.ln === ln && a.in; }).reduce(function (a, r2) { return a + attCalc(r2).work; }, 0);
     h += '<div class="card"><h3>' + esc(lineName(ln)) + (cl ? ' <span class="tag ok">마감</span>' : '') + '</h3>' +
       '<table class="t"><tbody><tr><td>출근</td><td class="n">' + x.att.in + ' / ' + mem + '명 <span class="sub">(외국인 ' + x.att.fr + ')</span></td></tr><tr><td>작업일보</td><td class="n">' + x.n + '건 · ' + x.nwo + '개 작업지시</td></tr><tr><td>작업 기록 시간</td><td class="n">' + num(x.hrs) + '시간' + (wm ? ' <span class="sub">/ 근무 ' + hrs(wm) + '시간 (' + pct(x.hrs * 60, wm) + '%)</span>' : '') + '</td></tr><tr><td>양품 / 불량</td><td class="n">' + num(x.good) + ' / ' + num(x.bad) + '</td></tr><tr><td>멈춘 시간</td><td class="n">' + num(x.delay) + '분</td></tr><tr><td>승인 대기</td><td class="n">' + (x.pend ? '<span class="tag warn">' + x.pend + '건</span>' : '0') + '</td></tr></tbody></table>' +
       (cl ? '<div class="sub" style="margin-top:8px">' + esc(userName(cl.by)) + ' · ' + cl.at.slice(0, 16).replace('T', ' ') + (cl.memo ? '<br>메모: ' + esc(cl.memo) : '') + '</div>' + (roleIn('adm') && !lineClosed(d, 'all') ? '<button class="btn sm" style="margin-top:8px" onclick="closeUndo(\'' + d + '\',\'' + ln + '\')">마감 풀기</button>' : '')

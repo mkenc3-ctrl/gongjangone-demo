@@ -106,7 +106,7 @@ function navLabel(n) { if (n[0] === 'home' && !useLang()) return '업무 현황'
 
 /* ---------- 저장 (지금은 이 기기. 서버를 켜면 한 줄씩 fo_records 로) ---------- */
 function load() {
-  try { S = JSON.parse(localStorage.getItem(APP.key) || 'null'); } catch (e) { S = null; }
+  try { S = JSON.parse(GJS.get(APP.key) || 'null'); } catch (e) { S = null; }
   if (!S || S.v !== 1) { S = seedData(); save(); }
   var dc = defaultCfg(); for (var k in dc) if (S.cfg[k] === undefined) S.cfg[k] = dc[k];   // 새 설정 칸은 기본값으로 채움
   if (!S.r.sorder && (S.demo || (S.r.wo || []).some(function (w) { return w.no === 'W26-201'; }))) { S.demo = true; seedSales(S.r, today()); save(); }
@@ -124,9 +124,20 @@ function soloUser() {   // 운영 관리자 한 명 (없으면 만듦)
   if (!u.solo) { u.solo = true; u.langSet = true; save(); }
   return u;
 }
-function save() { DATA_VER++; try { localStorage.setItem(APP.key, JSON.stringify(S)); } catch (e) { toast('저장 공간이 모자랍니다: ' + e.message); } }
+function save() { DATA_VER++; try { GJS.set(APP.key, JSON.stringify(S)); } catch (e) { toast('저장 공간이 모자랍니다: ' + e.message); } }
 function R(c) { return S.r[c] || (S.r[c] = []); }
-function L(c) { return R(c).filter(function (x) { return !x.del; }); }
+// 자료가 바뀔 때(DATA_VER)까지 걸러 둔 목록을 다시 씀 — 몇 년 치 자료에서도 화면이 빠르게
+var LC = { v: -1, m: {} };
+function lcFresh() { if (LC.v !== DATA_VER) { LC.v = DATA_VER; LC.m = {}; } return LC.m; }
+function L(c) { var m = lcFresh(), a = m[c]; if (!a) a = m[c] = R(c).filter(function (x) { return !x.del; }); return a.slice(); }
+function attIdx() {   // 출퇴근: 사람별·날짜별·사람+날짜 찾기표
+  var m = lcFresh(); if (m.__att) return m.__att;
+  var s = {}, d = {}, sd = {};
+  R('att').forEach(function (a) { if (a.del) return; (s[a.staff] || (s[a.staff] = [])).push(a); (d[a.date] || (d[a.date] = [])).push(a); var k = a.staff + '|' + a.date; if (!sd[k]) sd[k] = a; });
+  return (m.__att = { s: s, d: d, sd: sd });
+}
+function attOfDay(d) { return (attIdx().d[d] || []).slice(); }
+function attOfStaff(sid) { return (attIdx().s[sid] || []).slice(); }
 function byId(c, id) { var a = R(c); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
 function uid(p) { return (p || 'x') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 function put(c, row) {
@@ -336,7 +347,7 @@ function loginPin() {
   loginAs(u.id);
 }
 function logout() { NAVH = []; try { sessionStorage.removeItem('fo-hist'); } catch (e) { } ME = null; localStorage.removeItem(APP.meKey); PI_KEY = null; location.hash = ''; render(); }
-function resetDemo() { if (!confirm('이 기기의 체험 자료를 처음 상태로 되돌릴까요? 넣은 내용은 사라집니다.')) return; localStorage.removeItem(APP.key); localStorage.removeItem(APP.meKey); load(); render(); toast('처음 상태로 되돌렸습니다'); }
+function resetDemo() { if (!confirm('이 기기의 체험 자료를 처음 상태로 되돌릴까요? 넣은 내용은 사라집니다.')) return; GJS.del(APP.key); localStorage.removeItem(APP.meKey); load(); render(); toast('처음 상태로 되돌렸습니다'); }
 
 /* ---------- 언어 고르기 ---------- */
 function langView(first) {

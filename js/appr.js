@@ -140,7 +140,7 @@ function apHomeCard() {
 function drId(d, u) { return 'dr' + d.replace(/-/g, '') + u; }
 function drAuto(d, u) {   // 그날 숫자 자동 (반장: 자기 작업반 / 공장장·대표: 전체)
   var ln = u.role === 'lead' ? (u.lines || [])[0] : '', ps = L('prod').filter(function (p) { return p.date === d && (!ln || p.ln === ln); });
-  var mem = activeStaff().filter(function (s) { return !ln || s.ln === ln; }).filter(function (s) { return s.pos !== '대표'; }), at = L('att').filter(function (a) { return a.date === d && (!ln || a.ln === ln); });
+  var mem = activeStaff().filter(function (s) { return !ln || s.ln === ln; }).filter(function (s) { return s.pos !== '대표'; }), at = attOfDay(d).filter(function (a) { return a.date === d && (!ln || a.ln === ln); });
   var x = { ln: ln, good: 0, bad: 0, hrs: 0, delay: 0, n: ps.length, inN: at.filter(function (a) { return a.in; }).length, lv: at.filter(function (a) { return a.leave; }).length, mem: mem.length };
   ps.forEach(function (p) { x.good += +p.good || 0; x.bad += +p.bad || 0; x.hrs += +p.hrs || 0; x.delay += +p.delay || 0; });
   x.down = L('eqfail').filter(function (f) { return f.kind !== 'pm' && f.at.slice(0, 10) === d && (!ln || (byId('equip', f.eq) || {}).ln === ln); }).length;

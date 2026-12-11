@@ -5,7 +5,7 @@
 var ST = { f: 'open', m: '' };
 var ST_STATE = { new: ['미처리', 'warn'], chk: ['대조 완료', 'info'], in: ['입고 처리', 'info'], done: ['정리 끝', 'ok'], skip: ['처리 안 함', ''] };
 function stIsDoc(x) { return !x.del && (x.cat === 'buy' || (x.f && x.f.kind) || /거래명세|세금계산서|영수증/.test(x.doc || '')); }
-function stF(x) { if (!x.f && x.text) { x.f = drFields(x.text); put('arch', x); } return x.f || { warn: [] }; }
+function stF(x) { if (!x.f && x.text) { x.f = drFields(x.text); clearTimeout(ST.sv); ST.sv = setTimeout(save, 400); } return x.f || { warn: [] }; }   // 읽은 항목은 한 번에 모아 저장 (몇백 건이어도 한 번)
 function stWon(n) { return n ? (+n).toLocaleString() : ''; }
 V.stmt = function (arg) {
   if (arg && arg.indexOf('v/') === 0) return stView(arg.slice(2));

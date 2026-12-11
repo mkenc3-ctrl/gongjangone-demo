@@ -1,0 +1,69 @@
+// 공장ONE © 2026 이상호 — 자료 저장소
+// 예전: 브라우저 localStorage(약 5MB 한도 — 실제 회사 1년쯤이면 가득 참) → 지금: IndexedDB(디스크 여유만큼, 오프라인 그대로)
+// 화면 코드는 그대로 동기식으로 읽고 쓰도록, 열 때 한 번 메모리로 올리고 쓸 때마다 IndexedDB에 바로 기록합니다.
+// IndexedDB를 못 쓰는 브라우저(사생활 보호 창 등)에서는 예전처럼 localStorage를 씁니다.
+var GJS = { db: null, mem: {}, idb: false, q: Promise.resolve(), pend: 0, err: '' };
+GJS.init = function () {
+  var PFX = APP.key;   // gongjangone-v1, gongjangone-v1-bk-…
+  return new Promise(function (ok) {
+    var done = false, fin = function () { if (!done) { done = true; ok(); } };
+    setTimeout(function () { if (!done) { GJS.idb = false; fin(); } }, 4000);   // 열리지 않으면 예전 방식
+    try {
+      var q = indexedDB.open('gongjangone-store', 1);
+      q.onupgradeneeded = function () { q.result.createObjectStore('kv'); };
+      q.onerror = function () { GJS.idb = false; fin(); };
+      q.onsuccess = function () {
+        GJS.db = q.result;
+        var t = GJS.db.transaction('kv'), st = t.objectStore('kv'), c = st.openCursor();
+        c.onsuccess = function () { var r = c.result; if (r) { GJS.mem[r.key] = r.value; r.continue(); } };
+        t.oncomplete = function () {
+          GJS.idb = true;
+          // localStorage에 있던 자료를 옮기고 비움 (한 번)
+          var mv = [];
+          for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === PFX || k.indexOf(PFX + '-bk-') === 0) mv.push(k); }
+          mv.forEach(function (k) { if (GJS.mem[k] === undefined) GJS.set(k, localStorage.getItem(k)); });
+          GJS.q.then(function () { if (!GJS.err) mv.forEach(function (k) { localStorage.removeItem(k); }); });
+          try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}   // 브라우저가 공간 정리할 때 지우지 않게
+          fin();
+        };
+        t.onerror = function () { GJS.idb = false; fin(); };
+      };
+    } catch (e) { GJS.idb = false; fin(); }
+  });
+};
+GJS.get = function (k) {
+  if (!GJS.idb) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  var v = GJS.mem[k]; return v === undefined ? null : v;
+};
+GJS.write = function (k, v) {   // 같은 순서로 하나씩 기록
+  GJS.pend++;
+  GJS.q = GJS.q.then(function () {
+    return new Promise(function (ok) {
+      try {
+        var t = GJS.db.transaction('kv', 'readwrite'), st = t.objectStore('kv');
+        if (v === null) st.delete(k); else st.put(v, k);
+        t.oncomplete = function () { GJS.err = ''; ok(); };
+        t.onerror = t.onabort = function () { GJS.err = (t.error && t.error.message) || '기록 실패'; if (typeof toast === 'function') toast('저장하지 못했습니다: ' + GJS.err + ' — 디스크 공간을 확인하세요'); ok(); };
+      } catch (e) { GJS.err = e.message; ok(); }
+    });
+  }).then(function () { GJS.pend--; });
+  return GJS.q;
+};
+GJS.set = function (k, v) {
+  if (!GJS.idb) { localStorage.setItem(k, v); return; }   // 한도를 넘으면 예외 → 부르는 쪽에서 알림
+  GJS.mem[k] = v; GJS.write(k, v);
+};
+GJS.del = function (k) {
+  if (!GJS.idb) { localStorage.removeItem(k); return; }
+  delete GJS.mem[k]; GJS.write(k, null);
+};
+GJS.keys = function () {
+  if (!GJS.idb) { var a = []; for (var i = 0; i < localStorage.length; i++) a.push(localStorage.key(i)); return a; }
+  return Object.keys(GJS.mem);
+};
+GJS.usage = function () {   // → Promise {used, quota} (MB)
+  if (!navigator.storage || !navigator.storage.estimate) return Promise.resolve(null);
+  return navigator.storage.estimate().then(function (e) { return { used: Math.round(e.usage / 1e5) / 10, quota: Math.round(e.quota / 1e6) }; }).catch(function () { return null; });
+};
+// 창을 닫는 순간 아직 기록 중이면 잠깐 붙잡음 (보통 0.01초 안에 끝남)
+window.addEventListener('beforeunload', function (e) { if (GJS.pend > 0) { e.preventDefault(); e.returnValue = ''; } });

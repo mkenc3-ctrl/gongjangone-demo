@@ -95,7 +95,7 @@ function drFields(text) {
   if (f.items.length && !f.supply) { f.supply = f.items.reduce(function (s2, x) { return s2 + x.amt; }, 0); if (!f.tax) f.tax = Math.round(f.supply / 10); f.total = f.supply + f.tax; f.how = '품목 합으로 셈'; f.warn.push('공급가액을 품목 합으로 셈 — 확인'); }
   if (f.items.length && f.supply) { var sm = f.items.reduce(function (s2, x) { return s2 + x.amt; }, 0); if (Math.abs(sm - f.supply) > Math.max(10, f.supply * 0.01)) f.warn.push('품목 합 ' + sm.toLocaleString() + '원 ≠ 공급가액'); }
   // 품목 → 품목 목록(자재) 맞춤, 단가 변동(등록 단가·지난 명세서와 3% 넘게 다르면)
-  var its = L('item'), prev = L('arch').filter(function (a) { return a.fOk && a.f && a.text !== t && (!f.vendor || a.f.vendor === f.vendor); }).sort(function (a, b) { return (b.f.date || '') > (a.f.date || '') ? 1 : -1; });
+  var its = f.items.length ? L('item') : [], prev = f.items.length ? L('arch').filter(function (a) { return a.fOk && a.f && a.text !== t && (!f.vendor || a.f.vendor === f.vendor); }).sort(function (a, b) { return (b.f.date || '') > (a.f.date || '') ? 1 : -1; }) : [];
   f.items.forEach(function (it) {
     var nk = drNameKey(it.name).toUpperCase(), best = null, bs = 0;
     its.forEach(function (i) { var a = drNameKey(i.name).toUpperCase(), sc = 0; if (a.length >= 2 && nk.indexOf(a) >= 0) sc = a.length; if (i.code && nk.indexOf(String(i.code).toUpperCase()) >= 0) sc = 99; if (sc && f.vendor && i.vendor === f.vendor) sc += 5; if (sc > bs) { bs = sc; best = i; } });
