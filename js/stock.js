@@ -133,10 +133,11 @@ function countView() {
   return h;
 }
 function countStart() { put('count', { id: uid('ct'), date: today(), kind: val('ctK'), wh: val('ctW'), status: 'open', lines: {} }); render(); }
-function countRead() { var c = L('count').find(function (x) { return x.status === 'open'; }); document.querySelectorAll('.ctI').forEach(function (e) { var v = e.value.replace(/,/g, '').trim(); if (v === '') delete c.lines[e.dataset.id]; else if (!isNaN(+v)) c.lines[e.dataset.id] = +v; }); return c; }
-function countSave() { var c = countRead(); put('count', c); toast('저장했습니다'); render(); }
+function countRead() { var c = L('count').find(function (x) { return x.status === 'open'; }); document.querySelectorAll('.ctI').forEach(function (e) { var v = e.value.replace(/,/g, '').trim(); if (v === '') delete c.lines[e.dataset.id]; else if (!isNaN(+v) && +v >= 0) c.lines[e.dataset.id] = +v; else { c.bad = (c.bad || 0) + 1; e.style.background = '#FEE4E2'; } }); return c; }
+function countSave() { var c = countRead(); if (c.bad) { delete c.bad; toast('센 수량은 0 이상 숫자로 넣어 주세요 (빨간 칸)'); return; } put('count', c); toast('저장했습니다'); render(); }
 function countConfirm() {
   var c = countRead(), m = stockMap(), adj = [];
+  if (c.bad) { delete c.bad; toast('센 수량은 0 이상 숫자로 넣어 주세요 (빨간 칸)'); return; }
   Object.keys(c.lines).forEach(function (id) { var d = c.lines[id] - (m[id] || 0); if (d) adj.push([id, d]); });
   if (!confirm('차이 ' + adj.length + '건을 조정으로 기록하고 실사를 끝낼까요?')) return;
   adj.forEach(function (a) { put('stockio', { id: uid('sio'), date: c.date, item: a[0], io: 'adj', qty: a[1], ref: '재고 실사 조정 (' + c.date + ')' }); });
@@ -232,6 +233,8 @@ function poRecvSave(id) {
   document.querySelectorAll('.rvQ').forEach(function (e) { var k = +e.dataset.k, q = +e.value.replace(/,/g, '') || 0; if (q <= 0) return; var l = p.lines[k], i = byId('item', l.item), lt = document.querySelector('.rvL[data-k="' + k + '"]'), ct = document.querySelector('.rvC[data-k="' + k + '"]'); if (i.cert && (!lt.value.trim() || !ct.value.trim())) miss = true; rows.push({ l: l, i: i, q: q, lot: lt ? lt.value.trim() : '', cert: ct ? ct.value.trim() : '' }); });
   if (miss) { toast('원자재는 소재 로트와 밀시트 번호를 넣어 주세요'); return; }
   if (!rows.length) { toast('입고 수량을 넣어 주세요'); return; }
+  var over = rows.filter(function (x) { return (x.l.recv || 0) + x.q > x.l.qty; });
+  if (over.length && !confirm('발주 수량보다 많이 입고합니다: ' + over.map(function (x) { return itemLabel(x.i) + ' (발주 ' + x.l.qty + ', 받은 것 ' + ((x.l.recv || 0) + x.q) + ')'; }).join(', ') + '\n그래도 기록할까요?')) return;
   rows.forEach(function (x) { x.l.recv = (x.l.recv || 0) + x.q; put('stockio', { id: uid('sio'), date: d, item: x.i.id, io: 'in', qty: x.q, price: x.l.price, lot: x.lot, cert: x.cert, vendor: p.vendor, po: id, ref: '구매 입고 ' + p.no }); });
   p.status = p.lines.every(function (l) { return (l.recv || 0) >= l.qty; }) ? 'done' : 'part'; put('po', p);
   if (typeof ST !== 'undefined' && ST.after) { var sx = byId('arch', ST.after); if (sx && sx.po === id) { sx.st = 'in'; put('arch', sx); chg('arch', sx.id, '입고 처리 ' + p.no); } ST.after = ''; }
