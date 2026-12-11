@@ -66,6 +66,11 @@ function apSave(kind) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || dayDiff(f, to) > 366) { toast('휴가 날짜를 확인해 주세요 (한 번에 1년까지)'); return; }
     var days = 0; for (var d = f; d <= to; d = addDays(d, 1)) if (!isHol(d)) days++;
     if (/반차/.test(val('apLt'))) days = days / 2;
+    if (/연차|반차/.test(val('apLt')) && S.cfg.over5 !== false && typeof lvEntitle === 'function') {   // 남은 연차보다 많으면 한 번 더 물음
+      var st0 = staffOf(sid), e = st0 && lvEntitle(st0, f);
+      if (e) { var left = e.days - lvUsed(st0, e.from, e.to) - L('appr').filter(function (a) { return a.status === 'wait' && a.leave && a.leave.staff === sid && /연차|반차/.test(a.leave.type) && a.leave.from >= e.from && a.leave.from <= e.to; }).reduce(function (q, a) { return q + (+a.leave.days || 0); }, 0);
+        if (days > left && !confirm(staffName(sid) + ' 남은 연차는 ' + Math.max(0, left) + '일(결재 기다리는 것 포함)인데 ' + days + '일을 신청합니다. 그래도 올릴까요?')) return; }
+    }
     x.leave = { type: val('apLt'), from: f, to: to, days: days, staff: sid }; x.title = staffName(sid) + ' ' + val('apLt') + ' ' + f + (to !== f ? ' ~ ' + to : ''); x.body = val('apB');
     if (sid !== ME.staff) { var su = L('_user').find(function (u) { return u.staff === sid; }); x.line = apLine(kind, 0, su || ME).filter(function (l) { return l.u !== ME.id; }); x.proxy = true; }
   } else {

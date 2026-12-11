@@ -83,7 +83,15 @@ function stepDone(wid, sid) {
   }
   w.ln = (woCur(w) || {}).ln || ''; put('wo', w); render();
 }
-function stepUndo(wid, sid) { var w = byId('wo', wid), s = w.steps.find(function (x) { return x.id === sid; }); if (!confirm(s.name + ' 완료를 취소할까요?')) return; s.done = false; s.doneAt = ''; if (w.status === 'done') w.status = 'run'; w.ln = s.ln; chg('wo', wid, s.name + ' 완료 취소'); put('wo', w); render(); }
+function stepUndo(wid, sid) {
+  var w = byId('wo', wid), s = w.steps.find(function (x) { return x.id === sid; });
+  // 작업지시가 끝나 완제품 입고가 기록돼 있으면 함께 지움 (다시 완료하면 또 입고되므로). 이미 출하한 로트면 막음
+  var ins = w.status === 'done' ? L('stockio').filter(function (x) { return x.io === 'in' && x.ref === '생산 입고 ' + w.no; }) : [];
+  if (ins.length) { var q = ins.reduce(function (a, x) { return a + (+x.qty || 0); }, 0), have = typeof fgFree === 'function' ? (fgFree(w.item)[w.lot] || 0) : q;
+    if (have < q) { toast('이 로트는 이미 출하(또는 출하 준비)해서 완료를 취소할 수 없습니다'); return; } }
+  if (!confirm(s.name + ' 완료를 취소할까요?' + (ins.length ? '\n완제품 입고 기록도 함께 지웁니다.' : ''))) return;
+  ins.forEach(function (x) { delRow('stockio', x.id, '공정 완료 취소 ' + w.no); });
+  s.done = false; s.doneAt = ''; if (w.status === 'done') w.status = 'run'; w.ln = s.ln; chg('wo', wid, s.name + ' 완료 취소'); put('wo', w); render(); }
 function woNextNo() { var y = today().slice(2, 4), n = L('wo').filter(function (w) { return String(w.no).indexOf('W' + y + '-') === 0; }).length; var no; do { n++; no = 'W' + y + '-' + String(200 + n); } while (L('wo').some(function (w) { return w.no === no; })); return no; }
 var WO_PRE = null, WO_SO = null;   // 수주에서 「작업지시 만들기」로 열 때 미리 채울 값
 function woEdit(id) {

@@ -215,9 +215,9 @@ function lvEntitle(s, asOf) {
   return { from: st, to: addDays(lvAddY(s.hire, y + 1), -1), days: Math.min(25, 15 + Math.floor((y - 1) / 2)), kind: '근속 ' + y + '년' };
 }
 function lvUsed(s, from, to) {
-  var ap = L('appr').filter(function (a) { return a.leave && a.leave.staff === s.id && a.status === 'ok' && /연차|반차/.test(a.leave.type || '') && a.leave.from >= from && a.leave.from <= to; });
-  if (ap.length) return ap.reduce(function (q, a) { return q + (+a.leave.days || (/반차/.test(a.leave.type) ? 0.5 : 1)); }, 0);
-  return attOfStaff(s.id).filter(function (a) { return a.date >= from && a.date <= to && /연차|반차/.test(a.leave || ''); }).reduce(function (q, a) { return q + (/반차/.test(a.leave) ? 0.5 : 1); }, 0);
+  // 출퇴근 기록의 연차·반차(승인된 휴가 결재도 여기에 적힘) + 아직 출퇴근에 안 적힌 승인 결재
+  var ap = L('appr').filter(function (a) { return a.leave && !a.attDone && a.leave.staff === s.id && a.status === 'ok' && /연차|반차/.test(a.leave.type || '') && a.leave.from >= from && a.leave.from <= to; });
+  return ap.reduce(function (q, a) { return q + (+a.leave.days || (/반차/.test(a.leave.type) ? 0.5 : 1)); }, 0) + attOfStaff(s.id).filter(function (a) { return a.date >= from && a.date <= to && /연차|반차/.test(a.leave || ''); }).reduce(function (q, a) { return q + (/반차/.test(a.leave) ? 0.5 : 1); }, 0);
 }
 function lvCard(s) {
   if (S.cfg.over5 === false) return '<div class="card"><h3>' + ic('flag') + '연차</h3><div class="sub">상시 5명 미만 사업장은 연차 유급휴가 규정(근로기준법 제60조)이 적용되지 않습니다. 회사 규정에 따릅니다.</div></div>';
