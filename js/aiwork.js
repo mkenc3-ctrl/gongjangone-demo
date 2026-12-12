@@ -31,7 +31,7 @@ var AW_ACT = {
     prep: function (a) { var w = byId('wo', a.w), f = woForecast(w); return { t: w.no + ' 납기 ' + w.due + ' → ' + a.due, l: [w.name + ' · ' + custName(w.cust), '예상 완료 ' + f.end + (f.end > a.due ? ' — 새 납기에도 늦을 것으로 봄' : '')], w: ['고객과 정한 납기라면 먼저 고객 확인이 필요합니다'].concat(a.due < today() ? ['지난 날짜입니다'] : []) }; },
     run: function (a) { var w = byId('wo', a.w), o = { due: w.due }; w.due = a.due; chg('wo', w.id, '납기 ' + o.due + ' → ' + a.due, a.why || '맡긴 일'); put('wo', w); return { m: w.no + ' 납기 ' + a.due, r: 'work/' + w.id, b: [['wo', w.id, o]] }; } },
   hold_work: { nm: '작업 보류·재개', can: function () { return awMgr() && cbCan('work'); }, d: '작업지시 보류 또는 재개. data={wo:"W26-204",status:"보류" 또는 "진행"}',
-    from: function (d) { var w = awWo(d.wo); if (!w || w.status === 'done') throw new Error('진행 중인 작업지시가 아님 ' + d.wo); return { w: w.id, st: /보류|hold/.test(d.status) ? 'hold' : 'run' }; },
+    from: function (d) { var w = awWo(d.wo); if (!w || w.status === 'done') throw new Error('진행 중인 작업지시가 아님 ' + d.wo); var st = /보류|hold/.test(d.status) ? 'hold' : 'run'; if (w.status === st) throw new Error(w.no + '은 이미 ' + (st === 'hold' ? '보류 중' : '진행 중')); return { w: w.id, st: st }; },
     prep: function (a) { var w = byId('wo', a.w); return { t: w.no + ' ' + (a.st === 'hold' ? '보류' : '다시 진행'), l: [w.name + ' · 납기 ' + w.due + ' · ' + woPct(w) + '%'] }; },
     run: function (a) { var w = byId('wo', a.w), o = { status: w.status }; w.status = a.st; chg('wo', w.id, '상태 → ' + (a.st === 'hold' ? '보류' : '진행'), '맡긴 일'); put('wo', w); return { m: w.no + (a.st === 'hold' ? ' 보류' : ' 진행'), r: 'work/' + w.id, b: [['wo', w.id, o]] }; } },
   instruct: { nm: '작업반 지시', can: function () { return roleIn('adm ceo fm lead'); }, d: '작업반에 지시(읽음·완료 확인됨). data={team:"작업반 이름 또는 전체",title:"제목",body:"내용",due:"YYYY-MM-DD"}',
@@ -192,12 +192,12 @@ function awRun(j, idx) {   // 고른 실행안을 차례로 실행
   if (j.acts.every(function (x) { return x.st === 'done' || x.st === 'skip'; })) j.st = 'done'; put('aijob', j); return { ok: ok, ng: ng };
 }
 function awGo(id) { var j = byId('aijob', id), ix = [].slice.call(document.querySelectorAll('.awC:checked')).map(function (e) { return +e.value; }); if (!ix.length) { toast('할 일을 골라 주세요'); return; } var r = awRun(j, ix); toast(r.ok + '가지 했습니다' + (r.ng ? ' · 못 한 것 ' + r.ng + '가지' : '')); render(); }
-function awUndo(id, i) {
-  var j = byId('aijob', id), x = j.acts[i]; if (!x || x.st !== 'done' || !confirm('「' + x.t + '」을 되돌릴까요?')) return;
+function awUndo(id, i, yes) {
+  var j = byId('aijob', id), x = j.acts[i]; if (!x || x.st !== 'done' || (!yes && !confirm('「' + x.t + '」을 되돌릴까요?'))) return;
   if ((x.u || []).some(function (u) { var r = byId(u[0], u[1]); return r && ((u[0] === 'po' && r.status !== 'draft') || (u[0] === 'wo' && (r.steps || []).some(function (s) { return s.done; })) || (u[0] === 'appr' && (r.line || []).some(function (l) { return l.st; }))); })) { toast('이미 다음 단계로 넘어가 되돌릴 수 없습니다. 그 화면에서 고쳐 주세요'); return; }
   (x.u || []).forEach(function (u) { delRow(u[0], u[1], '맡긴 일 되돌림'); }); (x.b || []).forEach(function (b) { var r = byId(b[0], b[1]); if (!r) return; Object.keys(b[2]).forEach(function (k) { r[k] = b[2][k]; }); chg(b[0], b[1], '맡긴 일 되돌림'); put(b[0], r); });
   if (x.so) { var so = byId('sorder', x.so[0]), l = so && so.lines[x.so[1]]; if (l) { l.wo = (l.wo || []).filter(function (w) { return w !== x.so[2]; }); put('sorder', so); } }
-  x.st = ''; x.m = ''; x.u = x.b = x.so = null; j.st = 'ready'; put('aijob', j); toast('되돌렸습니다'); render();
+  x.st = ''; x.m = ''; x.u = x.b = x.so = null; j.st = 'ready'; put('aijob', j); toast('되돌렸습니다'); render(); return true;
 }
 
 /* ---------- 화면 ---------- */
