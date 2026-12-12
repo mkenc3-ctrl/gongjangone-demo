@@ -2,7 +2,7 @@
 // 인터넷·AI 없이 이 프로그램 안에서 답함: ① 회사 자료 물음(재고·출근·결재·불량 등)은 지금 숫자로 ② 사용법은 메뉴·안내글에서 찾아 바로가기
 // 사내 AI 서버가 연결돼 있으면 「사내 AI에게 묻기」(숫자 요약만 보냄) — 대외비 원문·이름은 보내지 않음
 'use strict';
-var CB = { log: [], open: false, voice: false };
+var CB = { log: (function () { try { return JSON.parse(sessionStorage.getItem('fo-cb') || '[]'); } catch (e) { return []; } })(), open: false, voice: false, last: null, full: false, hist: [], hi: -1 };
 
 function cbOpen() {
   if (CB.open) { cbClose(); return; }
@@ -10,17 +10,24 @@ function cbOpen() {
   var d = document.createElement('div'); d.id = 'cbBox';
   d.innerHTML = '<div class="cbh"><b>' + ic('help') + ' 팩토리ONE 챗봇</b><span class="cbs">인터넷 없이 이 프로그램 안에서 답합니다</span>' +
     '<label class="cbv"><input type="checkbox" id="cbVo"' + (CB.voice ? ' checked' : '') + ' onchange="CB.voice=this.checked"> 소리</label>' +
+    (cbTeachOk() ? '<button class="btn sm" onclick="cbTeach()" title="회사 답 가르치기·못 답한 질문">' + ic('pen') + '</button>' : '') +
     '<button class="btn sm" onclick="cbClose()" aria-label="닫기">' + ic('x') + '</button></div>' +
     '<div id="cbMsg" class="cbm"></div>' +
-    '<div class="cbq">' + CB_CHIPS.map(function (c) { return '<button class="btn sm" onclick="cbAsk(\'' + c + '\')">' + c + '</button>'; }).join('') + '</div>' +
-    '<div class="cbi"><input id="cbIn" placeholder="예) 재고 부족한 것? / 휴가 신청은 어디서? / 백업 방법" onkeydown="if(event.key===\'Enter\'&&!event.isComposing)cbSend()">' +
+    '<div class="cbq">' + CB_CHIPS.filter(function (c) { return !c[1] || cbCan(c[1]); }).map(function (c) { return c[0]; }).map(function (c) { return '<button class="btn sm" onclick="cbAsk(\'' + c + '\')">' + c + '</button>'; }).join('') + '</div>' +
+    '<div class="cbi"><input id="cbIn" placeholder="예) 재고 부족한 것? / 휴가 신청은 어디서? / 백업 방법" onkeydown="cbKey(event)">' +
     '<button class="btn pri" onclick="cbSend()">묻기</button></div>';
   document.body.appendChild(d);
   if (!CB.log.length) CB.log.push(['b', '무엇을 도와 드릴까요? 회사 자료(재고·출근·결재·불량·명세서 등)는 지금 숫자로, 사용법은 해당 화면을 찾아 알려 드립니다.']);
   cbDraw(); setTimeout(function () { var i = document.getElementById('cbIn'); if (i) i.focus(); }, 50);
 }
 function cbClose() { CB.open = false; var d = document.getElementById('cbBox'); if (d) d.remove(); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
-var CB_CHIPS = ['오늘 챙길 일', '재고 부족', '오늘 출근', '결재 대기', '이번 달 불량', '미처리 명세서', '백업 방법'];
+var CB_CHIPS = [['오늘 챙길 일', 'home'], ['재고 부족', 'stock'], ['오늘 출근', 'att'], ['결재 대기', 'appr'], ['이번 달 매출', 'sales'], ['이번 달 불량', 'qc'], ['체류 만료', 'foreign'], ['교정 기한', 'stock'], ['백업 방법', '']];
+function cbKey(e) {
+  var i = e.target;
+  if (e.key === 'Enter' && !e.isComposing) { cbSend(); return; }
+  if (e.key === 'ArrowUp' && CB.hist.length) { CB.hi = Math.min(CB.hist.length - 1, CB.hi + 1); i.value = CB.hist[CB.hist.length - 1 - CB.hi]; e.preventDefault(); }
+  if (e.key === 'ArrowDown') { CB.hi = Math.max(-1, CB.hi - 1); i.value = CB.hi < 0 ? '' : CB.hist[CB.hist.length - 1 - CB.hi]; e.preventDefault(); }
+}
 
 function cbDraw() {
   var m = document.getElementById('cbMsg'); if (!m) return;
@@ -29,9 +36,11 @@ function cbDraw() {
 }
 function cbSend() { var i = document.getElementById('cbIn'); if (!i || !i.value.trim()) return; var q = i.value.trim(); i.value = ''; cbAsk(q); }
 function cbAsk(q) {
-  CB.log.push(['u', q]);
-  var a; try { a = cbAnswer(q); } catch (e) { a = { h: '답을 만드는 중 문제가 생겼습니다. 메뉴에서 직접 찾아 주세요. (' + esc(e.message || e) + ')' }; }
+  CB.log.push(['u', q]); CB.hist.push(q); if (CB.hist.length > 30) CB.hist.shift(); CB.hi = -1;
+  var a; try { a = cbFollow(q) || cbAnswer(q); } catch (e) { a = { h: '답을 만드는 중 문제가 생겼습니다. 메뉴에서 직접 찾아 주세요. (' + esc(e.message || e) + ')' }; }
   CB.log.push(['b', a.h]); if (CB.log.length > 60) CB.log = CB.log.slice(-60);
+  try { sessionStorage.setItem('fo-cb', JSON.stringify(CB.log.slice(-30))); } catch (e) { }
+  if (a.miss) cbMiss(q);
   cbDraw();
   if (CB.voice && a.say && typeof voiceSay === 'function') voiceSay([a.say]);
 }
@@ -40,14 +49,15 @@ function cbLink(r, lb) { return '<button class="btn sm cbl" onclick="cbGo(\'' + 
 function cbNav(r) { return NAV.find(function (n) { return n[0] === r.split('/')[0]; }); }
 function cbNavName(r) { var n = cbNav(r); return n ? n[1] : r; }
 function cbCan(r) { var n = cbNav(r); return !!n && canSee(n); }
-function cbList(a, f, more) { return '<ul class="cbli">' + a.map(function (x) { return '<li>' + f(x) + '</li>'; }).join('') + '</ul>' + (more ? '<div class="sub">외 ' + more + '건</div>' : ''); }
+function cbN() { return CB.full ? 60 : 8; }
+function cbList(a, f, more) { return '<ul class="cbli">' + a.map(function (x) { return '<li>' + f(x) + '</li>'; }).join('') + '</ul>' + (more > 0 ? '<div class="sub">외 ' + more + '건 <a href="#" onclick="cbAsk(\'더 보여줘\');return false">전부 보기</a></div>' : ''); }
 function cbNo(r) { return { h: '이 내용은 「' + esc(cbNavName(r)) + '」 화면 권한이 있는 사람만 볼 수 있습니다.' }; }
 
 // 회사 자료 물음 — [낱말, 화면, 답 만들기]
 var CB_DATA = [
   [/챙길|할\s*일|오늘\s*일|급한/, 'home', function () {
     if (!HOME_TODO.length && V.home) V.home('');
-    var ts = HOME_TODO.slice(0, 8);
+    var ts = HOME_TODO.slice(0, cbN());
     if (!ts.length) return { h: '오늘 급하게 챙길 일은 없습니다.', say: '오늘 급하게 챙길 일은 없습니다.' };
     return { h: '<b>오늘 챙길 일 ' + HOME_TODO.length + '가지</b>' + cbList(ts, function (x) { return (x[0] === 'bad' ? '<span class="tag bad">급함</span> ' : '') + esc(x[1]) + (x[3] ? ' <a href="#" onclick="cbGo(\'' + x[3] + '\');return false">보기</a>' : ''); }, HOME_TODO.length - ts.length),
       say: '오늘 챙길 일 ' + HOME_TODO.length + '가지입니다. ' + ts.slice(0, 3).map(function (x, i) { return (i + 1) + '번, ' + x[1]; }).join('. ') };
@@ -55,7 +65,7 @@ var CB_DATA = [
   [/재고|안전\s*재고|부족|발주\s*추천/, 'stock', function () {
     var lo = stockLow();
     if (!lo.length) return { h: '안전재고보다 적은 자재가 없습니다.' + cbLink('stock'), say: '안전재고 미달 자재가 없습니다.' };
-    return { h: '<b>안전재고 미달 ' + lo.length + '품목</b>' + cbList(lo.slice(0, 8), function (i) { return esc((i.code ? i.code + ' ' : '') + i.name) + ' — 현재 ' + num(stockOf(i.id)) + ' / 안전 ' + num(i.safe || 0); }, lo.length - 8 > 0 ? lo.length - 8 : 0) +
+    return { h: '<b>안전재고 미달 ' + lo.length + '품목</b>' + cbList(lo.slice(0, cbN()), function (i) { return esc((i.code ? i.code + ' ' : '') + i.name) + ' — 현재 ' + num(stockOf(i.id)) + ' / 안전 ' + num(i.safe || 0); }, lo.length - cbN()) +
       (cbCan('buy') ? cbLink('buy', '구매·발주(발주 추천)') : cbLink('stock')), say: '안전재고 미달 자재가 ' + lo.length + '품목 있습니다.' };
   }],
   [/출근|미출근|결근|지각|근태/, 'attsum', function () {
@@ -67,7 +77,7 @@ var CB_DATA = [
   [/결재|승인\s*대기|기안/, 'appr', function () {
     var a = apMine();
     if (!a.length) return { h: '지금 결재할 문서가 없습니다.' + cbLink('appr'), say: '결재할 문서가 없습니다.' };
-    return { h: '<b>결재 대기 ' + a.length + '건</b>' + cbList(a.slice(0, 8), function (x) { return esc((x.kind || '') + ' · ' + (x.title || '')) + ' <span class="sub">' + esc(userName(x.by)) + '</span>'; }) + cbLink('appr'), say: '결재 대기 문서가 ' + a.length + '건 있습니다.' };
+    return { h: '<b>결재 대기 ' + a.length + '건</b>' + cbList(a.slice(0, cbN()), function (x) { return esc((x.kind || '') + ' · ' + (x.title || '')) + ' <span class="sub">' + esc(userName(x.by)) + '</span>'; }) + cbLink('appr'), say: '결재 대기 문서가 ' + a.length + '건 있습니다.' };
   }],
   [/불량|부적합|ncr|품질/i, 'qc', function () {
     var m = today().slice(0, 7), g = 0, b = 0; L('prod').forEach(function (x) { if (x.date.slice(0, 7) === m) { g += x.good || 0; b += x.bad || 0; } });
@@ -82,11 +92,11 @@ var CB_DATA = [
   }],
   [/납기|지연|늦/, 'work', function () {
     var w = L('wo').filter(function (x) { return typeof woRisk === 'function' && woRisk(x); });
-    return { h: w.length ? '<b>납기 위험 작업지시 ' + w.length + '건</b>' + cbList(w.slice(0, 8), function (x) { return esc((x.no || '') + ' ' + (x.name || x.part || '')) + ' — 납기 ' + esc(x.due || ''); }) + cbLink('work') : '납기가 위험한 작업지시가 없습니다.' + cbLink('work'), say: '납기 위험 작업지시가 ' + w.length + '건입니다.' };
+    return { h: w.length ? '<b>납기 위험 작업지시 ' + w.length + '건</b>' + cbList(w.slice(0, cbN()), function (x) { return esc((x.no || '') + ' ' + (x.name || x.part || '')) + ' — 납기 ' + esc(x.due || ''); }) + cbLink('work') : '납기가 위험한 작업지시가 없습니다.' + cbLink('work'), say: '납기 위험 작업지시가 ' + w.length + '건입니다.' };
   }],
   [/설비|고장|수리/, 'equip', function () {
     var f = L('eqfail').filter(function (x) { return x.status !== 'done'; });
-    return { h: f.length ? '<b>수리 안 끝난 설비 고장 ' + f.length + '건</b>' + cbList(f.slice(0, 8), function (x) { var e = byId('equip', x.eq) || {}; return esc((e.name || '') + ' — ' + (x.symptom || '')); }) + cbLink('equip') : '수리 중인 설비 고장이 없습니다.' + cbLink('equip'), say: '수리 안 끝난 설비 고장이 ' + f.length + '건입니다.' };
+    return { h: f.length ? '<b>수리 안 끝난 설비 고장 ' + f.length + '건</b>' + cbList(f.slice(0, cbN()), function (x) { var e = byId('equip', x.eq) || {}; return esc((e.name || '') + ' — ' + (x.symptom || '')); }) + cbLink('equip') : '수리 중인 설비 고장이 없습니다.' + cbLink('equip'), say: '수리 안 끝난 설비 고장이 ' + f.length + '건입니다.' };
   }],
   [/반출|반입|usb|외부\s*반출/i, 'secout', function () {
     var a = L('secout'), w = a.filter(function (x) { return x.status === 'req'; }), od = a.filter(function (x) { return x.status === 'out' && x.ret && x.ret < today(); });
@@ -118,11 +128,17 @@ var CB_FAQ = [
 function cbGrams(s) { s = String(s || '').toLowerCase().replace(/[^0-9a-z가-힣]/g, ''); var g = {}; for (var i = 0; i < s.length - 1; i++) g[s.substr(i, 2)] = 1; if (s.length === 1) g[s] = 1; return g; }
 function cbScore(qg, text) { var t = cbGrams(text), n = 0; for (var k in qg) if (t[k]) n++; return n; }
 
-function cbAnswer(q) {
-  // 1) 회사 자료
+function cbAnswer(q0) {
+  var q = cbNorm(q0), how = /어디서|어디에서|어디에|어디야|어떻게|방법|하려면|하는\s*법|뭐야|란\s*\??$/.test(q);
+  CB.full = false;
+  // 0) 회사가 가르친 답
+  var cu = cbCustom(q); if (cu) return cu;
+  // 1) 번호·품번·사람·거래처·설비 이름으로 찾기
+  if (!how) { var en = cbEntity(q); if (en) return en; }
+  // 2) 회사 자료
   for (var i = 0; i < CB_DATA.length; i++) {
     var d = CB_DATA[i];
-    if (d[0].test(q) && !/어디|어떻게|방법|하려면|하는\s*법/.test(q)) return cbCan(d[1]) ? d[2](q) : cbNo(d[1]);
+    if (d[0].test(q) && !how) { CB.last = { i: i, q: q, r: d[1] }; return cbCan(d[1]) ? d[2](q) : cbNo(d[1]); }
   }
   // 2) 자주 묻는 사용법
   for (var j = 0; j < CB_FAQ.length; j++) {
@@ -138,12 +154,13 @@ function cbAnswer(q) {
   if (hits.length) {
     h = '이 화면들에서 할 수 있습니다.' + cbList(hits, function (x) { var g = (typeof GD !== 'undefined' && GD[x[0][0]]) || ['', '']; return '<b>' + esc(x[0][1]) + '</b> — ' + esc(g[0] || '') + (g[1] ? '<div class="sub">' + esc(g[1]) + '</div>' : '') + cbLink(x[0][0], x[0][1]); });
   } else h = '딱 맞는 답을 찾지 못했습니다. 낱말을 바꿔 물어보시거나 「프로그램 안내」에서 메뉴별 설명을 보세요.' + cbLink('guide');
+  if (hits.length) CB.last = { r: hits[0][0][0] };
   // 4) 사내 AI (연결돼 있을 때만)
   if (typeof aiOn === 'function' && aiOn() && cbCan('ai')) {
     var id = 'cbA' + Date.now();
     h += '<div style="margin-top:6px"><button class="btn sm" onclick="cbAi(\'' + id + '\', ' + esc(JSON.stringify(q)).replace(/'/g, '&#39;') + ')">' + ic('star') + '사내 AI에게 묻기</button> <span class="sub">숫자 요약만 보냄</span><div id="' + id + '"></div></div>';
   }
-  return { h: h, say: hits.length ? hits.map(function (x) { return x[0][1]; }).join(', ') + ' 화면을 보세요.' : '' };
+  return { h: h, miss: !hits.length, say: hits.length ? hits.map(function (x) { return x[0][1]; }).join(', ') + ' 화면을 보세요.' : '' };
 }
 function cbAi(id, q) {
   var o = document.getElementById(id); if (!o) return; o.innerHTML = '<div class="sub">사내 AI에 묻는 중…</div>';
@@ -154,3 +171,161 @@ function cbAi(id, q) {
     var last = CB.log[CB.log.length - 1]; if (last) last[1] = document.getElementById(id).parentNode.parentNode.innerHTML;
   }).catch(function (e) { o.innerHTML = '<div class="sub" style="color:#b91c1c">사내 AI에 연결하지 못했습니다 — ' + esc(e.message || e) + '</div>'; });
 }
+
+// ---------- 고도화: 비슷한 말·기간·이어 묻기·찾기·회사가 가르친 답 ----------
+var CB_SYN = [[/월급|봉급|임금/g, '급여'], [/구입|구매\s*요청|주문서/g, '발주'], [/납품|배송/g, '출하'], [/판매|매상|수입금/g, '매출'], [/비자|외국인\s*등록|고용\s*허가/g, '체류'],
+  [/교육\s*안\s*받|교육\s*미|이수/g, '교육 미이수'], [/캘리퍼|마이크로미터|게이지|측정\s*장비/g, '측정구'], [/기계/g, '설비'], [/쉬는\s*날|휴무/g, '휴가'], [/승인\s*할|도장/g, '결재']];
+function cbNorm(q) { q = String(q || '').trim(); CB_SYN.forEach(function (s) { q = q.replace(s[0], s[1]); }); return q; }
+function cbRange(q, def) {   // 기간 알아듣기 → {from,to,lb}
+  var t = today(), y = +t.slice(0, 4), m = +t.slice(5, 7), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var mEnd = function (yy, mm) { return addDays((mm === 12 ? (yy + 1) + '-01' : yy + '-' + pad(mm + 1)) + '-01', -1); };
+  var wd = (pd(t).getDay() + 6) % 7, mon = addDays(t, -wd);
+  if (/어제/.test(q)) { var a = addDays(t, -1); return { from: a, to: a, lb: '어제' }; }
+  if (/오늘/.test(q)) return { from: t, to: t, lb: '오늘' };
+  if (/지난\s*주|저번\s*주/.test(q)) return { from: addDays(mon, -7), to: addDays(mon, -1), lb: '지난주' };
+  if (/이번\s*주|금주/.test(q)) return { from: mon, to: t, lb: '이번 주' };
+  if (/지난\s*달|저번\s*달|전월/.test(q)) { var py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1; return { from: py + '-' + pad(pm) + '-01', to: mEnd(py, pm), lb: '지난달' }; }
+  if (/올해|금년|연간/.test(q)) return { from: y + '-01-01', to: t, lb: '올해' };
+  var mm = q.match(/(\d{1,2})\s*월/); if (mm && +mm[1] >= 1 && +mm[1] <= 12) { var yy = +mm[1] > m ? y - 1 : y; return { from: yy + '-' + pad(+mm[1]) + '-01', to: mEnd(yy, +mm[1]), lb: (+mm[1]) + '월' }; }
+  if (def === 'day') return { from: t, to: t, lb: '오늘' };
+  return { from: t.slice(0, 7) + '-01', to: t, lb: '이번 달' };
+}
+function cbFollow(q) {   // 「더 보여줘」「그 화면 열어 줘」
+  if (/^(더|전부|다|모두)\s*(보여|보기|알려)?|더\s*보여|전부\s*보여|목록\s*전부/.test(q) && CB.last && CB.last.i != null) {
+    var d = CB_DATA[CB.last.i]; if (!cbCan(d[1])) return cbNo(d[1]);
+    CB.full = true; var a = d[2](CB.last.q); CB.full = false; return a;
+  }
+  if (/(그|이)\s*(화면|메뉴).*(열|가|보여)|화면\s*(열어|가\s*줘|으로)$|^(열어|가\s*줘|이동)/.test(q) && CB.last && CB.last.r) {
+    setTimeout(function () { cbGo(CB.last.r); }, 400); return { h: '「' + esc(cbNavName(CB.last.r)) + '」 화면으로 갑니다.' };
+  }
+  return null;
+}
+function cbMoney(n) { return n >= 1e8 ? (n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억 원' : n >= 1e4 ? num(Math.round(n / 1e4)) + '만 원' : num(n) + '원'; }
+
+CB_DATA.unshift(
+  [/매출|출하\s*(금액|실적)|얼마\s*팔/, 'sales', function (q) {
+    var r = cbRange(q), sh = L('ship').filter(function (x) { return x.status === 'done' && x.date >= r.from && x.date <= r.to; }), sum = 0, byC = {};
+    sh.forEach(function (x) { var a = shipAmt(x).sup; sum += a; byC[x.cust] = (byC[x.cust] || 0) + a; });
+    var top = Object.keys(byC).sort(function (a, b) { return byC[b] - byC[a]; });
+    return { h: '<b>' + r.lb + ' 매출(출하 확정) ' + cbMoney(sum) + '</b> <span class="sub">공급가 · ' + sh.length + '건</span>' + (top.length ? cbList(top.slice(0, cbN()), function (c) { return esc((byId('cust', c) || {}).name || '') + ' ' + cbMoney(byC[c]); }, top.length - cbN()) : '') + cbLink('sales'),
+      say: r.lb + ' 매출은 ' + cbMoney(sum) + '입니다.' };
+  }],
+  [/생산|실적|양품|불량률|불량\s*(얼마|몇)|(어제|지난|이번|올해|\d+\s*월).*불량/, 'prod', function (q) {
+    var r = cbRange(q, /어제|오늘/.test(q) ? 'day' : ''), g = 0, b = 0, h = 0, byS = {};
+    L('prod').forEach(function (x) { if (x.date >= r.from && x.date <= r.to) { g += x.good || 0; b += x.bad || 0; h += +x.hrs || 0; if (x.bad) { var k = x.stepName || '기타'; byS[k] = (byS[k] || 0) + x.bad; } } });
+    var rt = g + b ? (b * 100 / (g + b)).toFixed(1) : '0', ks = Object.keys(byS).sort(function (a, c) { return byS[c] - byS[a]; });
+    return { h: '<b>' + r.lb + ' 생산</b> 양품 ' + num(g) + ' · 불량 ' + num(b) + ' · <b>불량률 ' + rt + '%</b> · 작업 ' + num(Math.round(h)) + '시간' + (ks.length ? '<div class="sub" style="margin-top:4px">불량 많은 공정: ' + esc(ks.slice(0, 4).map(function (k) { return k + ' ' + byS[k]; }).join(', ')) + '</div>' : '') + cbLink('prod'),
+      say: r.lb + ' 양품 ' + g + '개, 불량 ' + b + '개, 불량률 ' + rt + '퍼센트입니다.' };
+  }],
+  [/체류|여권|외국인.*(만료|기한)|만료.*외국인/, 'foreign', function () {
+    var t = today(), lim = addDays(t, 60), a = [];
+    activeStaff().forEach(function (s) { if (!s.foreign) return; [['체류', s.stayExp], ['고용허가', s.permitExp], ['근로계약', s.contractEnd]].forEach(function (k) { if (k[1] && k[1] <= lim) a.push([s, k[0], k[1]]); }); });
+    a.sort(function (x, y) { return x[2] < y[2] ? -1 : 1; });
+    var fw = L('fwork').filter(function (x) { return !x.done; });
+    return { h: a.length ? '<b>60일 안 만료 ' + a.length + '건</b>' + cbList(a.slice(0, cbN()), function (x) { var n = dayDiff(t, x[2]); return esc(x[0].name) + ' — ' + x[1] + ' ' + x[2] + ' <span class="tag ' + (n < 0 ? 'bad' : n <= 14 ? 'warn' : '') + '">' + (n < 0 ? (-n) + '일 지남' : n + '일 남음') + '</span>'; }, a.length - cbN()) + (fw.length ? '<div class="sub">처리 안 끝난 외국인 업무 ' + fw.length + '건</div>' : '') + cbLink('foreign') : '60일 안에 만료되는 체류·고용허가·계약이 없습니다.' + cbLink('foreign'),
+      say: '육십일 안에 만료되는 것이 ' + a.length + '건입니다.' };
+  }],
+  [/교육\s*미이수|안전\s*교육|교육\s*시간/, 'safety', function () {
+    var h2 = half(today()), a = activeStaff().map(function (s) { return [s, eduHrs(s.id, h2), eduNeed(s)]; }).filter(function (x) { return x[2] && x[1] < x[2]; });
+    return { h: a.length ? '<b>이번 반기 정기 안전교육 미달 ' + a.length + '명</b>' + cbList(a.slice(0, cbN()), function (x) { return esc(x[0].name) + ' — ' + x[1] + ' / ' + x[2] + '시간'; }, a.length - cbN()) + cbLink('safety') : '이번 반기 정기 안전교육 시간이 모자란 사람이 없습니다.' + cbLink('safety'),
+      say: '정기 안전교육 시간이 모자란 사람이 ' + a.length + '명입니다.' };
+  }],
+  [/교정|측정구/, 'stock', function () {
+    var t = today(), a = L('item').filter(function (i) { return i.kind === '측정구' && !i.off && i.calDue && i.calDue <= addDays(t, 30); }).sort(function (x, y) { return x.calDue < y.calDue ? -1 : 1; });
+    return { h: a.length ? '<b>30일 안 교정 기한 ' + a.length + '개</b>' + cbList(a.slice(0, cbN()), function (i) { var n = dayDiff(t, i.calDue); return esc(i.code + ' ' + i.name) + ' — ' + i.calDue + ' <span class="tag ' + (n < 0 ? 'bad' : 'warn') + '">' + (n < 0 ? (-n) + '일 지남' : n + '일 남음') + '</span>'; }, a.length - cbN()) + cbLink('stock') : '30일 안에 교정할 측정구가 없습니다.' + cbLink('stock'),
+      say: '삼십일 안에 교정할 측정구가 ' + a.length + '개입니다.' };
+  }]
+);
+
+function cbEntity(q) {
+  var t = today(), U = q.toUpperCase();
+  // 작업지시 번호
+  var w = L('wo').find(function (x) { return x.no && U.indexOf(x.no.toUpperCase()) >= 0; });
+  if (w) {
+    if (!cbCan('work')) return cbNo('work');
+    var c = woCur(w), n = dayDiff(t, w.due); CB.last = { r: 'work' };
+    return { h: '<b>' + esc(w.no + ' ' + (w.name || '')) + '</b> ' + w.qty + (w.unit || '개') + (w.sec ? ' <span class="tag warn">' + esc(w.sec) + '</span>' : '') +
+      '<div>진행 ' + woPct(w) + '% · ' + (w.status === 'done' ? '완료' : c ? '지금 공정 「' + esc(c.name) + '」' : '') + ' · 납기 ' + esc(w.due || '') + ' (' + (n < 0 ? (-n) + '일 지남' : 'D-' + n) + ')</div>' + cbLink('work'),
+      say: w.no + ' 진행 ' + woPct(w) + '퍼센트, 납기까지 ' + n + '일입니다.' };
+  }
+  // 품번·자재 코드 또는 이름
+  var it = L('item').find(function (i) { return i.code && U.indexOf(i.code.toUpperCase()) >= 0; });
+  var same = it ? [] : L('item').filter(function (i) { return !i.off && i.name && i.name.length >= 3 && q.indexOf(i.name) >= 0; });
+  if (same.length > 1) {
+    if (!cbCan('stock')) return cbNo('stock'); CB.last = { r: 'stock' };
+    return { h: '<b>「' + esc(same[0].name) + '」 ' + same.length + '가지</b>' + cbList(same.slice(0, cbN()), function (i) { return esc(i.code + (i.spec ? ' ' + i.spec : '')) + ' — 재고 <b>' + num(stockOf(i.id)) + '</b>' + (i.safe && stockOf(i.id) < i.safe ? ' <span class="tag bad">부족</span>' : ''); }, same.length - cbN()) + cbLink('stock') };
+  }
+  it = it || same[0];
+  if (it) {
+    if (!cbCan('stock')) return cbNo('stock');
+    var ws = L('wo').filter(function (x) { return x.item === it.id && x.status !== 'done'; }); CB.last = { r: 'stock' };
+    return { h: '<b>' + esc((it.code || '') + ' ' + it.name) + '</b> <span class="sub">' + esc(it.kind || '') + (it.spec ? ' · ' + esc(it.spec) : '') + '</span>' +
+      '<div>현재 재고 <b>' + num(stockOf(it.id)) + '</b>' + (it.unit ? ' ' + esc(it.unit) : '') + (it.safe ? ' / 안전재고 ' + num(it.safe) + (stockOf(it.id) < it.safe ? ' <span class="tag bad">부족</span>' : '') : '') + '</div>' +
+      (it.calDue ? '<div>교정 기한 ' + esc(it.calDue) + '</div>' : '') + (ws.length ? '<div class="sub">진행 중 작업지시 ' + ws.map(function (x) { return x.no; }).join(', ') + '</div>' : '') + cbLink('stock'),
+      say: it.name + ' 재고는 ' + stockOf(it.id) + '입니다.' };
+  }
+  // 거래처
+  var cu = L('cust').find(function (c) { var nm = (c.name || '').replace(/\(주\)|주식회사|\s/g, ''); return nm.length >= 2 && q.replace(/\s/g, '').indexOf(nm) >= 0; });
+  if (cu) {
+    if (!cbCan('sales')) return cbNo('sales');
+    var r = cbRange(q), sh = L('ship').filter(function (x) { return x.cust === cu.id && x.status === 'done' && x.date >= r.from && x.date <= r.to; }), s = 0; sh.forEach(function (x) { s += shipAmt(x).sup; });
+    var ow = L('wo').filter(function (x) { return x.cust === cu.id && x.status !== 'done'; }); CB.last = { r: 'sales' };
+    return { h: '<b>' + esc(cu.name) + '</b> <span class="sub">' + esc(cu.kind === '매출' ? '고객사' : cu.kind === '매입' ? '공급사' : (cu.kind || '')) + (cu.person ? ' · ' + esc(cu.person) : '') + (cu.tel ? ' · ' + esc(cu.tel) : '') + '</span>' +
+      '<div>' + r.lb + ' 출하 ' + sh.length + '건 · ' + cbMoney(s) + '</div>' + (ow.length ? '<div class="sub">진행 중 작업지시 ' + ow.length + '건: ' + esc(ow.slice(0, 6).map(function (x) { return x.no + ' ' + (x.name || ''); }).join(', ')) + '</div>' : '') + cbLink('sales'),
+      say: cu.name + ' ' + r.lb + ' 출하는 ' + sh.length + '건, ' + cbMoney(s) + '입니다.' };
+  }
+  // 설비
+  var eq = L('equip').find(function (e) { return e.name && e.name.length >= 2 && q.indexOf(e.name) >= 0; });
+  if (eq && /설비|고장|상태|점검|정비/.test(q)) {
+    if (!cbCan('equip')) return cbNo('equip');
+    var f = L('eqfail').filter(function (x) { return x.eq === eq.id; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); CB.last = { r: 'equip' };
+    return { h: '<b>' + esc(eq.name) + '</b> <span class="sub">' + esc([eq.maker, eq.model].filter(Boolean).join(' ')) + '</span><div>상태 ' + esc(({ run: '가동', stop: '정지', fix: '수리 중', repair: '수리 중', idle: '대기', off: '사용 안 함', pm: '정비 중' })[eq.status] || eq.status || '가동') + (eq.lastPm ? ' · 마지막 정비 ' + esc(eq.lastPm) : '') + '</div>' +
+      (f.length ? '<div class="sub">최근 고장: ' + esc(f[0].at.slice(0, 10) + ' ' + (f[0].symptom || '') + (f[0].status === 'done' ? ' (수리 끝)' : ' (수리 중)')) + ' · 모두 ' + f.length + '건</div>' : '') + cbLink('equip') };
+  }
+  // 사람 (연차 묻기는 아래 자료 물음에서)
+  if (!/연차|휴가/.test(q)) {
+    var st = activeStaff().find(function (s) { return s.name && s.name.length >= 2 && q.indexOf(s.name) >= 0; });
+    if (st) {
+      if (!cbCan('staff')) return cbNo('staff');
+      var ad = attOfDay(t).find(function (a) { return a.staff === st.id; }); CB.last = { r: 'staff' };
+      var ln = typeof lineName === 'function' ? lineName(st.ln) : (st.ln || '');
+      return { h: '<b>' + esc(st.name) + '</b> <span class="sub">' + esc([st.pos, ln].filter(Boolean).join(' · ')) + '</span>' +
+        '<div>오늘 ' + (ad ? (ad.leave ? esc(ad.leave) : ad.out ? '퇴근 ' + esc(String(ad.out).slice(-5)) : ad.in ? '출근 ' + esc(String(ad.in).slice(-5)) : '기록 없음') : '출근 기록 없음') + '</div>' +
+        (st.foreign && st.stayExp ? '<div class="sub">체류 만료 ' + esc(st.stayExp) + '</div>' : '') + cbLink('staff'), say: st.name + ' ' + (ad && ad.in ? '오늘 출근했습니다.' : '오늘 출근 기록이 없습니다.') };
+    }
+  }
+  return null;
+}
+
+// 회사가 가르친 답 (설정에 저장, 관리자·대표만 고침) + 못 답한 질문 기록
+function cbTeachOk() { return !!ME && (roleIn('adm ceo', ME) || SOLO); }
+function cbCustom(q) {
+  var a = (S.cfg.cbFaq || []).filter(function (x) { return (x.k || '').split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean).some(function (k) { return q.indexOf(k) >= 0; }); })[0];
+  if (!a) return null;
+  if (a.r && a.r !== '') CB.last = { r: a.r };
+  return { h: '<div>' + esc(a.a).replace(/\n/g, '<br>') + '</div><div class="sub" style="margin-top:4px">회사에서 정한 답</div>' + (a.r && cbCan(a.r) ? cbLink(a.r) : ''), say: a.a };
+}
+function cbMiss(q) {
+  var m = S.cfg.cbMiss || (S.cfg.cbMiss = []);
+  if (!m.some(function (x) { return x.q === q; })) { m.push({ q: q.slice(0, 80), at: nowIso().slice(0, 16), by: ME ? ME.id : '' }); if (m.length > 100) m.shift(); save(); }
+}
+function cbTeach(pre) {
+  var f = S.cfg.cbFaq || [], m = (S.cfg.cbMiss || []).slice().reverse();
+  var opt = '<option value="">(바로가기 없음)</option>' + NAV.map(function (n) { return '<option value="' + n[0] + '">' + esc(n[1]) + '</option>'; }).join('');
+  modal('<h3>챗봇에 회사 답 가르치기</h3><div class="sub">질문에 아래 낱말이 들어 있으면 이 답을 먼저 보여 줍니다. 인터넷·AI 없이 이 회사 안에만 저장됩니다.</div>' +
+    '<div class="card" style="margin-top:8px"><label>낱말 (쉼표로 여러 개)<input id="cbK" value="' + esc(pre || '') + '" placeholder="예) 주차, 주차장"></label>' +
+    '<label>답<textarea id="cbA" rows="3" placeholder="예) 직원 주차는 공장 뒤편 2구역입니다. 손님 차는 정문 앞."></textarea></label>' +
+    '<label>바로가기 화면<select id="cbR">' + opt + '</select></label><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn pri" onclick="cbFaqAdd()">더하기</button></div></div>' +
+    '<h4 style="margin:12px 0 4px">가르친 답 ' + f.length + '개</h4>' + (f.length ? '<table class="t"><tbody>' + f.map(function (x, i) { return '<tr><td><b>' + esc(x.k) + '</b><div class="sub">' + esc(x.a) + '</div></td><td style="width:60px"><button class="btn sm" onclick="cbFaqDel(' + i + ')">지우기</button></td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">아직 없습니다.</div>') +
+    '<h4 style="margin:12px 0 4px">챗봇이 못 답한 질문 ' + m.length + '개</h4>' + (m.length ? '<table class="t"><tbody>' + m.slice(0, 30).map(function (x) { return '<tr><td>' + esc(x.q) + '<div class="sub">' + esc(x.at.replace('T', ' ')) + '</div></td><td style="width:80px"><button class="btn sm" onclick="cbTeach(' + esc(JSON.stringify(x.q.slice(0, 12))).replace(/'/g, '&#39;') + ')">답 달기</button></td></tr>'; }).join('') + '</tbody></table><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" onclick="cbMissClear()">목록 비우기</button></div>' : '<div class="sub">없습니다.</div>') +
+    '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>');
+}
+function cbFaqAdd() {
+  var k = val('cbK').trim(), a = val('cbA').trim(); if (!k || !a) { toast('낱말과 답을 넣어 주세요'); return; }
+  if (/\d{6}\s*-\s*[1-4]\d{6}/.test(a)) { toast('주민번호 모양은 넣을 수 없습니다'); return; }
+  (S.cfg.cbFaq = S.cfg.cbFaq || []).push({ k: k, a: a.slice(0, 500), r: val('cbR'), at: nowIso(), by: ME ? ME.id : '' });
+  S.cfg.cbMiss = (S.cfg.cbMiss || []).filter(function (x) { return !k.split(/[,，]/).some(function (w) { w = w.trim(); return w && x.q.indexOf(w) >= 0; }); });
+  chg('cfg', 'cbFaq', '챗봇 답 더함', k); save(); toast('가르쳤습니다'); cbTeach();
+}
+function cbFaqDel(i) { var f = S.cfg.cbFaq || []; var x = f.splice(i, 1)[0]; if (x) chg('cfg', 'cbFaq', '챗봇 답 지움', x.k); save(); cbTeach(); }
+function cbMissClear() { S.cfg.cbMiss = []; save(); cbTeach(); }
