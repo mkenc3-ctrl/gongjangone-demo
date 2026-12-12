@@ -30,7 +30,7 @@ function cbSched(q) {
   var all = /일정|스케줄|계획|뭐\s*있|할\s*일/.test(q) && /오늘|내일|모레|이번\s*주|다음\s*주|담주|금주|\d+\s*일/.test(q);
   if (!who && !all) return null;
   var r = cbSchRange(q), parts = [], say = [];
-  if (cbCan('att') || cbCan('appr') || roleIn('adm ceo fm lead')) {
+  if (cbCan('attsum') || cbCan('staff') || roleIn('adm ceo fm lead')) {
     var lv = cbLeaves(r.a, r.b);
     parts.push('<div style="margin-top:6px"><b>휴가자 ' + lv.length + '명·일</b>' + (lv.length ? cbList5(lv.slice(0, CB.full ? 99 : 10).map(function (x) { var s = staffOf(x[1]); return cbDayLb(x[0]) + ' ' + esc(s.name) + ' · ' + esc(x[2]) + (x[3] ? ' <span class="sub">(결재 중)</span>' : ''); })) : '<div class="sub">없음</div>') + '</div>');
     say.push(r.lb + ' 휴가자 ' + lv.length + '명');

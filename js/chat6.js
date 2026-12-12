@@ -15,6 +15,7 @@ function cbWhy(q, prev) {
     return { h: '<b>' + esc(w.no) + ' 끝나는 날 예측 근거</b>' + cbL6(['남은 계획 시간: 끝나지 않은 공정의 계획 시간 − 이미 기록한 작업 시간 = <b>' + f.left + '시간</b>', '하루 평균 작업 시간: 최근 2주 이 작업지시 작업 기록 ÷ 일하는 날 = <b>' + f.rate + '시간</b> (기록이 없으면 회사 전체 평균으로 봄)', '외주 공정은 하나에 3일로 봄', '남은 시간 ÷ 하루 평균 → 일하는 날만 세어 <b>' + f.end + '</b>' + (w.due ? ' (납기 ' + w.due + ', ' + (f.late > 0 ? f.late + '일 늦음' : '맞춤') + ')' : '')]) + '<div class="sub">작업일보를 꼬박꼬박 넣을수록 정확해집니다.</div>', say: '남은 ' + f.left + '시간을 하루 평균 ' + f.rate + '시간으로 나눠 계산했습니다.' };
   }
   var st = cbStaffAll(src)[0] || (/내\s|나의|제\s/.test(src) && ME && staffOf(ME.staff));
+  if (st && !(ME && st.id === ME.staff) && !cbCan('staff')) return cbNo('staff');
   if (/연차|휴가/.test(src) && st) {
     var e = lvEntitle(st); if (!e) return { h: esc(st.name) + '님은 입사일이 없어 연차를 계산할 수 없습니다. 직원 정보에 입사일을 넣어 주세요.' };
     var u = lvUsed(st, e.from, e.to);
@@ -59,7 +60,7 @@ function cbVs(q) {
   if (!/비교|랑|하고|와\s|과\s|vs|대비/i.test(q)) return null;
   var ss = cbStaffAll(q);
   if (ss.length >= 2 && /연차|휴가|근무|출근|교육/.test(q)) {
-    if (!cbCan('staff') && !cbCan('att')) return cbNo('staff');
+    if (!cbCan('staff') && !cbCan('attsum')) return cbNo('staff');
     var mon = today().slice(0, 8) + '01';
     return { h: '<b>' + ss.slice(0, 4).map(function (s) { return esc(s.name); }).join(' · ') + ' 비교</b><table class="t" style="margin-top:6px"><tbody><tr><th></th><th>남은 연차</th><th>이번 달 출근</th><th>연장</th></tr>' + ss.slice(0, 4).map(function (s) { var e = lvEntitle(s), u = e ? lvUsed(s, e.from, e.to) : 0, sm = attSum(attRange(s.id, mon, today())); return '<tr><td>' + esc(s.name) + '</td><td>' + (e ? (e.days - u) + '일' : '-') + '</td><td>' + sm.days + '일</td><td>' + Math.round(sm.ot / 60) + '시간</td></tr>'; }).join('') + '</tbody></table>', say: ss.map(function (s) { return s.name; }).join(', ') + ' 비교입니다.' };
   }

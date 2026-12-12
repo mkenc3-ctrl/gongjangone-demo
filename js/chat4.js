@@ -71,7 +71,7 @@ function cbFind(q) {
 /* ---------- 요약 보고문 (자료로 문장을 지음) ---------- */
 function cbReport(q) {
   if (!/(요약|보고서?|보고문|정리|브리핑)/.test(q) || !/(써|쓰|만들|작성|해\s*줘|줘|알려)/.test(q) || /아침\s*보고/.test(q)) return null;
-  if (!cbCan('brief') && !cbCan('prod')) return cbNo('brief');
+  if (!cbCan('brief')) return cbNo('brief');
   var r = cbRange(q), g = 0, b = 0, hrs = 0, sales = 0, nShip = 0, nf = 0, apDone = 0, nc = 0, bad = {};
   L('prod').forEach(function (p) { if (p.date >= r.from && p.date <= r.to) { g += p.good || 0; b += p.bad || 0; hrs += p.hrs || 0; if (p.bad) { var w = byId('wo', p.wo) || {}; bad[w.code || '기타'] = (bad[w.code || '기타'] || 0) + p.bad; } } });
   L('ship').forEach(function (x) { if (x.status === 'done' && x.date >= r.from && x.date <= r.to) { sales += shipAmt(x).sup; nShip++; } });

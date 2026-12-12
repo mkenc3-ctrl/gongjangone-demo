@@ -132,6 +132,7 @@ function cbAct(q) {
     if (!cbCan('appr')) return cbNo('appr');
     var s = cbStaffIn(q) || (ME && staffOf(ME.staff)), dt = cbDates(q), ty = /반차/.test(q) ? (/오후/.test(q) ? '오후 반차' : '오전 반차') : /병가/.test(q) ? '병가' : '연차';
     var tys = typeof leaveTypes === 'function' ? leaveTypes() : []; if (/반차/.test(ty) && !tys.some(function (x) { return /반차/.test(x); })) ty = '반차';
+    if (s && ME && s.id !== ME.staff && !SOLO && !roleIn('adm ceo fm lead')) return { h: '다른 사람의 휴가는 본인이나 반장·관리자가 신청합니다. 내 휴가는 「12월 20일 연차 신청」처럼 이름 없이 말해 주세요.' };
     if (!s) return { h: '누구의 휴가인지 이름을 넣어 주세요. 예) 「최영호 12월 20일 연차 신청」' };
     if (!dt) return { h: esc(s.name) + '님 ' + ty + ' 날짜를 알려 주세요. 예) 「12월 20일」, 「내일」, 「12월 22일~24일」' };
     var days = 0; for (var d = dt.from; d <= dt.to; d = addDays(d, 1)) if (!isHol(d)) days++; if (/반차/.test(ty)) days = days / 2;
