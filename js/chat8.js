@@ -67,7 +67,7 @@ function cbMore8(q) {
   // 반려·내가 올린 결재
   if (/결재/.test(q) && /반려|거절|돌려/.test(q)) {
     if (!cbCan('appr')) return cbNo('appr');
-    var rj = L('appr').filter(function (a) { return a.status === 'no'; }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; });
+    var rj = L('appr').filter(function (a) { return a.status === 'no' && cbApSee(a); }).sort(function (a, b) { return (a.at || '') < (b.at || '') ? 1 : -1; });
     return { h: '<b>반려된 결재 ' + rj.length + '건</b>' + (rj.length ? cbL8(rj.slice(0, 8).map(function (a) { return esc((a.kind || '') + ' · ' + (a.title || '')) + ' <span class="sub">' + esc(userName(a.by)) + '</span>'; })) : '<div class="sub">없음</div>') + cbLink('appr') };
   }
   if (/(내가|제가)\s*(올린|낸|신청한|요청한)\s*(결재|문서|휴가|구매)/.test(q) && ME) {

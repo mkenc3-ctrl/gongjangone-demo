@@ -53,6 +53,7 @@ function cbTrend(q) {
 }
 
 /* ---------- 전체 기록 검색 ---------- */
+function cbApSee(x) { return SOLO || roleIn('adm ceo fm') || (!!ME && (x.by === ME.id || (x.line || []).some(function (l) { return l.u === ME.id; }))); }   // 결재 문서: 올린 사람·결재선·관리자만
 function cbFind(q) {
   var m = q.match(/^(.+?)\s*(?:관련(?:된)?\s*(?:기록|것|자료)?|들어간\s*(?:기록|것|자료)?|이\s*들어간|가\s*들어간)?\s*(?:찾아\s*줘|찾아|검색해?\s*줘?|검색)\s*$/);
   if (!m) return null; var w = m[1].replace(/^(기록에서|전체에서|자료에서)\s*/, '').replace(/(을|를|이|가)$/, '').trim(); if (w.length < 2) return null;
@@ -63,7 +64,7 @@ function cbFind(q) {
   L('cust').forEach(function (x) { if (has(x.name) || has(x.person)) add('sales', '거래처', x.name + ' · ' + (x.kind || ''), 'sales'); });
   L('notice').forEach(function (x) { if (has(x.title) || has(x.body)) add('notice', '공지', String(x.at || '').slice(0, 10) + ' ' + (x.title || ''), 'notice/' + x.id); });
   L('ncr').forEach(function (x) { if (has(x.code) || has(x.type) || has(x.cause) || has(x.act)) add('qc', '부적합', (x.date || '') + ' ' + (x.code || '') + ' ' + (x.type || ''), 'qc'); });
-  L('appr').forEach(function (x) { if (has(x.title) || has(x.body) || has(x.no)) add('appr', '결재', (x.no || '') + ' ' + (x.title || ''), 'appr/d/' + x.id); });
+  L('appr').filter(cbApSee).forEach(function (x) { if (has(x.title) || has(x.body) || has(x.no)) add('appr', '결재', (x.no || '') + ' ' + (x.title || ''), 'appr/d/' + x.id); });
   L('equip').forEach(function (x) { if (has(x.name) || has(x.code) || has(x.model)) add('equip', '설비', x.name, 'equip'); });
   L('eqfail').forEach(function (x) { if (has(x.symptom) || has(x.fix)) add('equip', '고장 기록', String(x.at || '').slice(0, 10) + ' ' + ((byId('equip', x.eq) || {}).name || '') + ' · ' + (x.symptom || ''), 'equip'); });
   if (typeof sdCanSee === 'function') L('secdoc').filter(sdCanSee).forEach(function (x) { if (has(x.title) || has(x.no)) add('secdoc', '대외비 문서', x.no + ' ' + x.title, 'secdoc'); });
