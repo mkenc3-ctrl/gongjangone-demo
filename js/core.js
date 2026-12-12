@@ -89,6 +89,8 @@ var NAV = [
   ['secdoc', '대외비 문서 대장', 'lock', 'lead adm fm ceo', '보안'],
   ['secout', '자료 반출입', 'shield', 'lead adm fm ceo', '보안'],
   ['secrep', '보안 점검 보고서', 'check', 'adm ceo', '보안'],
+  ['brief', '아침 보고', 'doc', 'adm fm ceo', '오늘'],
+  ['pmplan', '예방정비 계획표', 'wrench', 'lead adm fm ceo', '품질'],
   ['ai', '사내 AI', 'star', 'adm fm ceo', '보안'],
   ['import', '처음 자료 넣기', 'down', 'adm ceo', '설정'],
   ['setup', '기본 설정', 'gear', 'adm ceo', '설정'],
@@ -248,6 +250,7 @@ function soonCard(title, what) { return '<div class="card soon"><h3>' + esc(titl
 // 엑셀(CSV) 내보내기 — 회계 프로그램·세무사무소로 넘길 수 있게 머리글 1줄 + 숫자는 쉼표 없이
 function csvDown(name, rows) {
   var s = '﻿' + rows.map(function (r) { return r.map(function (c) { c = c == null ? '' : String(c); if (/^[=+@\t\r]/.test(c) || (/^-/.test(c) && isNaN(+c.replace(/,/g, '')))) c = "'" + c;   /* 엑셀이 수식으로 실행하지 않게 */ return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\r\n');
+  if (window.CSV_CAP) { window.CSV_CAP[name] = s; return; }   // 묶음 만들 때는 파일로 받지 않고 모음
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv;charset=utf-8' })); a.download = name + '.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
 }
 // 체험판 비밀번호 확인용 간단 해시 (서버판은 Supabase 로그인으로 바뀜)

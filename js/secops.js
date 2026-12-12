@@ -28,8 +28,8 @@ function soMgr(u) { u = u || ME; var c = S.cfg.secRoles || {}; return roleIn('ad
 function soCanApprove(x) { return soMgr() && x.by !== ME.id; }
 function soNeedBack(x) { return /USB|CD|노트북|외장|출력물/.test(x.media); }
 function soLate(x) { return x.status === 'out' && x.ret && x.ret < today(); }
-function soList() { return L('secout').sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
-function soMine() { return soMgr() ? soList() : soList().filter(function (x) { return x.by === ME.id; }); }
+function sxList() { return L('secout').sort(function (a, b) { return a.at < b.at ? 1 : -1; }); }
+function soMine() { return soMgr() ? sxList() : sxList().filter(function (x) { return x.by === ME.id; }); }
 function soHist(x, act, note) { x.hist = x.hist || []; x.hist.push({ at: nowIso(), by: ME.id, act: act, note: note || '' }); }
 function soTodo() {
   if (!ME || !soMgr()) return [];
@@ -46,7 +46,7 @@ V.secout = function (arg) {
   var tb = function (k, lb) { return '<a class="' + (f === k ? 'on' : '') + '" onclick="go(\'secout/' + k + '\')">' + lb + '</a>'; };
   var h = '<div class="tabs">' + tb('all', '전체') + tb('req', '승인 대기' + (cnt('req') ? ' (' + cnt('req') + ')' : '')) + tb('out', '반출 중' + (cnt('out') ? ' (' + cnt('out') + ')' : '')) + '</div>';
   h += '<div class="note">회사 자료를 USB·출력물·사외 메일 등으로 밖에 낼 때는 먼저 신청하고, 보안담당관(또는 관리자·대표)이 승인한 뒤 내보냅니다. 회수할 매체는 돌려받으면 「회수·파기 확인」을 누릅니다. 기록은 지울 수 없습니다.' + (secMode() ? ' 휴대폰은 사내망에 연결하지 않으므로 반출 매체로 쓰지 않습니다.' : '') + '</div>';
-  h += '<div class="bar"><button class="btn pri" onclick="soNew()">' + ic('plus') + '반출 신청</button><span class="sp"></span>' + (soMgr() ? '<button class="btn" onclick="go(\'secout/p\')">' + ic('print') + '반출입 대장 인쇄</button><button class="btn" onclick="soCsv()">' + ic('down') + 'CSV</button>' : '') + '</div>';
+  h += '<div class="bar"><button class="btn pri" onclick="soNew()">' + ic('plus') + '반출 신청</button><span class="sp"></span>' + (soMgr() ? '<button class="btn" onclick="go(\'secout/p\')">' + ic('print') + '반출입 대장 인쇄</button><button class="btn" onclick="sxCsv()">' + ic('down') + 'CSV</button>' : '') + '</div>';
   var show = f === 'all' ? rs : rs.filter(function (x) { return x.status === f; });
   h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>번호</th><th>신청일</th><th>신청자</th><th>자료</th><th>등급</th><th>매체·받는 곳</th><th>회수 기한</th><th>상태</th><th></th></tr></thead><tbody>' +
     (show.length ? show.map(soRow).join('') : '<tr><td colspan="9">' + empty('기록 없음') + '</td></tr>') + '</tbody></table></div></div>';
@@ -71,9 +71,9 @@ function soNew() {
     fld('회수 기한', inp('soR', addDays(today(), 3), { type: 'date' }), { hint: '돌려받을 매체(USB·출력물 등)만. 사외 메일은 비워 둡니다' }) +
     fld('목적', inp('soP', '', { ph: '예) 납품 서류 제출' }), { req: 1, cls: 'w2' }) +
     '</div><div class="note w">대외비(2등급) 자료는 고객사 승인 문서가 있어야 반출할 수 있습니다. 고객사 보안 조항을 먼저 확인하세요.</div>' +
-    '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="soSave()">' + ic('check') + '신청</button></div>');
+    '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="sxSave()">' + ic('check') + '신청</button></div>');
 }
-function soSave() {
+function sxSave() {
   var n = val('soN').trim(), d = val('soD').trim(), p = val('soP').trim(), m = val('soM');
   if (!n || !d || !p) { toast('자료 이름·받는 곳·목적을 넣어 주세요'); return; }
   if (/메일|전송/.test(m) && val('soL') === '2' && !confirm('대외비 자료를 사외 메일로 보내는 것은 보통 금지입니다. 고객사 승인이 있을 때만 신청하세요. 계속할까요?')) return;
@@ -90,13 +90,13 @@ function soAct(id, st) {
   x.status = st; soHist(x, SO_ST[st][1], note.trim ? note.trim() : note); put('secout', x);
   chg('secout', x.id, '자료 반출 ' + SO_ST[st][1] + ' ' + x.no, note); save(); toast(SO_ST[st][1]); render();
 }
-function soCsv() {
+function sxCsv() {
   var rows = [['번호', '신청 시각', '신청자', '자료', '등급', '매체', '받는 곳', '목적', '회수 기한', '상태', '처리 기록']];
-  soList().forEach(function (x) { rows.push([x.no, x.at.replace('T', ' ').slice(0, 16), userName(x.by), x.name, ({ '2': '대외비', '3': '사내 한정', '4': '일반' })[x.lv], x.media, x.dest, x.purpose, x.ret, SO_ST[x.status][1], (x.hist || []).map(function (h) { return h.at.slice(0, 16).replace('T', ' ') + ' ' + userName(h.by) + ' ' + h.act + (h.note ? '(' + h.note + ')' : ''); }).join(' / ')]); });
+  sxList().forEach(function (x) { rows.push([x.no, x.at.replace('T', ' ').slice(0, 16), userName(x.by), x.name, ({ '2': '대외비', '3': '사내 한정', '4': '일반' })[x.lv], x.media, x.dest, x.purpose, x.ret, SO_ST[x.status][1], (x.hist || []).map(function (h) { return h.at.slice(0, 16).replace('T', ' ') + ' ' + userName(h.by) + ' ' + h.act + (h.note ? '(' + h.note + ')' : ''); }).join(' / ')]); });
   csvDown('자료반출입대장_' + today(), rows);
 }
 function soPrint() {
-  var rs = soList().slice().reverse();
+  var rs = sxList().slice().reverse();
   var h = '<div class="bar noprint"><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄</button></div><div class="doc"><h2 style="text-align:center">자료 반출입 관리 대장</h2><div class="sub" style="text-align:center;margin-bottom:10px">' + esc(S.co.name || '') + ' · 출력 ' + today() + '</div>' +
     '<table class="t"><thead><tr><th>번호</th><th>신청일</th><th>신청자</th><th>자료·목적</th><th>등급</th><th>매체·받는 곳</th><th>승인자</th><th>반출일</th><th>회수·파기</th></tr></thead><tbody>' +
     (rs.length ? rs.map(function (x) {
@@ -149,7 +149,7 @@ function srData(P) {
 V.secrep = function (arg) {
   if (!soMgr()) return { title: '보안 점검 보고서', html: empty('관리자·대표·보안담당관만 볼 수 있습니다') };
   var p = arg || today().slice(0, 7), D = srData(srPeriod(p)), P = D.P;
-  var bar = '<div class="bar noprint"><select style="width:auto" onchange="go(\'secrep/\'+this.value)">' + sel(srOpts(), p) + '</select><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄</button><button class="btn" onclick="srCsv(\'' + p + '\')">' + ic('down') + 'CSV</button><span class="sub">기간을 고르면 기록에서 자동으로 채웁니다 · 판정은 참고용</span></div>';
+  var bar = '<div class="bar noprint"><select style="width:auto" onchange="go(\'secrep/\'+this.value)">' + sel(srOpts(), p) + '</select><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄</button><button class="btn" onclick="srCsv(\'' + p + '\')">' + ic('down') + 'CSV</button><button class="btn" onclick="srZip(\'' + p + '\')">' + ic('down') + '감사 묶음(zip)</button><button class="btn" onclick="lockEdit()">' + ic('lock') + '자동 잠금 ' + (lockMin() ? lockMin() + '분' : '끔') + '</button><span class="sub">기간을 고르면 기록에서 자동으로 채웁니다 · 판정은 참고용</span></div>';
   var tr = function (a) { return '<tr>' + a.map(function (v) { return '<td>' + v + '</td>'; }).join('') + '</tr>'; };
   var bad = D.chk.filter(function (c) { return !c[0]; }).length;
   var h = '<div class="doc"><h2 style="text-align:center;margin-bottom:4px">정보보안 점검 보고서</h2><div class="sub" style="text-align:center;margin-bottom:14px">' + esc(S.co.name || '') + ' · 점검 기간 ' + P.from + ' ~ ' + P.to + ' (' + P.label + ') · 작성 ' + today() + ' ' + esc(ME.name) + '</div>';
@@ -241,3 +241,45 @@ function aiPing() {
     .then(function (j) { var ms = (j.models || []).map(function (m) { return m.name; }), want = aiCfg().model || 'qwen2.5:7b'; e.innerHTML = '<span class="tag ok">연결됨</span> 모델 ' + ms.length + '개' + (ms.indexOf(want) < 0 ? ' — <b style="color:#b91c1c">' + esc(want) + ' 없음</b> (AI 서버에서 받아 두세요)' : ''); })
     .catch(function (x) { e.innerHTML = '<span class="tag bad">연결 안 됨</span> ' + esc(x.message || x) + ' — AI 서버 전원·주소·OLLAMA_ORIGINS 설정 확인'; });
 }
+
+/* ---------- 보안 감사 대비 묶음 (zip): 보고서 + 접속·변경·계정·반출입·대외비 대장 CSV ---------- */
+function srZip(p) {
+  var go2 = function () {
+    var cap = window.CSV_CAP = {}, z = new JSZip(), P = srPeriod(p);
+    try {
+      accCsv(); if (typeof sxCsv === 'function') sxCsv(); if (typeof sdCsv === 'function') sdCsv(); srCsv(p);
+      var ch = [['시각', '누가', '자료', '번호', '무엇', '이유']]; L('chg').forEach(function (x) { var d = String(x.at || '').slice(0, 10); if (d >= P.from && d <= P.to) ch.push([String(x.at).replace('T', ' '), userName(x.by), x.coll, x.ref, x.what, x.why || '']); }); csvDown('변경기록', ch);
+      var us = [['아이디', '이름', '역할', '직원 연결', '보안 역할', '사용', '만든 날']]; L('_user').forEach(function (u) { us.push([u.login || u.id, u.name, t('role_' + u.role), u.staff ? staffName(u.staff) : '', typeof secRoleName === 'function' ? secRoleName(u).replace(/^\s*·\s*/, '') : '', u.off ? '중지' : '사용', String(u.at || '').slice(0, 10)]); }); csvDown('계정권한', us);
+    } finally { window.CSV_CAP = null; }
+    Object.keys(cap).forEach(function (k) { z.file(k.replace(/[\\/:*?"<>|]/g, '_') + '.csv', cap[k]); });
+    z.file('00_보안점검보고서_' + P.label + '.html', '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>정보보안 점검 보고서</title><style>body{font-family:"Malgun Gothic",sans-serif;max-width:900px;margin:20px auto;font-size:14px}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:4px 6px;text-align:left}.noprint,.bar{display:none}.sub{color:#555;font-size:12px}svg{display:none}</style></head><body>' + V.secrep(p).html + '</body></html>');
+    z.file('00_안내.txt', '﻿' + (S.co.name || '') + ' 보안 감사 대비 묶음\r\n점검 기간: ' + P.from + ' ~ ' + P.to + ' (' + P.label + ')\r\n만든 때: ' + nowIso().replace('T', ' ') + ' / ' + (ME ? ME.name : '') + '\r\n\r\n00_보안점검보고서 : 인쇄해 서명\r\n접속기록 : 로그인·로그아웃·실패·화면 잠김 (고칠 수 없음)\r\n변경기록 : 이 기간 자료 고친 기록\r\n계정권한 : 지금 계정·역할·보안 역할\r\n반출입·대외비 문서 대장 : 지금 대장 전체\r\n');
+    chg('secrep', p, '감사 묶음 내려받음', P.label);
+    return z.generateAsync({ type: 'blob' }).then(function (b) { SRZIP_LAST = { n: Object.keys(z.files).length, size: b.size }; var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = '보안감사묶음_' + P.label.replace(/\s/g, '') + '_' + today() + '.zip'; document.body.appendChild(a); a.click(); setTimeout(function () { a.remove(); }, 500); toast('감사 묶음을 내려받았습니다'); });
+  };
+  if (window.JSZip) return go2();
+  var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'); s.onload = go2; s.onerror = function () { toast('압축 도구를 불러오지 못했습니다'); }; document.head.appendChild(s);
+}
+var SRZIP_LAST = null;
+
+/* ---------- 자리 비우면 화면 자동 잠금 (보안 회사는 기본 10분) ---------- */
+function lockMin() { var v = S.cfg.lockMin; return v != null ? +v : (typeof secMode === 'function' && secMode() ? 10 : 0); }
+function lockEdit() {
+  var v = prompt('몇 분 동안 아무것도 안 누르면 화면을 잠글까요? (0 = 끔)', String(lockMin())); if (v === null) return;
+  v = Math.max(0, Math.min(240, +v || 0)); S.cfg.lockMin = v; chg('cfg', 'lockMin', '자동 잠금 ' + (v ? v + '분' : '끔')); save(); toast(v ? v + '분 뒤 자동 잠금' : '자동 잠금을 껐습니다'); render();
+}
+var LOCK = { t: Date.now(), on: false };
+['mousemove', 'keydown', 'mousedown', 'touchstart', 'wheel'].forEach(function (e) { document.addEventListener(e, function () { if (!LOCK.on) LOCK.t = Date.now(); }, { passive: true, capture: true }); });
+function lockCheck() {
+  if (LOCK.on || typeof ME === 'undefined' || !ME || !S || !S.cfg) return; var m = lockMin(); if (!m) return;
+  if (Date.now() - LOCK.t < m * 60000) return;
+  LOCK.on = true; if (typeof accLog === 'function') accLog('화면 잠김', ME.id, m + '분 동안 사용 없음');
+  if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); if (typeof cbClose === 'function' && CB.open) cbClose();
+  if (!SOLO) { logout(); LOCK.on = false; toast('자리를 비워 로그아웃했습니다'); return; }   // 1인 1계정: 다시 로그인
+  var d = document.createElement('div'); d.id = 'lockScr';
+  d.style.cssText = 'position:fixed;inset:0;z-index:2000;background:#1A2B3A;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px';
+  d.innerHTML = '<div style="font-size:26px;font-weight:700">화면이 잠겼습니다</div><div style="color:#C9D2DE">' + m + '분 동안 사용하지 않아 자료를 가렸습니다 · ' + esc(S.co.name || '') + '</div><button class="btn pri" onclick="lockOff()">다시 열기</button>';
+  document.body.appendChild(d);
+}
+setInterval(lockCheck, 15000);
+function lockOff() { var d = document.getElementById('lockScr'); if (d) d.remove(); LOCK.on = false; LOCK.t = Date.now(); if (typeof accLog === 'function') accLog('잠금 해제', ME.id, ''); }

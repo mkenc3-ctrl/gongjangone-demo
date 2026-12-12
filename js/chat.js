@@ -104,6 +104,7 @@ var CB_DATA = [
   }],
   [/연차|남은\s*휴가|휴가\s*며칠/, 'staff', function (q) {
     var st = activeStaff(), hit = st.filter(function (s) { return s.name && q.indexOf(s.name) >= 0; });
+    if (!hit.length && typeof cbFuzzyName === 'function') { var fz = cbFuzzyName(q, st, 'name'); if (fz) hit = [fz]; }
     if (!hit.length) return { h: '누구의 연차인지 이름을 같이 적어 주세요. 예) 「' + esc((st[0] || {}).name || '홍길동') + ' 연차」' + cbLink('staff') };
     return { h: cbList(hit, function (s) { var e = lvEntitle(s); if (!e) return esc(s.name) + ' — 입사일이 없어 계산할 수 없습니다.'; var u = lvUsed(s, e.from, e.to); return '<b>' + esc(s.name) + '</b> 연차 ' + e.days + '일 중 ' + u + '일 사용, <b>남은 ' + (e.days - u) + '일</b> <span class="sub">(' + esc(e.kind) + ', ' + e.from + '~' + e.to + ')</span>'; }) + cbLink('staff'),
       say: hit.map(function (s) { var e = lvEntitle(s); return e ? s.name + ' 남은 연차 ' + (e.days - lvUsed(s, e.from, e.to)) + '일' : ''; }).join('. ') };

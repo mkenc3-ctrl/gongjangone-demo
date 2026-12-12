@@ -137,11 +137,11 @@ function cardFoldSetup() {
 
 /* ---------- 묶은 메뉴 (2026-12-10) ---------- */
 var HUBS = [
-  { label: '업무 현황', icon: 'home', items: ['home'] },
+  { label: '업무 현황', icon: 'home', items: ['home', 'brief'] },
   { label: '공지·지시', icon: 'mega', items: ['notice'] },
   { label: '생산', icon: 'box', items: ['work', 'prod', 'close', 'month', 'bom'] },
   { label: '영업·자재', icon: 'truck', items: ['sales', 'stock', 'buy', 'stmt', 'req'] },
-  { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'insp', 'equip', 'safety', 'eqfail', 'mysafe'] },
+  { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'insp', 'equip', 'pmplan', 'safety', 'eqfail', 'mysafe'] },
   { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
   { label: '기존 자료 올리기', icon: 'down', items: ['archive'] },
   { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport'] },
