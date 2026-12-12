@@ -43,6 +43,8 @@ function cbPerf(q) {
   if (/어제/.test(q)) { a = t = addDays(today(), -1); lb = '어제'; }
   else if (/이번\s*주|금주/.test(q)) { var d = new Date(today() + 'T00:00:00'), k = (d.getDay() + 6) % 7; a = addDays(today(), -k); lb = '이번 주'; }
   else if (/이번\s*달|이달|월간/.test(q)) { a = today().slice(0, 8) + '01'; lb = '이번 달'; }
+  else if (/올해|금년|(20\d\d)\s*년?/.test(q)) { var yy = (q.match(/(20\d\d)/) || [0, today().slice(0, 4)])[1]; a = yy + '-01-01'; t = yy === today().slice(0, 4) ? today() : yy + '-12-31'; lb = yy + '년'; }
+  else if (/지난\s*달|저번\s*달|전월/.test(q)) { var d1 = new Date(+today().slice(0, 4), +today().slice(5, 7) - 2, 1); a = d1.getFullYear() + '-' + String(d1.getMonth() + 1).padStart(2, '0') + '-01'; t = addDays(today().slice(0, 8) + '01', -1); lb = '지난달'; }
   var me = myStaff(), team = /우리\s*(반|팀|라인)|반\s*실적|팀\s*실적|라인\s*실적/.test(q), mine = !team && (/(^|\s)(내|나|제|저)\s*(실적|생산량|작업\s*량)|^(내|나|제|저)\s/.test(q) || (!cbCan('prod') && !team));
   var ps = L('prod').filter(function (p) { return p.date >= a && p.date <= t; }), who = '';
   if (mine) { if (!me) return { h: '내 계정에 직원 정보가 연결되어 있지 않습니다.' }; ps = ps.filter(function (p) { return p.staff === me.id; }); who = esc(me.name) + '님 '; }

@@ -32,7 +32,7 @@ function cbSched(q) {
   var r = cbSchRange(q), parts = [], say = [];
   if (cbCan('attsum') || cbCan('staff') || roleIn('adm ceo fm lead')) {
     var lv = cbLeaves(r.a, r.b);
-    parts.push('<div style="margin-top:6px"><b>휴가자 ' + lv.length + '명·일</b>' + (lv.length ? cbList5(lv.slice(0, CB.full ? 99 : 10).map(function (x) { var s = staffOf(x[1]); return cbDayLb(x[0]) + ' ' + esc(s.name) + ' · ' + esc(x[2]) + (x[3] ? ' <span class="sub">(결재 중)</span>' : ''); })) : '<div class="sub">없음</div>') + '</div>');
+    parts.push('<div style="margin-top:6px"><b>휴가자 ' + lv.length + (r.a === r.b ? '명' : '건 <span class="sub">(사람×날)</span>') + '</b>' + (r.a === r.b && isHol(r.a) ? ' <span class="sub">· 회사 쉬는 날</span>' : '') + (lv.length ? cbList5(lv.slice(0, CB.full ? 99 : 10).map(function (x) { var s = staffOf(x[1]); return cbDayLb(x[0]) + ' ' + esc(s.name) + ' · ' + esc(x[2]) + (x[3] ? ' <span class="sub">(결재 중)</span>' : ''); })) : '<div class="sub">없음</div>') + '</div>');
     say.push(r.lb + ' 휴가자 ' + lv.length + '명');
   }
   if (all) {
