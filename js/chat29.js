@@ -58,7 +58,7 @@ function cbMore29(q) {
     return { h: '<b>' + e.slice(5) + '까지 보내야 할 것 ' + a.length + '줄</b>' + (a.length ? cbList(a.slice(0, cbN()), function (x) { return x.l.due + ' ' + esc(custName(x.o.cust)) + ' · ' + esc((x.l.code || '') + ' ' + (x.l.name || '')) + ' <b>' + num(x.left) + '개</b>' + (x.l.due < t ? ' <b style="color:#B42318">지남</b>' : ''); }, Math.max(0, a.length - cbN())) : '<div>없습니다.</div>') + cbLink('sales') };
   }
   // 파이 · 떨어졌어
-  if (/[0-9.]+\s*파이/.test(q)) return cbAsk29(q.replace(/([0-9.]+)\s*파이/g, 'Ø$1') + (/재고|있|몇|남/.test(q) ? '' : ' 재고'));
+  if (/[0-9.]+\s*파이/.test(q)) return cbAsk29(q.replace(/([0-9.]+)\s*파이/g, 'Ø$1') + (/재고|있|몇|남|발주|주문/.test(q) ? '' : ' 재고'));
   var em = q.match(/^(.{1,14}?)\s*(이|가|은|는|도)?\s*(다\s*)?(떨어졌|떨어져|다\s*썼|바닥났|모자라|부족해)/);
   if (em && !/압력|온도|매출|사람|일손|실적|장갑|안전화|마스크|귀마개/.test(em[1])) {
     var nm = em[1].replace(/기름/, '절삭유').trim(), wk = ME && ME.role === 'wk', r = cbCan('stock') ? cbMore23(nm + ' 재고') : null;

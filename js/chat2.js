@@ -153,11 +153,20 @@ function cbAct(q) {
   if (/발주|주문/.test(q) && /\d/.test(q) && !/추천|부족/.test(q)) {
     if (!cbCan('buy')) return cbNo('buy');
     var U2 = q.toUpperCase(), it = L('item').find(function (i) { return i.code && U2.indexOf(i.code.toUpperCase()) >= 0; }) || L('item').find(function (i) { return i.name && i.name.length >= 3 && q.indexOf(i.name) >= 0; });
-    var qm = q.replace(it ? (it.code || '') : '', '').match(/(\d[\d,]*)\s*(개|장|ea|EA|본|kg|m|세트|박스)?/); var qty = qm ? +qm[1].replace(/,/g, '') : 0;
+    // 같은 이름이 여럿이면 규격으로 고르고, 그래도 여럿이면 묻는다 (엉뚱한 규격을 발주하지 않게)
+    var byCode = it && it.code && U2.indexOf(it.code.toUpperCase()) >= 0, sq = it && it.name ? q.split(it.name).join(' ') : q, spec = (sq.match(/(?:Ø|파이\s*|t|M)\s*[0-9]+(?:\.[0-9]+)?/gi) || []).concat((sq.match(/[0-9]+(?:\.[0-9]+)?\s*파이/g) || []).map(function (x) { return 'Ø' + parseFloat(x); })).map(function (x) { return x.replace(/\s/g, '').toUpperCase(); });
+    if (it && !byCode) {
+      var same = L('item').filter(function (i) { return i.name === it.name; }), hit = spec.length ? same.filter(function (i) { var sp = String(i.spec || '').replace(/\s/g, '').toUpperCase(); return spec.every(function (x) { return new RegExp('(^|[^0-9A-Z.])' + x.replace('.', '\\.') + '([^0-9.]|$)').test(sp); }); }) : same;
+      if (spec.length && !hit.length) return { h: esc(it.name) + '에 ' + esc(spec.join(' ')) + ' 규격이 없습니다. 있는 규격: ' + esc(same.slice(0, 8).map(function (i) { return i.code + ' ' + (i.spec || ''); }).join(', ')) };
+      if (hit.length > 1) return { h: esc(it.name) + '은(는) 규격이 여럿입니다. 규격이나 품번을 넣어 말해 주세요. 예) 「' + esc(hit[0].code) + ' 5개 발주」' + cbList(hit.slice(0, 8), function (i) { return esc(i.code + ' ' + (i.spec || '')); }, Math.max(0, hit.length - 8)) };
+      it = hit[0];
+    }
+    // 수량: 단위가 붙은 마지막 숫자, 없으면 따로 떨어진 숫자만 (S45C의 45, Ø20의 20을 수량으로 읽지 않게)
+    var qs0 = it ? q.replace(new RegExp((it.code || '~').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), ' ').split(it.name || '~').join(' ') : q, qa = qs0.match(/[0-9][0-9,]*\s*(개|장|ea|본|kg|세트|박스)/gi), qn = qa ? null : qs0.match(/(^|\s)([0-9][0-9,]*)(?=\s|$)/), qty = qa ? +qa[qa.length - 1].replace(/[^0-9]/g, '') : qn ? +qn[2].replace(/,/g, '') : 0;
     if (!it) return { h: '어떤 품목인지 품번이나 품목 이름을 넣어 주세요. 예) 「RM-0113 10개 발주」' };
     if (!(qty > 0)) return { h: esc(it.name) + ' 몇 개를 발주할까요?' };
     var v = byId('cust', it.vendor);
-    return cbPend('po', { i: it.id, q: qty }, '<b>발주서 초안</b> — ' + esc((it.code || '') + ' ' + it.name) + ' ' + num(qty) + (it.unit || '개') + ' · 거래처 ' + esc(v ? v.name : '(품목에 거래처 없음 — 발주서에서 고르세요)') + (it.price ? ' · 약 ' + cbMoney(it.price * qty) : '') + '<div class="sub">초안으로 만들고 발주서 화면을 엽니다. 보내기 전에 확인하세요.</div>');
+    return cbPend('po', { i: it.id, q: qty }, '<b>발주서 초안</b> — ' + esc((it.code || '') + ' ' + it.name + (it.spec ? ' ' + it.spec : '')) + ' · <b>' + num(qty) + (it.unit || '개') + '</b> · 거래처 ' + esc(v ? v.name : '(품목에 거래처 없음 — 발주서에서 고르세요)') + (it.price ? ' · 약 ' + cbMoney(it.price * qty) : '') + '<div class="sub">초안으로 만들고 발주서 화면을 엽니다. 보내기 전에 확인하세요.</div>');
   }
   // 공지
   var nm = q.match(/^(긴급\s*)?(공지|알림)\s*[:：]\s*(.+)$/);

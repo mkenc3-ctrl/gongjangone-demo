@@ -55,6 +55,8 @@ function cbMore38(q) {
     return { h: yk.length ? '<b>' + R1.lb + ' 작업이 멈춘 이유</b>' + cbList(yk.slice(0, 7), function (k) { return esc(k) + ' — <b>' + num(Math.round(Y[k] * 10) / 10) + un + '</b> (' + Math.round(Y[k] / ty * 100) + '%)'; }) + '<div class="sub">작업일보의 「멈춘 시간·이유」 기준</div>' : R1.lb + ' 작업일보에 적힌 멈춘 시간이 없습니다.<div class="sub">작업일보에 멈춘 시간과 이유를 적으면 여기서 큰 것부터 보입니다.</div>' };
   }
   if (/입사일?.{0,4}(오래|빠른|먼저)|오래\s*(다닌|일한)|근속\s*(긴|순)/.test(q)) { if (!cbCan('staff')) return cbNo('staff'); var os = activeStaff().filter(function (s) { return s.hire; }).sort(function (a, b) { return a.hire < b.hire ? -1 : 1; }); return { h: '<b>오래 다닌 순</b>' + cbList(os.slice(0, 8), function (s) { return esc(s.name) + ' — ' + s.hire + ' (' + Math.floor(dayDiff(s.hire, t) / 365.25) + '년)'; }, Math.max(0, os.length - 8)) }; }
+  if ((m = q.match(/^(출근|퇴근)\s*(처리|기록|체크|찍)/)) && q.length < 16 && !/누락|안\s*|몇|누구|방법|어떻게/.test(q)) return cbAnswer38(m[1]);
+  if (/요청/.test(q) && /[0-9]+\s*(개|장|본|켤레|박스|세트)/.test(q) && !/발주|결재/.test(q)) return cbCan('matreq') ? { h: '자재 요청은 화면에서 품목과 수량을 골라 올립니다. 자재 담당이 보고 내줍니다.' + cbLink('matreq') } : { h: '자재 요청은 현장 작업자가 휴대폰에서 올립니다. 사무실에서는 바로 발주할 수 있습니다. 예) 「RM-0113 5개 발주」' + (cbCan('buy') ? cbLink('buy') : '') };
   // 이어 묻기
   if (p) {
     if ((m = sh.match(/^(오늘|어제|이번\s*주|지난\s*주|저번\s*주|이번\s*달|지난\s*달|저번\s*달|다음\s*주|다음\s*달|올해|[0-9]{1,2}월)(은|는|엔)?$/)) && /입고|출고|주문|납기\s|납기$|오래\s*걸/.test(p) && !cbWoIn(p).length) { var b = p.replace(/오늘|어제|이번\s*주|지난\s*주|저번\s*주|이번\s*달|지난\s*달|저번\s*달|다음\s*주|다음\s*달|올해|[0-9]{1,2}월/g, '').replace(/\s+/g, ' ').trim(); var r1 = cbRun38(m[1].replace(/\s/g, '').replace(/^(이번|지난|저번|다음)/, '$1 ') + ' ' + b); return r1; }
