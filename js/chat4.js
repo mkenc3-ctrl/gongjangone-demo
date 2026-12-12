@@ -9,7 +9,12 @@ function cbMe(q) {
   var s = staffOf(ME.staff), k = m[4].replace(/\s/g, ''), t = today(), mon = t.slice(0, 8) + '01';
   if (/결재/.test(k)) { var ap = typeof apMine === 'function' ? apMine() : []; return { h: '<b>내가 결재할 문서 ' + ap.length + '건</b>' + cbList(ap, function (x) { return esc((x.no || '') + ' ' + (x.title || x.kind || '')) + ' <a href="#" onclick="cbGo(\'appr/d/' + x.id + '\');return false">열기</a>'; }) + cbLink('appr'), say: '내가 결재할 문서는 ' + ap.length + '건입니다.' }; }
   if (!s) return { h: '내 계정에 직원 정보가 연결되어 있지 않습니다. 설정 → 계정에서 직원을 연결해 주세요.' };
-  if (/연차|휴가/.test(k)) return cbAnswerBase(s.name + ' 연차');
+  if (/연차|휴가/.test(k)) {
+    if (cbCan('staff')) return cbAnswerBase(s.name + ' 연차');
+    var e = lvEntitle(s); if (!e) return { h: '입사일이 없어 연차를 계산할 수 없습니다. 사무실에 문의하세요.' };
+    var u = lvUsed(s, e.from, e.to);
+    return { h: '<b>' + esc(s.name) + '님 연차</b> ' + e.days + '일 중 ' + u + '일 사용, <b>남은 ' + (e.days - u) + '일</b> <span class="sub">(' + esc(e.kind) + ', ' + e.from + ' ~ ' + e.to + ')</span>', say: '남은 연차는 ' + (e.days - u) + '일입니다.' };
+  }
   if (/근무|출근/.test(k)) {
     var r = attRange(s.id, mon, t), sm = attSum(r), td = attOfStaff(s.id, t, t)[0];
     return { h: '<b>' + esc(s.name) + '님 이번 달 근무</b> (' + mon.slice(5) + ' ~ ' + t.slice(5) + ')' + cbList(['출근한 날 ' + sm.days + '일', '일한 시간 ' + (sm.work / 60).toFixed(1) + '시간', '연장 ' + (sm.ot / 60).toFixed(1) + '시간 · 야간 ' + (sm.night / 60).toFixed(1) + '시간', '오늘: ' + (td && td.in ? '출근 ' + String(td.in).slice(-5) + (td.out ? ' · 퇴근 ' + String(td.out).slice(-5) : ' · 근무 중') : '출근 기록 없음')], function (x) { return x; }) + cbLink('att'),
