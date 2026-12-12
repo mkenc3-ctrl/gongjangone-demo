@@ -33,6 +33,9 @@ function cbDraw() {
   var m = document.getElementById('cbMsg'); if (!m) return;
   m.innerHTML = CB.log.map(function (x) { return '<div class="cb' + x[0] + '">' + (x[0] === 'u' ? esc(x[1]) : x[1]) + '</div>'; }).join('');
   m.scrollTop = m.scrollHeight;
+  // 긴 답은 끝이 아니라 물음부터 보이게
+  var k = m.children, u = k.length - 1; while (u > 0 && CB.log[u] && CB.log[u][0] !== 'u') u--;
+  if (u > 0 && k[u] && k[u].getBoundingClientRect) { var y = k[u].getBoundingClientRect().top - m.getBoundingClientRect().top; if (y < 0) m.scrollTop += y - 8; }
 }
 function cbSend() { var i = document.getElementById('cbIn'); if (!i || !i.value.trim()) return; var q = i.value.trim(); i.value = ''; cbAsk(q); }
 function cbAsk(q) {
