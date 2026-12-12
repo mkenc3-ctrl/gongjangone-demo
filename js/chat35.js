@@ -45,7 +45,7 @@ function cbMore35(q) {
   var of = ask && CB_OF35.find(function (x) { return x[0].test(q); });
   if (of && !/몇\s*명|누구|사람/.test(q)) return { h: '<b>' + of[1] + '</b>' + cbList(of[2], function (x) { return x.replace('{n}', activeStaff().length); }) + (of[3] ? '<div class="sub">' + of[3] + ' · 참고용</div>' : '') };
   if (/계정.{0,5}(하나|추가|더|만들|새)/.test(q)) return mgr ? { h: '<b>계정 만들기</b>' + cbList(['직원 정보에 그 사람이 먼저 있어야 합니다', '설정 → 계정에서 직원을 고르고 역할 정하기', '처음 비밀번호로 들어가면 본인이 바꿈 — 한 사람 한 계정, 같이 쓰지 않기'], id) + (cbCan('set') ? cbLink('set', '설정') : '') } : { h: '계정은 시스템 관리자가 만듭니다.' };
-  if (/(프로그램|팩토리\s*ONE|이거).{0,6}(가격|얼마|요금|비용)|누가\s*만들|만든\s*사람|개발자|제작자/i.test(q) && !/제품|품번|LT|W2/.test(q)) return { h: '팩토리ONE은 <b>이상호</b>가 만든 프로그램입니다 (저작권 © 2026 이상호). 사용 조건은 만든 사람에게 물어봐 주세요.' };
+  if (/(프로그램|팩토리\s*ONE|이거).{0,6}(가격|얼마|요금|비용)|(프로그램|앱|챗봇|이거|팩토리\s*ONE).{0,8}(누가\s*만들|만든\s*사람)|개발자|제작자/i.test(q) && !/제품|품번|LT|W2/.test(q)) return { h: '팩토리ONE은 <b>이상호</b>가 만든 프로그램입니다 (저작권 © 2026 이상호). 사용 조건은 만든 사람에게 물어봐 주세요.' };
   return null;
 }
 var cbAnswer35 = cbAnswer;
