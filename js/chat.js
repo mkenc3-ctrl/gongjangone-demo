@@ -21,7 +21,7 @@ function cbOpen() {
   cbDraw(); setTimeout(function () { var i = document.getElementById('cbIn'); if (i) i.focus(); }, 50);
 }
 function cbClose() { CB.open = false; var d = document.getElementById('cbBox'); if (d) d.remove(); if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); }
-var CB_CHIPS = [['오늘 챙길 일', 'home'], ['재고 부족', 'stock'], ['오늘 출근', 'att'], ['결재 대기', 'appr'], ['이번 달 매출', 'sales'], ['이번 달 불량', 'qc'], ['체류 만료', 'foreign'], ['교정 기한', 'stock'], ['백업 방법', '']];
+var CB_CHIPS = [['시킬 수 있는 일', 'home'], ['오늘 챙길 일', 'home'], ['재고 부족', 'stock'], ['오늘 출근', 'att'], ['결재 대기', 'appr'], ['이번 달 매출', 'sales'], ['이번 달 불량', 'qc'], ['체류 만료', 'foreign'], ['교정 기한', 'stock'], ['백업 방법', '']];
 function cbKey(e) {
   var i = e.target;
   if (e.key === 'Enter' && !e.isComposing) { cbSend(); return; }

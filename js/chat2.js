@@ -263,7 +263,7 @@ function cbAgent(q, el) {
   CB.agentAct = '';
   chg('ai', 'chat', '사내 AI 챗봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
   var step = function () {
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: tools, stream: false, options: { temperature: 0.2 } }) })
+    return fetch(url, { method: 'POST', headers: aiHdr(), body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: tools, stream: false, options: { temperature: 0.2 } }) })
       .then(function (r) { if (!r.ok) throw new Error('AI 서버 응답 ' + r.status); return r.json(); })
       .then(function (j) {
         var m = j.message || {}; msgs.push(m);

@@ -60,7 +60,7 @@ cbAgent = function (q, el) {
   CB.agentAct = ''; CB.agentInfo = null; chg('ai', 'chat', '사내 AI 챗봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
   var ac = typeof AbortController === 'function' ? new AbortController() : null, lim = setTimeout(function () { if (ac) ac.abort(); }, (+c.limit || 120) * 1000), end = function () { clearTimeout(lim); };
   var step = function () {
-    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ac ? ac.signal : undefined, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: n < 5 ? tools : undefined, stream: false, keep_alive: '30m', options: { temperature: 0.1, num_ctx: +c.ctx || 16384 } }) })
+    return fetch(url, { method: 'POST', headers: aiHdr(), signal: ac ? ac.signal : undefined, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: n < 5 ? tools : undefined, stream: false, keep_alive: '30m', options: { temperature: 0.1, num_ctx: +c.ctx || 16384 } }) })
       .then(function (r) { if (r.status === 400 && !used.length) { CB.noTool = c.url + c.model; return null; } if (!r.ok) throw new Error('AI 서버 응답 ' + r.status + (r.status === 404 ? ' (모델 이름 확인)' : '')); return r.json(); })
       .then(function (j) {
         if (!j) return cbPlainAgent39(q, M, url, c, ac);   // 도구를 못 쓰는 모델
@@ -94,7 +94,7 @@ function cbPlainAgent39(q, M, url, c, ac) {
   var f = cbFacts39(q), t0 = Date.now(); CB.agentInfo = { used: f.used, bad: [], sec: 0 };
   if (!f.text.length) return Promise.resolve('이 물음에 맞는 회사 자료를 찾지 못했습니다. 품번·작업지시 번호·기간을 넣어 다시 물어보세요.');
   var pr = '아래 [자료]만 보고 [물음]에 한국어로 답하세요. 결론을 먼저 한 문장으로 쓰고, 이유를 짧은 문장 3개 안으로 쓰세요. 자료에 있는 숫자와 번호만 그대로 옮기고, 없는 것은 쓰지 마세요. 직접 계산하지 마세요.\n\n[자료]\n' + f.text.map(function (x) { return cbMaskTo(x, M); }).join('\n---\n') + '\n\n[물음]\n' + cbMaskTo(q, M);
-  return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ac ? ac.signal : undefined, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: [{ role: 'user', content: pr }], stream: false, keep_alive: '30m', options: { temperature: 0.1, num_ctx: 4096, num_predict: 350 } }) })
+  return fetch(url, { method: 'POST', headers: aiHdr(), signal: ac ? ac.signal : undefined, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: [{ role: 'user', content: pr }], stream: false, keep_alive: '30m', options: { temperature: 0.1, num_ctx: 4096, num_predict: 350 } }) })
     .then(function (r) { if (!r.ok) throw new Error('AI 서버 응답 ' + r.status + (r.status === 404 ? ' (모델 이름 확인)' : '')); return r.json(); })
     .then(function (j) { return cbFin39(String((j.message || {}).content || ''), M, f.text.concat([q, today()]), f.used, t0) + '\n\n[프로그램 자료 — 숫자는 이것이 맞습니다]\n' + f.text.slice(0, 4).map(function (x) { return x.split('\n').slice(0, 4).join('\n'); }).join('\n'); });
 }

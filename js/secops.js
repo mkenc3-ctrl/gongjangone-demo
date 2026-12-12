@@ -237,7 +237,7 @@ function aiQAsk() {
 }
 function aiPing() {
   var e = document.getElementById('aiPing'); e.textContent = '확인 중…';
-  fetch(aiCfg().url.replace(/\/+$/, '') + '/api/tags').then(function (r) { if (!r.ok) throw new Error('응답 ' + r.status); return r.json(); })
+  fetch(aiCfg().url.replace(/\/+$/, '') + '/api/tags', { headers: aiHdr() }).then(function (r) { if (!r.ok) throw new Error('응답 ' + r.status); return r.json(); })
     .then(function (j) { var ms = (j.models || []).map(function (m) { return m.name; }), want = aiCfg().model || 'qwen2.5:7b'; e.innerHTML = '<span class="tag ok">연결됨</span> 모델 ' + ms.length + '개' + (ms.indexOf(want) < 0 ? ' — <b style="color:#b91c1c">' + esc(want) + ' 없음</b> (AI 서버에서 받아 두세요)' : ''); })
     .catch(function (x) { e.innerHTML = '<span class="tag bad">연결 안 됨</span> ' + esc(x.message || x) + ' — AI 서버 전원·주소·OLLAMA_ORIGINS 설정 확인'; });
 }

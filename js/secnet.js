@@ -30,6 +30,7 @@ function secPickFields(cat) {   // 올리기 창에 들어가는 칸 (보안 회
 
 /* ---------- 사내 AI (보고서 6장·7-2) : Ollama 내부 주소만 ---------- */
 function aiCfg() { return S.cfg.ai || {}; }
+function aiHdr() { var h = { 'Content-Type': 'application/json' }; return aiCfg().relay && typeof nasHdr === 'function' ? nasHdr(h) : h; }   // NAS가 이어 줄 때는 접속 키도
 function aiOn() { return !!aiCfg().url; }
 function aiAddrOk(u) { return /^https?:\/\/(localhost|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2\d|3[01])\.\d+\.\d+|[a-z0-9-]+)(:\d+)?\/?$/i.test(u); }
 function aiAsk(kind, text, ref) {   // kind: 요약 | 초안
@@ -37,7 +38,7 @@ function aiAsk(kind, text, ref) {   // kind: 요약 | 초안
   var p = kind === '질문' ? '당신은 제조공장 사무 보조입니다. 아래 회사 자료(숫자 요약)만 근거로 한국어로 답하세요. 자료에 없는 것은 지어내지 말고 「자료 없음」이라고 쓰세요.\n\n' : kind === '요약' ? '다음 회사 문서를 한국어로 5줄 이내로 요약하세요. 숫자·날짜·품번은 그대로 옮기고, 모르는 것은 지어내지 마세요.\n\n' :
     '다음 내용을 바탕으로 한국어 업무 문서 초안을 쓰세요. 사실은 주어진 내용에서만 가져오고, 확인이 필요한 곳은 [확인 필요]로 표시하세요.\n\n';
   chg('ai', ref || '', '사내 AI ' + kind + ' 요청', (ME ? ME.name : '') + ' · ' + text.length + '자');   // 보고서 7-2-5: 요청 기록
-  return fetch(c.url.replace(/\/+$/, '') + '/api/generate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+  return fetch(c.url.replace(/\/+$/, '') + '/api/generate', { method: 'POST', headers: aiHdr(),
     body: JSON.stringify({ model: c.model || 'qwen2.5:7b', prompt: p + text.slice(0, 12000), stream: false }) })
     .then(function (r) { if (!r.ok) throw new Error('AI 서버 응답 ' + r.status); return r.json(); })
     .then(function (j) { return (j.response || '').trim(); });
@@ -74,7 +75,7 @@ function bakTodo() {
 
 /* ---------- 설정 → 사내망·AI ---------- */
 function secSetHtml() {
-  var a = aiCfg(), st = (S.co.opts && S.co.opts.stage) || '3';
+  var a = S.cfg.ai || {}, st = (S.co.opts && S.co.opts.stage) || '3';
   return '<div class="note">「사내 NAS·AI 구축 및 팩토리ONE 연계 방향」 기준. 보안 회사로 운영하면 팩토리ONE은 인터넷 주소를 부르지 않고, 필요한 도구는 반입 묶음(app\\vendor)에서 읽습니다.</div><div class="fl">' +
     fld('도입 단계', '<select id="ssSt">' + sel([['1', '1단계 — 인사·근태·외국인·보안교육·서약 (기본 행정부터)'], ['2', '2단계 — + 품질 기록·검사성적서·설비'], ['3', '3단계 — + 생산·자재·발주 (전체)']], String(st)) + '</select>', { cls: 'wf', hint: '단계에 없는 메뉴는 숨깁니다. 자료는 지우지 않습니다.' }) +
     fld('NAS 주소 (폴더 맨 위)', inp('ssNas', (S.cfg.nas && S.cfg.nas.root) || '', { ph: '\\\\NAS 또는 \\\\192.168.0.5' }), { hint: '보관 위치 기본값: 01_공용·02_경영지원·03_생산·04_품질·05_기술자료·06_보안·07_팩토리ONE' }) +
