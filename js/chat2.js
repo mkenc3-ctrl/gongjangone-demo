@@ -168,7 +168,7 @@ function cbAct(q) {
   return null;
 }
 function cbPend(kind, args, html) {
-  var id = 'p' + Date.now().toString(36); CB.pend[id] = { kind: kind, a: args };
+  var id = 'p' + Date.now().toString(36) + (CB.pn = (CB.pn || 0) + 1); CB.pend[id] = { kind: kind, a: args };
   return { h: html + '<div class="row" style="margin-top:8px;gap:6px"><button class="btn pri sm" onclick="cbDo(\'' + id + '\')">' + ic('check') + '이대로 하기</button><button class="btn sm" onclick="cbUndo(\'' + id + '\')">취소</button></div>', say: '확인해 주시면 처리하겠습니다.' };
 }
 function cbUndo(id) { delete CB.pend[id]; CB.log.push(['b', '취소했습니다.']); cbDraw(); }
