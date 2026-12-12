@@ -281,49 +281,60 @@ body.lgb{background:#0f1823}
 .doc table.pt{border:0;height:100%}
 .pbreak{height:0}
 @media print{ .side,.top,.bnav,.urg,.bar .btn,.noprint{display:none !important} .cnt{padding:0} .card{border:0} .doc{border:0;padding:0;max-width:none} .pbreak{page-break-after:always} }
+#cbBox{position:fixed;right:18px;bottom:18px;width:420px;max-width:calc(100vw - 24px);height:600px;max-height:calc(100vh - 36px);background:#fff;border:1px solid #c9d2de;box-shadow:0 8px 28px rgba(20,29,40,.25);display:flex;flex-direction:column;z-index:900}
+#cbBox .cbh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:#1A2B3A;color:#fff}#cbBox .cbh b{display:flex;align-items:center;gap:6px;font-size:16px}#cbBox .cbh .i{width:18px;height:18px}
+#cbBox .cbs{font-size:12px;color:#C9D2DE;flex:1}#cbBox .cbv{font-size:13px;color:#fff;display:flex;gap:3px;align-items:center}
+#cbBox .cbm{flex:1;overflow:auto;padding:12px;background:#F4F6F8;display:flex;flex-direction:column;gap:8px}
+#cbBox .cbu,#cbBox .cbb{max-width:92%;padding:9px 11px;font-size:15px;line-height:1.55}
+#cbBox .cbu{align-self:flex-end;background:#1E3A4C;color:#fff}#cbBox .cbb{align-self:flex-start;background:#fff;border:1px solid #dde3ea}
+#cbBox .cbli{margin:6px 0 4px 18px;padding:0}#cbBox .cbli li{margin:2px 0}
+#cbBox .cbl{margin-top:6px}#cbBox .cbq{display:flex;flex-wrap:wrap;gap:5px;padding:8px 10px;border-top:1px solid #e3e8ee}
+#cbBox .cbi{display:flex;gap:6px;padding:8px 10px 10px}#cbBox .cbi input{flex:1;font-size:15px;padding:8px}#cbBox .cbp{white-space:pre-wrap;font:inherit;background:#F6F7F8;padding:8px;margin:6px 0 2px}
+@media print{#cbBox{display:none}}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/lang/ko.js?v=2612120102"></script>
-<script src="js/lang/en.js?v=2612120102"></script>
-<script src="js/lang/vi.js?v=2612120102"></script>
-<script src="js/lang/ne.js?v=2612120102"></script>
-<script src="js/store.js?v=2612120102"></script>
-<script src="js/core.js?v=2612120102"></script>
-<script src="js/calc.js?v=2612120102"></script>
-<script src="js/seed.js?v=2612120102"></script>
-<script src="js/seed2.js?v=2612120102"></script>
-<script src="js/home.js?v=2612120102"></script>
-<script src="js/att.js?v=2612120102"></script>
-<script src="js/caps.js?v=2612120102"></script>
-<script src="js/prod.js?v=2612120102"></script>
-<script src="js/bom.js?v=2612120102"></script>
-<script src="js/qc.js?v=2612120102"></script>
-<script src="js/equip.js?v=2612120102"></script>
-<script src="js/safety.js?v=2612120102"></script>
-<script src="js/appr.js?v=2612120102"></script>
-<script src="js/notice.js?v=2612120102"></script>
-<script src="js/staff.js?v=2612120102"></script>
-<script src="js/pi.js?v=2612120102"></script>
-<script src="js/stock.js?v=2612120102"></script>
-<script src="js/sales.js?v=2612120102"></script>
-<script src="js/pay.js?v=2612120102"></script>
-<script src="js/guide.js?v=2612120102"></script>
-<script src="js/secdoc.js?v=2612120102"></script>
-<script src="js/secnet.js?v=2612120102"></script>
-<script src="js/secops.js?v=2612120102"></script>
-<script src="js/arauto.js?v=2612120102"></script>
-<script src="js/docread.js?v=2612120102"></script>
-<script src="js/stmt.js?v=2612120102"></script>
-<script src="js/archive.js?v=2612120102"></script>
-<script src="js/insp.js?v=2612120102"></script>
-<script src="js/ui.js?v=2612120102"></script>
-<script src="js/lg3d.js?v=2612120102"></script>
-<script src="js/import.js?v=2612120102"></script>
-<script src="js/setup.js?v=2612120102"></script>
-<script src="js/intro.js?v=2612120102"></script>
-<script src="js/nas.js?v=2612120102"></script>
+<script src="js/lang/ko.js?v=2612121108"></script>
+<script src="js/lang/en.js?v=2612121108"></script>
+<script src="js/lang/vi.js?v=2612121108"></script>
+<script src="js/lang/ne.js?v=2612121108"></script>
+<script src="js/store.js?v=2612121108"></script>
+<script src="js/core.js?v=2612121108"></script>
+<script src="js/calc.js?v=2612121108"></script>
+<script src="js/seed.js?v=2612121108"></script>
+<script src="js/seed2.js?v=2612121108"></script>
+<script src="js/home.js?v=2612121108"></script>
+<script src="js/att.js?v=2612121108"></script>
+<script src="js/caps.js?v=2612121108"></script>
+<script src="js/prod.js?v=2612121108"></script>
+<script src="js/bom.js?v=2612121108"></script>
+<script src="js/qc.js?v=2612121108"></script>
+<script src="js/equip.js?v=2612121108"></script>
+<script src="js/safety.js?v=2612121108"></script>
+<script src="js/appr.js?v=2612121108"></script>
+<script src="js/notice.js?v=2612121108"></script>
+<script src="js/staff.js?v=2612121108"></script>
+<script src="js/pi.js?v=2612121108"></script>
+<script src="js/stock.js?v=2612121108"></script>
+<script src="js/sales.js?v=2612121108"></script>
+<script src="js/pay.js?v=2612121108"></script>
+<script src="js/guide.js?v=2612121108"></script>
+<script src="js/secdoc.js?v=2612121108"></script>
+<script src="js/secnet.js?v=2612121108"></script>
+<script src="js/secops.js?v=2612121108"></script>
+<script src="js/chat.js?v=2612121108"></script>
+<script src="js/arauto.js?v=2612121108"></script>
+<script src="js/docread.js?v=2612121108"></script>
+<script src="js/stmt.js?v=2612121108"></script>
+<script src="js/archive.js?v=2612121108"></script>
+<script src="js/insp.js?v=2612121108"></script>
+<script src="js/ui.js?v=2612121108"></script>
+<script src="js/lg3d.js?v=2612121108"></script>
+<script src="js/import.js?v=2612121108"></script>
+<script src="js/setup.js?v=2612121108"></script>
+<script src="js/intro.js?v=2612121108"></script>
+<script src="js/nas.js?v=2612121108"></script>
 <script>
 /* 화면 파일 하나라도 덜 받아졌으면(NAS 막 켠 때·와이파이 끊김) 잠깐 뒤 한 번 다시 받음 */
 (function () {
