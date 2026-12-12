@@ -97,7 +97,7 @@ function cbMore24(q) {
     if (gs.length) return { h: '<b>「' + esc(wd.join(' ')) + '」 교정 기한 ' + gs.length + '개</b>' + cbList(gs.slice(0, cbN()), function (i) { var n = dayDiff(t, i.calDue); return esc(i.code + ' ' + i.name) + ' — ' + i.calDue + (n < 0 ? ' <b style="color:#B42318">지남</b>' : n <= 30 ? ' <b>' + n + '일 남음</b>' : ''); }, Math.max(0, gs.length - cbN())) + cbLink('stock') };
   }
   // 설비 하나의 고장 이력
-  var eq = /고장|수리|멈췄|섰/.test(q) && /언제|이력|기록|몇\s*번|자주|최근/.test(q) ? cbEq23(q) : null;
+  var eq = /고장|수리|멈췄|섰/.test(q) && /언제|이력|기록|몇\s*번|자주|최근|수리비/.test(q) ? cbEq23(q) : null;
   if (eq) {
     if (!cbCan('equip')) return cbNo('equip');
     var ef = L('eqfail').filter(function (f) { return f.eq === eq.id; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; });
