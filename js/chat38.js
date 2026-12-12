@@ -66,7 +66,7 @@ function cbMore38(q) {
   }
   if (/입사일?.{0,4}(오래|빠른|먼저)|오래\s*(다닌|일한)|근속\s*(긴|순)/.test(q)) { if (!cbCan('staff')) return cbNo('staff'); var os = activeStaff().filter(function (s) { return s.hire; }).sort(function (a, b) { return a.hire < b.hire ? -1 : 1; }); return { h: '<b>오래 다닌 순</b>' + cbList(os.slice(0, 8), function (s) { return esc(s.name) + ' — ' + s.hire + ' (' + Math.floor(dayDiff(s.hire, t) / 365.25) + '년)'; }, Math.max(0, os.length - 8)) }; }
   if ((m = q.match(/^(출근|퇴근)\s*(처리|기록|체크|찍)/)) && q.length < 16 && !/누락|안\s*|몇|누구|방법|어떻게/.test(q)) return cbAnswer38(m[1]);
-  if (/요청/.test(q) && /[0-9]+\s*(개|장|본|켤레|박스|세트)/.test(q) && !/발주|결재/.test(q)) return cbCan('matreq') ? { h: '자재 요청은 화면에서 품목과 수량을 골라 올립니다. 자재 담당이 보고 내줍니다.' + cbLink('matreq') } : { h: '자재 요청은 현장 작업자가 휴대폰에서 올립니다. 사무실에서는 바로 발주할 수 있습니다. 예) 「RM-0113 5개 발주」' + (cbCan('buy') ? cbLink('buy') : '') };
+  if (/요청/.test(q) && /[0-9]+\s*(개|장|본|켤레|박스|세트)/.test(q) && !/발주|결재/.test(q)) return cbCan('matreq') ? { h: '자재 요청은 화면에서 품목과 수량을 골라 올립니다. 자재 담당이 보고 내줍니다.' + cbLink('matreq') } : { h: '자재 요청은 현장 작업자가 휴대폰에서 올립니다. ' + (cbCan('buy') ? '사무실에서는 바로 발주할 수 있습니다. 예) 「RM-0113 5개 발주」' + cbLink('buy') : '급하면 반장에게 말하세요.') };
   if (/(승인|결재)\s*(해|처리|올려)|다\s*승인/.test(q) && /승인|결재\s*(해|처리)/.test(q) && !/대기|방법|어떻게|누가|언제|신청/.test(q)) return cbCan('appr') ? { h: '승인은 제가 대신 하지 않습니다. 문서를 보고 직접 눌러 주세요.' + cbLink('appr') + cbSug(['결재 대기']) } : null;
   if (/작업\s*일보\s*(다\s*)?(확인|승인)\s*(처리|해|하)/.test(q)) return roleIn('adm ceo fm lead') ? { h: '작업일보 확인은 반장이 수량을 보고 직접 누릅니다. 확인 전 것은 「확인 안 됨」으로 표시됩니다.' + cbLink('prod') } : null;
   // 고장 신고: 설비 이름이 하나로 정해지고 「고장·멈춤 … 신고」면 바로 확인 단계로
@@ -75,6 +75,9 @@ function cbMore38(q) {
   }
   if ((m = cbWoIn(q)[0]) && /양품\s*[0-9]+\s*개/.test(q) && !/시간|몇|얼마/.test(q) && !/지난|이번|어제/.test(q)) return { h: '몇 시간 일했는지도 같이 말해 주세요. 예) 「' + esc(q) + ' 3시간」' };
   if (/(휴가|연차|쉬는).{0,4}(누구|누가|사람)/.test(q) && (m = q.match(/내일|모레|([0-9]+)\s*월\s*([0-9]+)\s*일/))) return cbAnswer38(m[0] + ' 휴가자');
+  if (/(내일|모레|[0-9]+\s*월\s*[0-9]+\s*일|다음\s*주\s*[월화수목금]요일).{0,6}(쉬고\s*싶|쉴래|쉴게|쉬려고|쉬어야|못\s*나와요|못\s*나올)/.test(q) && (m = q.match(/내일|모레|[0-9]+\s*월\s*[0-9]+\s*일|다음\s*주\s*[월화수목금]요일/))) return cbAnswer38(m[0] + ' 연차 신청');
+  if (/눈에\s*(칩|쇳|뭐|기름|절삭유|들어)/.test(q) && !/[?？]|방법/.test(q)) return { h: '<b>비비지 마세요.</b>' + L1(['기계를 멈추고 반장에게 바로 알리기', '칩·쇳가루가 박힌 것 같으면 빼려 하지 말고 눈을 가린 채 안과·응급실로', '절삭유·세척제가 들어갔으면 흐르는 물로 15분 넘게 씻고 병원', '심하면 <b>119</b>. 작은 일도 사고 기록에 남기기 (산재 처리에 필요)']) + '<div class="sub">일반 응급 안내입니다. 의사·119의 말이 먼저입니다.</div>' };
+  if (/(손|발|팔|다리|머리|허리|얼굴|손가락|무릎|어깨)[가-힣]{0,2}\s.{0,14}(떨어졌|맞았|찧|눌렸|찢어|찍혔|긁혔|끼었|꼈)/.test(q) && !/[?？]/.test(q)) return cbAnswer38('다쳤어요');
   // 이어 묻기
   if (p) {
     if ((m = sh.match(/^(오늘|어제|이번\s*주|지난\s*주|저번\s*주|이번\s*달|지난\s*달|저번\s*달|다음\s*주|다음\s*달|올해|[0-9]{1,2}월)(은|는|엔)?$/)) && /입고|출고|주문|납기\s|납기$|오래\s*걸/.test(p) && !cbWoIn(p).length) { var b = p.replace(/오늘|어제|이번\s*주|지난\s*주|저번\s*주|이번\s*달|지난\s*달|저번\s*달|다음\s*주|다음\s*달|올해|[0-9]{1,2}월/g, '').replace(/\s+/g, ' ').trim(); var r1 = cbRun38(m[1].replace(/\s/g, '').replace(/^(이번|지난|저번|다음)/, '$1 ') + ' ' + b); return r1; }
@@ -92,6 +95,8 @@ function cbMore38(q) {
 var cbAnswer38 = cbAnswer;
 cbAnswer = function (q0) {
   var q = String(q0 || '').trim(), r = null, c = q;
+  // 되묻는 중이라도 작업지시·호기를 말하며 새로 시키면 그쪽이 먼저
+  if (CB.slot && /(양품|불량)\s*[0-9]|[0-9]+\s*개\s*중|고장\s*(났|신고)|발주/.test(q)) { try { if (cbWoIn(cbName38(q)).length || /호기|발주/.test(q)) CB.slot = null; } catch (e) { } }
   if (/[가-힣]/.test(q) && !CB.slot && !/[:：]/.test(q)) { try { var q9 = cbDo38(q); c = q9 !== q && /^공지:/.test(q9) ? q9 : cbDo38(cbName38(cbClean38(q9))) || q; } catch (e) { c = q; } if (c.length < 2) c = q; }
   if (!CB.slot) { try { r = cbMore38(c); } catch (e) { r = null; } }
   if (r) { CB.prevQ = c; CB.lastQ = c; CB.wantAgent = false; CB.t22 = null; if (CB33.q.indexOf(c) < 0 && c.length > 7) CB33.q = c; CB33.h = r.h; return r; }
