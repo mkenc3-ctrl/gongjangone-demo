@@ -9,18 +9,24 @@ function cbFEq(q) {
 }
 function cbFStaff(q) { var s = activeStaff().filter(function (x) { return x.name && x.name.length >= 2 && q.indexOf(x.name) >= 0; }); return s.length === 1 ? s[0] : null; }
 function cbFSet(q) {   // 질문에 나온 대상을 기억
+  CB.fN = (CB.fN || 0) + 1; var f0 = CB.f;
   var s = cbFStaff(q), w = cbWoIn(q)[0], e = cbFEq(q);
   if (w) CB.f = { t: 'wo', id: w.id }; else if (s) CB.f = { t: 'staff', id: s.id }; else if (e) CB.f = { t: 'eq', id: e.id }; else if (/재고\s*(부족|미달)|안전\s*재고/.test(q)) CB.f = { t: 'low' };
+  if (CB.f !== f0) CB.fN = 0;
 }
 function cbFollow15(q) {
-  if (!CB.f || q.length > 22) return null;
+  if (!CB.f || q.length > 22 || (CB.fN || 0) > 3) return null;
   if (cbFStaff(q) || cbWoIn(q).length || cbFEq(q)) return null;   // 새 대상이 나오면 이어 묻기 아님
+  var ref = /그\s*(사람|분|친구|거|것|작업|설비|기계|중|품목)|그거|그것|거기|그럼|걔|이\s*사람/.test(q), bare = q.replace(/[?？.!\s]|(은|는|이|가|도)$/g, '').length <= 8;
+  if (!ref && !bare) return null;
+  if (/(^|\s)(내|나|제|저)(\s|$)|^내|우리\s*(반|팀|회사)/.test(q)) return null;
+  if (!ref && /제일|가장|몇\s*(군데|곳|명|개|건)|어떻게|계산|추이|전체|모든|목록/.test(q) && CB.f.t !== 'low') return null;
   var f = CB.f, s, w, e;
   if (f.t === 'staff' && (s = staffOf(f.id))) {
     var nm = s.name;
-    if (/급여|월급|임금|얼마\s*받/.test(q)) return cbAnswer15(nm + ' 이번 달 급여');
+    if (/급여|월급|임금|얼마\s*받/.test(q)) return cbPerson15(nm + ' ' + q);
     if (/연차|휴가/.test(q)) return cbAnswer15(nm + ' 연차');
-    if (/근무\s*시간|일한\s*시간|출근\s*(며칠|몇)|연장|잔업/.test(q)) return cbAnswer15(nm + ' 이번 달 근무시간');
+    if (/근무\s*시간|일한\s*시간|출근\s*(며칠|몇)|연장|잔업|근태|지각/.test(q)) return cbPerson15(nm + ' ' + q);
     if (/전화|연락처|번호|핸드폰|휴대폰/.test(q)) {
       if (!cbCan('staff') && s.id !== ME.staff) return cbNo('staff');
       return { h: esc(nm) + ' 연락처: ' + (s.phone ? '<b>' + esc(s.phone) + '</b>' : '등록 안 됨') + '<div class="sub">개인 연락처는 업무에만 쓰세요.</div>' };
@@ -46,7 +52,7 @@ function cbFollow15(q) {
     if (/고장|이력|수리/.test(q)) { var fs = L('eqfail').filter(function (x) { return x.eq === e.id && x.kind !== 'pm'; }).sort(function (a, b) { return a.at < b.at ? 1 : -1; }); return { h: esc(e.name) + ' 고장 ' + fs.length + '번' + (fs.length ? cbList(fs.slice(0, 5), function (x) { return String(x.at).slice(0, 10) + ' ' + esc(x.symptom || x.sym || '') + (x.downMin ? ' · 멈춤 ' + Math.round(x.downMin / 6) / 10 + '시간' : ''); }) : '') }; }
     if (/신고|멈췄|고장\s*났/.test(q)) return cbAnswer15(e.name + ' ' + q);
   }
-  if (f.t === 'low') {
+  if (f.t === 'low' && !/불량|매출|품번|거래처|직원|설비|작업|공정|휴가|급여/.test(q)) {
     var lo = []; try { lo = stockLow(); } catch (er) { }
     var m = stockMap(); lo.sort(function (a, b) { return (m[a.id] || 0) / (a.safe || 1) - (m[b.id] || 0) / (b.safe || 1); });
     if (/급한|제일|가장|먼저/.test(q) && lo.length) { var i = lo[0]; return { h: '가장 급한 것: <b>' + esc((i.code ? i.code + ' ' : '') + i.name) + '</b> — 현재 ' + num(m[i.id] || 0) + ' / 안전 ' + num(i.safe || 0) + '<div class="sub">「발주해 줘」라고 하면 발주서 초안을 만듭니다.</div>' }; }
@@ -55,11 +61,29 @@ function cbFollow15(q) {
   return null;
 }
 
+function cbPerson15(q) {
+  var s = cbFStaff(q); if (!s) return null;
+  var self = s.id === ME.staff, mon = today().slice(0, 7), lm = /지난\s*달|저번\s*달/.test(q);
+  if (lm) { var d0 = new Date(+mon.slice(0, 4), +mon.slice(5, 7) - 2, 1); mon = d0.getFullYear() + '-' + String(d0.getMonth() + 1).padStart(2, '0'); }
+  if (/급여|월급|임금|얼마\s*받|실수령/.test(q) && !/총액|합계|전체|최저/.test(q)) {
+    if (!self && !cbCan('pay')) return cbNo('pay');
+    var c = payCalc(s, mon);
+    return { h: '<b>' + esc(s.name) + ' ' + (+mon.slice(5, 7)) + '월 급여' + (lm ? '' : ' 예상') + '</b>' + (lm ? '' : ' <span class="sub">오늘까지 출퇴근 기준 · 확정은 급여 마감</span>') + cbList([['지급 합계', c.gross], ['공제 합계', c.dedT], ['실지급', c.net]], function (x) { return x[0] + ' <b>' + num(Math.round(x[1])) + '원</b>'; }) + (cbCan('pay') ? cbLink('pay', '급여') : '') };
+  }
+  if (/근무\s*시간|일한\s*시간|근태|출근\s*(며칠|몇)|연장|잔업|야근|지각/.test(q) && !/넘는|많은|제일/.test(q)) {
+    if (!self && !cbCan('attsum') && !cbCan('staff')) return cbNo('attsum');
+    var a0 = mon + '-01', b0 = lm ? addDays(today().slice(0, 8) + '01', -1) : today(), rs = attRange(s.id, a0, b0), sm = attSum(rs), late = rs.filter(function (x) { return x.late; }).length;
+    return { h: '<b>' + esc(s.name) + ' ' + (+mon.slice(5, 7)) + '월 근태</b> (' + a0 + ' ~ ' + b0 + ')' + cbList(['출근 ' + sm.days + '일', '일한 시간 ' + Math.round(sm.work / 6) / 10 + '시간 (소정 ' + Math.round(sm.reg / 6) / 10 + ')', '연장 ' + Math.round(sm.ot / 6) / 10 + '시간' + (sm.night ? ' · 야간 ' + Math.round(sm.night / 6) / 10 + '시간' : ''), late ? '지각 ' + late + '번' : '지각 없음'], function (x) { return x; }) + (cbCan('attsum') ? cbLink('attsum', '근태 집계') : '') };
+  }
+  return null;
+}
 var cbAnswer15 = cbAnswer;
 cbAnswer = function (q0) {
   var q = String(q0 || '').trim(), r = null;
-  try { r = cbFollow15(q); } catch (e) { r = null; }
+  try { r = cbFollow15(q) || cbPerson15(q); } catch (e) { r = null; }
+  if (r && !CB.f) try { cbFSet(q); } catch (e) { }
+  if (r && cbFStaff(q)) { CB.f = { t: 'staff', id: cbFStaff(q).id }; CB.fN = -1; }
   if (!r) { r = cbAnswer15(q0); try { cbFSet(q); } catch (e) { } return r; }
-  CB.prevQ = q; CB.wantAgent = false; CB.lastQ = q;
+  CB.fN = (CB.fN || 0) + 1; CB.prevQ = q; CB.wantAgent = false; CB.lastQ = q;
   return r;
 };
