@@ -39,7 +39,7 @@ function cbTypo26(q) {
   var ch = false, out = q.split(/\s+/).map(function (w) {
     var m = w.match(/^([가-힣]{2,6}?)(은|는|이|가|을|를|도|에|의)?([?.!]*)$/); if (!m) return w;
     for (var k = 0; k < 2; k++) {
-      var b = k ? m[1] + (m[2] || '') : m[1], tail = k ? m[3] : (m[2] || '') + m[3]; if (CB_VOC26.indexOf(b) >= 0) return w;
+      var b = k ? m[1] + (m[2] || '') : m[1], tail = k ? m[3] : (m[2] || '') + m[3]; if (CB_VOC26.indexOf(b) >= 0 || /^(계정|설치|공장|결정|결과|회의|이사|실비|발표|배출|대출|지급|지갑|직업|직인|언니|고정|과정|생선|선산|회수|교육|출장|출고|입고|수출|단기|장기|원본|원인|급식|급수|휴게|야근|공구|공사|외부|내부|안내|연락|연장|연말|안전|거래|작업|수리|검사|소재|소리)$/.test(b)) return w;
       var jb = cbJa26(b), best = null, bd = 9; CB_VOC26.forEach(function (v) { if (v.length !== b.length) return; var d = cbDist26(jb, cbJa26(v)); if (d < bd) { bd = d; best = v; } });
       if (best && bd <= (b.length >= 4 ? 2 : 1)) { ch = true; return best + tail; }
     }
