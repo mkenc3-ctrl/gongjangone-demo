@@ -61,7 +61,7 @@ V.guide = function (arg) {
 function gdFlow(title, a) { return '<div style="margin:12px 0"><div class="sub" style="margin-bottom:4px"><b>' + title + '</b></div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px">' + a.map(function (x, i) { return '<div style="border:1px solid var(--line);border-top:3px solid ' + (i ? 'var(--nav)' : 'var(--acc)') + ';background:#fff;padding:7px 9px"><span style="display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;background:var(--nav);color:#fff;font-size:12px;font-weight:700;margin-right:5px">' + (i + 1) + '</span><b style="font-size:14px">' + x[0] + '</b><div class="sub" style="font-size:12px;margin-top:2px">' + x[1] + '</div></div>'; }).join('') + '</div></div>'; }
 function gdPack() {
   return '<div class="card"><h3>' + ic('play') + '영상·설명 자료</h3><div class="row" style="flex-wrap:wrap;gap:8px">' +
-    '<button class="btn pri" onclick="howtoOpen()">' + ic('play') + '작동법 영상 (3분 30초 · 챗봇·아침 보고·보안 점검 포함)</button>' +
+    '<button class="btn pri" onclick="howtoOpen()">' + ic('play') + '작동법 영상 (3분 45초 · 챗봇·아침 보고·보안 점검 포함)</button>' +
     '<button class="btn pri" onclick="howtoOpen(\'media/full.mp4\', \'팩토리ONE 종합 안내 영상 · 1부 사내망 NAS·로컬 AI · 2부 작동법 · 3부 검사ONE\')">' + ic('play') + '종합 안내 영상 (1·2·3부)</button>' +
     '<a class="btn" href="docs/factoryone-biz.pdf" target="_blank" rel="noopener">' + ic('eye') + '사업 설명 자료 보기 (PDF)</a>' +
     '<a class="btn" href="docs/factoryone-biz.pptx" download="팩토리ONE_사업설명자료.pptx">' + ic('down') + 'PPT 받기</a>' +
