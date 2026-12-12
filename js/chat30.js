@@ -45,6 +45,6 @@ cbAnswer = function (q0) {
   if (!/[가-힣]/.test(q) && q) { try { r = cbMl30(q); } catch (e) { r = null; } if (r) { CB.prevQ = q; CB.lastQ = q; CB.wantAgent = false; return r; } }
   r = cbAnswer30(q0);
   // 외국어로 물었는데 못 찾으면 한국어 대신 그 말로
-  if (q && !/[가-힣0-9]/.test(q) && q.length >= 4 && cbMiss26(r) && !/기록 [0-9]+건/.test(String(r && r.h).replace(/<[^>]+>/g, ''))) { var lg = cbMlLang(q); if (lg && CB_ML30[lg]) return { h: CB_ML30[lg].unk }; }
+  if (q && !/[가-힣0-9]/.test(q) && (ME && ME.role === 'wk' ? q.length >= 4 && !/^[A-Z]{2,6}$/.test(q) : /\s/.test(q)) && cbMiss26(r) && !/기록 [0-9]+건/.test(String(r && r.h).replace(/<[^>]+>/g, ''))) { var lg = cbMlLang(q); if (lg && CB_ML30[lg]) return { h: CB_ML30[lg].unk }; }
   return r;
 };
