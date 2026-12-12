@@ -135,6 +135,7 @@ function cbAct(q) {
     if (!s) return { h: '누구의 휴가인지 이름을 넣어 주세요. 예) 「최영호 12월 20일 연차 신청」' };
     if (!dt) return { h: esc(s.name) + '님 ' + ty + ' 날짜를 알려 주세요. 예) 「12월 20일」, 「내일」, 「12월 22일~24일」' };
     var days = 0; for (var d = dt.from; d <= dt.to; d = addDays(d, 1)) if (!isHol(d)) days++; if (/반차/.test(ty)) days = days / 2;
+    if (!days) return { h: dt.from + (dt.to !== dt.from ? ' ~ ' + dt.to : '') + '는 쉬는 날(주말·공휴일)이라 휴가를 쓸 필요가 없습니다. 날짜를 다시 알려 주세요.' };
     var e = lvEntitle(s, dt.from), left = e ? e.days - lvUsed(s, e.from, e.to) : null;
     return cbPend('leave', { s: s.id, ty: ty, from: dt.from, to: dt.to, days: days },
       '<b>휴가 신청</b> — ' + esc(s.name) + ' · ' + esc(ty) + ' · ' + dt.from + (dt.to !== dt.from ? ' ~ ' + dt.to : '') + ' (' + days + '일)' + (left != null && /연차|반차/.test(ty) ? '<div class="sub">남은 연차 ' + left + '일' + (days > left ? ' — <b style="color:#b91c1c">남은 연차보다 많습니다</b>' : '') + '</div>' : '') + '<div class="sub">결재선대로 결재가 올라갑니다.</div>');
