@@ -38,28 +38,41 @@ function impFile(inp2) {
 }
 function impSplit(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
-  var sep = text.split('\n')[0].indexOf('\t') >= 0 ? '\t' : ',', rows = [], row = [], cur = '', q = false;
+  var sep = text.split('\n').slice(0, 15).some(function (x) { return x.indexOf('\t') >= 0; }) ? '\t' : ',', rows = [], row = [], cur = '', q = false;
   for (var i = 0; i < text.length; i++) { var c = text[i]; if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; } else if (c === '"') q = true; else if (c === sep) { row.push(cur); cur = ''; } else if (c === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; } else cur += c; }
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows.filter(function (r2) { return r2.some(function (x) { return String(x).trim(); }); });
 }
 function impNorm(s) { return String(s || '').replace(/[\s()·._\-/]/g, '').toLowerCase(); }
 function impDate(v) { v = String(v || '').trim(); if (!v) return ''; var m = v.match(/^(\d{4})[.\-/년\s]*(\d{1,2})[.\-/월\s]*(\d{1,2})/); if (m) return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]); if (/^\d{5}$/.test(v)) { var d = new Date(Date.UTC(1899, 11, 30) + (+v) * 86400000); return d.toISOString().slice(0, 10); } return 'X'; }
+// 위에 제목·날짜 줄이 있는 표: 칸 이름이 가장 많이 맞는 줄을 머리글로 봄 (앞 15줄)
+function impHead(rows, d) {
+  var best = 0, at = 0; rows.slice(0, 15).forEach(function (r2, i) { var h = r2.map(impNorm), n = 0; d.cols.forEach(function (c) { if ([c[1]].concat(c[2]).map(impNorm).some(function (x) { return h.indexOf(x) >= 0; })) n++; }); if (n > best) { best = n; at = i; } });
+  return best >= 2 ? at : 0;
+}
 function impParse() {
   IMP.text = document.getElementById('impT').value; var d = IMP_DEF[IMP.kind], rows = impSplit(IMP.text);
   if (rows.length < 2) { toast('머리글 줄과 자료를 한 줄 이상 붙여 주세요'); IMP.rows = null; render(); return; }
-  var head = rows[0].map(impNorm), map = {}, used = {};
-  d.cols.forEach(function (c) { var names = [c[1]].concat(c[2]).map(impNorm), k = head.findIndex(function (h2, j) { return !used[j] && names.indexOf(h2) >= 0; }); if (k < 0) k = head.findIndex(function (h2, j) { return !used[j] && h2 && names.some(function (n) { return h2.indexOf(n) >= 0 || n.indexOf(h2) >= 0; }); }); if (k >= 0) { map[c[0]] = k; used[k] = 1; } });
-  var dropped = 0, out = [];
+  var hi = impHead(rows, d); if (hi) rows = rows.slice(hi); if (rows.length < 2) { toast('머리글 줄 아래에 자료가 없습니다'); IMP.rows = null; render(); return; }
+  var head = rows[0].map(impNorm), map = {}, used = {}, auto = 0, cut = 0, noLn = {};
+  d.cols.forEach(function (c) { var names = [c[1]].concat(c[2]).map(impNorm), k = head.findIndex(function (h2, j) { return !used[j] && names.indexOf(h2) >= 0; }); if (k < 0) k = head.findIndex(function (h2, j) { return !used[j] && h2.length >= 2 && !/주민|외국인등록|계좌|여권/.test(h2) && names.some(function (n) { return h2.indexOf(n) >= 0 || n.indexOf(h2) >= 0; }); }); if (k >= 0) { map[c[0]] = k; used[k] = 1; } });
+  // 직원 명부에 사번이 없고 순번(NO)만 있으면 P01, P02…로 (이미 있는 사번은 피함)
+  var seq = -1, mk = IMP.kind === 'staff' && map.no == null; if (mk) seq = head.findIndex(function (x) { return /^(no|nо|순번|연번|번호)$/.test(x); });
+  var dropped = 0, out = [], run = 0;
   rows.slice(1).forEach(function (r2, n) {
     var o = {}, err = [];
-    r2 = r2.map(function (x) { x = String(x).trim(); if (PI_RE.test(x) || (ACCT_RE.test(x) && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(x) && !/^\d{3}-\d{2}-\d{5}$/.test(x))) { dropped++; return ''; } return x; });
+    r2 = r2.map(function (x) { x = String(x).trim(); if (PI_RE.test(x) || (ACCT_RE.test(x) && !/^(19|20)\d{2}-\d{1,2}-\d{1,2}( |$)/.test(x) && !/^0\d{1,2}-\d{3,4}-\d{4}$/.test(x) && !/^\d{3}-\d{2}-\d{5}$/.test(x))) { dropped++; return ''; } return x; });
     d.cols.forEach(function (c) { o[c[0]] = map[c[0]] != null ? r2[map[c[0]]] || '' : ''; });
+    if (IMP.kind === 'staff') {
+      var nm9 = String(o.name || '').replace(/\s/g, ''); if ((hi || mk) && (!nm9 || /^(합?계|소계|총계|총원|인원|이하여백)$/.test(nm9))) { cut++; return; }
+      if (mk) { run++; var same9 = L('staff').find(function (s) { return s.name === o.name && (!o.hire || !s.hire || s.hire === impDate(o.hire)); }), sq = seq >= 0 && /^\d{1,4}$/.test(r2[seq] || '') ? +r2[seq] : run; o.no = same9 && same9.no ? same9.no : 'P' + p2(sq); if (!same9) while (L('staff').some(function (s) { return s.no === o.no && s.name !== o.name; })) o.no = 'P' + p2(++sq + 100); auto++; }
+      if (o.ln && !L('_line').some(function (l) { return l.name === o.ln || l.id === o.ln; })) { noLn[o.ln] = 1; o.ln = ''; }
+    }
     var st = impCheck(IMP.kind, o, err);
-    out.push({ n: n + 2, o: o, err: err, st: err.length ? 'err' : st });
+    out.push({ n: n + 2 + hi, o: o, err: err, st: err.length ? 'err' : st });
   });
   var keys = {}; out.forEach(function (x) { var k = d.key && x.o[d.key]; if (!k) return; if (keys[k]) { x.err.push('표 안에 같은 ' + d.cols[0][1] + ' 중복'); x.st = 'err'; } keys[k] = 1; });
-  IMP.rows = { list: out, miss: d.cols.filter(function (c) { return map[c[0]] == null; }).map(function (c) { return c[1]; }), dropped: dropped };
+  IMP.rows = { list: out, miss: d.cols.filter(function (c) { return map[c[0]] == null; }).map(function (c) { return c[1]; }), dropped: dropped, hi: hi, auto: auto, cut: cut, noLn: Object.keys(noLn) };
   render();
 }
 function impCheck(kind, o, err) {
@@ -96,6 +109,9 @@ function impPreview() {
   var R2 = IMP.rows, d = IMP_DEF[IMP.kind], cnt = { new: 0, over: 0, same: 0, err: 0 }; R2.list.forEach(function (x) { cnt[x.st]++; });
   var h = '<div class="card"><h3>④ 미리보기 — ' + R2.list.length + '줄<span class="r"><span class="tag ok">새로 ' + cnt.new + '</span> <span class="tag info">덮어쓰기 ' + cnt.over + '</span> <span class="tag">건너뜀 ' + cnt.same + '</span> <span class="tag bad">오류 ' + cnt.err + '</span></span></h3>';
   if (R2.miss.length) h += '<div class="note w">못 찾은 칸: ' + R2.miss.join(', ') + ' (비워서 넣습니다)</div>';
+  if (R2.hi) h += '<div class="note">위 ' + R2.hi + '줄은 제목으로 보고 건너뛰었습니다.' + (R2.cut ? ' 합계·빈 줄 ' + R2.cut + '줄도 뺐습니다.' : '') + '</div>';
+  if (R2.auto) h += '<div class="note w">사번 칸이 없어 순번으로 사번(P01, P02…)을 만들었습니다. 이름·입사일이 같은 직원은 쓰던 사번을 그대로 씁니다.</div>';
+  if (R2.noLn && R2.noLn.length) h += '<div class="note w">없는 작업반 「' + esc(R2.noLn.join('」, 「')) + '」은 비워서 넣습니다. 작업반을 먼저 만들고 다시 미리보기를 누르면 이어집니다.</div>';
   if (R2.dropped) h += '<div class="note w">주민등록번호·계좌번호 모양 ' + R2.dropped + '칸은 넣지 않고 버렸습니다. 개인정보 금고에서 따로 넣으세요.</div>';
   h += '<div class="tw" style="max-height:420px;overflow:auto"><table class="t"><thead><tr><th>줄</th><th>결과</th>' + d.cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' + R2.list.slice(0, 600).map(function (x) { return '<tr><td class="sub">' + x.n + '</td><td>' + { new: '<span class="tag ok">새로</span>', over: '<span class="tag info">덮어씀</span>', same: '<span class="tag">건너뜀</span>', err: '<span class="tag bad">' + esc(x.err.join(', ')) + '</span>' }[x.st] + '</td>' + d.cols.map(function (c) { return '<td>' + esc(x.o[c[0]]) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
   h += '<div class="row" style="margin-top:12px"><button class="btn pri" ' + (cnt.new + cnt.over ? '' : 'disabled') + ' onclick="impApply()">' + ic('check') + '⑤ ' + (cnt.new + cnt.over) + '줄 넣기</button><span class="sub">오류 줄은 빼고 넣습니다. 넣기 전 지금 자료를 이 기기에 백업합니다.</span></div></div>';
