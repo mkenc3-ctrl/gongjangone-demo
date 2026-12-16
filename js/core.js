@@ -65,6 +65,8 @@ var NAV = [
   ['close', '일일 마감', 'moon', 'lead adm fm ceo', '생산'],
   ['month', '월 생산 합산', 'chart', 'adm fm ceo', '생산'],
   ['bom', 'BOM·외주가공·원가', 'layers', 'adm fm ceo', '생산'],
+  ['part', '품번 한눈에 보기', 'search', 'adm fm ceo', '생산'],
+  ['nasbook', 'NAS 장부 (읽기만)', 'layers', 'adm fm ceo', '생산'],
   ['sales', '수주·출하·매출', 'truck', 'adm fm ceo', '영업·출하'],
   ['stock', '자재·재고 (500품목)', 'layers', 'lead adm fm ceo', '자재·구매'],
   ['buy', '구매·발주', 'cart', 'adm fm ceo', '자재·구매'],

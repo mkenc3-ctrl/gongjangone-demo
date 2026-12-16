@@ -24,7 +24,7 @@ V.qc = function (arg) {
   if (a[0] === 'faiprint' && a[1]) return faiPrint(a[1]);
   var tab = a[0] || 'ncr', tb = function (k, lb) { return '<a class="' + (tab === k ? 'on' : '') + '" onclick="go(\'qc/' + k + '\')">' + lb + '</a>'; };
   var op = L('ncr').filter(function (n) { return n.status !== 'closed'; }).length;
-  var h = '<div class="tabs">' + tb('ncr', '부적합' + (op ? ' (' + op + ')' : '')) + tb('insp', '검사 기록') + tb('fai', '초도품 검사(FAI)') + tb('stat', '불량 집계') + '</div>';
+  var h = '<div class="tabs">' + tb('ncr', '부적합' + (op ? ' (' + op + ')' : '')) + tb('insp', '검사 기록') + (L('fai').length ? tb('fai', '초도품 검사(예전 기록)') : '') + tb('stat', '불량 집계') + '</div>';
   h += tab === 'insp' ? inspList() : tab === 'fai' ? faiList() : tab === 'stat' ? qcStat(a[1]) : ncrList();
   return { title: '품질관리', html: h };
 };
@@ -132,9 +132,10 @@ function faiRes(f) { var j = f.chars.map(faiJudge); if (j.some(function (x) { re
 function faiList() {
   var list = L('fai').sort(function (a, b) { return a.date < b.date ? 1 : -1; });
   var need = L('wo').filter(function (w) { return w.status !== 'done' && (w.steps || []).some(function (s) { return /초도품|FAI/.test(s.name); }) && !L('fai').some(function (f) { return f.wo === w.id; }); });
-  var h = '<div class="note">처음 만드는 품번·도면 변경·공정 변경 때, 특성(치수·형상·표면 등)마다 도면 값과 측정값을 적어 남기는 검사입니다. 고객이 정한 양식이 있으면 그 양식을 따르고, 이 화면은 측정값 기록·판정·인쇄용입니다.</div>';
-  h += '<div class="bar"><button class="btn pri" onclick="faiNew()">' + ic('plus') + '초도품 검사 만들기</button></div>';
-  if (need.length) h += '<div class="note w">초도품 검사 공정이 있는데 기록이 없는 작업지시: ' + need.map(function (w) { return '<a style="cursor:pointer" onclick="faiNew(\'' + w.id + '\')">' + esc(w.no) + ' ' + esc(w.code) + '</a>'; }).join(', ') + '</div>';
+  // 2026-12-16: 초도품 검사는 도면 치수·공차가 들어가므로 검사ONE(도면 PC 안)으로 옮김. 여기는 예전 기록 보기만.
+  var h = '<div class="note w"><b>초도품 검사는 이제 검사ONE에서 합니다.</b> 도면 치수·공차·측정값이 들어가는 일이라 도면 PC 안에서만 다룹니다. 검사ONE에서 성적서를 만들 때 「검사 구분」을 <b>초도품</b>으로 고르고 측정값을 적으면, 그 결과(합격·불합격·날짜)만 「품번 한눈에 보기」에 한 줄로 보입니다. <a style="cursor:pointer;text-decoration:underline" onclick="go(\'insp\')">검사ONE 열기</a></div>';
+  if (need.length) h += '<div class="note">초도품 검사 공정이 있는 작업지시 ' + need.length + '건 — 검사ONE에서 성적서(검사 구분 초도품)를 만들어 주세요.</div>';
+  h += '<div class="sub" style="margin:8px 0 4px">아래는 옮기기 전에 이 프로그램에 적어 둔 예전 기록입니다 (지우지 않고 보관).</div>';
   h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>번호</th><th>날짜</th><th>작업지시·품번</th><th>도면·판</th><th class="n">특성</th><th class="n">측정</th><th>판정</th></tr></thead><tbody>' + (list.length ? list.map(function (f) { var r = faiRes(f), m = f.chars.filter(function (c) { return faiJudge(c); }).length; return '<tr style="cursor:pointer" onclick="go(\'qc/fai/' + f.id + '\')"><td><b>' + esc(f.no) + '</b></td><td>' + f.date + '</td><td>' + (f.wo ? woName(f.wo) : esc(f.code)) + '</td><td>' + esc(f.dwg || '') + ' ' + esc(f.rev || '') + '</td><td class="n">' + f.chars.length + '</td><td class="n">' + m + '</td><td>' + (r === 'ok' ? '<span class="tag ok">합격</span>' : r === 'ng' ? '<span class="tag bad">불합격</span>' : '<span class="tag warn">측정 중</span>') + '</td></tr>'; }).join('') : '<tr><td colspan="7">' + empty('초도품 검사 기록이 없습니다') + '</td></tr>') + '</tbody></table></div></div>';
   return h;
 }

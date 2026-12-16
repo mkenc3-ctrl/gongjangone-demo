@@ -51,9 +51,10 @@ function impHead(rows, d) {
   return best >= 2 ? at : 0;
 }
 function impParse() {
-  IMP.text = document.getElementById('impT').value; var d = IMP_DEF[IMP.kind], rows = impSplit(IMP.text);
+  if (!IMP.auto) IMP.text = document.getElementById('impT').value; var d = IMP_DEF[IMP.kind], rows = impSplit(IMP.text);
+  if (IMP.auto && rows.length < 2) { IMP.rows = null; return; }
   if (rows.length < 2) { toast('머리글 줄과 자료를 한 줄 이상 붙여 주세요'); IMP.rows = null; render(); return; }
-  var hi = impHead(rows, d); if (hi) rows = rows.slice(hi); if (rows.length < 2) { toast('머리글 줄 아래에 자료가 없습니다'); IMP.rows = null; render(); return; }
+  var hi = impHead(rows, d); if (hi) rows = rows.slice(hi); if (rows.length < 2) { IMP.rows = null; if (IMP.auto) return; toast('머리글 줄 아래에 자료가 없습니다'); render(); return; }
   var head = rows[0].map(impNorm), map = {}, used = {}, auto = 0, cut = 0, noLn = {};
   d.cols.forEach(function (c) { var names = [c[1]].concat(c[2]).map(impNorm), k = head.findIndex(function (h2, j) { return !used[j] && names.indexOf(h2) >= 0; }); if (k < 0) k = head.findIndex(function (h2, j) { return !used[j] && h2.length >= 2 && !/주민|외국인등록|계좌|여권/.test(h2) && names.some(function (n) { return h2.indexOf(n) >= 0 || n.indexOf(h2) >= 0; }); }); if (k >= 0) { map[c[0]] = k; used[k] = 1; } });
   // 직원 명부에 사번이 없고 순번(NO)만 있으면 P01, P02…로 (이미 있는 사번은 피함)
@@ -73,7 +74,7 @@ function impParse() {
   });
   var keys = {}; out.forEach(function (x) { var k = d.key && x.o[d.key]; if (!k) return; if (keys[k]) { x.err.push('표 안에 같은 ' + d.cols[0][1] + ' 중복'); x.st = 'err'; } keys[k] = 1; });
   IMP.rows = { list: out, miss: d.cols.filter(function (c) { return map[c[0]] == null; }).map(function (c) { return c[1]; }), dropped: dropped, hi: hi, auto: auto, cut: cut, noLn: Object.keys(noLn) };
-  render();
+  if (!IMP.auto) render();
 }
 function impCheck(kind, o, err) {
   var ex = null;
@@ -92,6 +93,7 @@ function impCheck(kind, o, err) {
   } else if (kind === 'cust') {
     if (!o.name) err.push('거래처명 없음'); if (o.kind && ['매출', '매입', '외주'].indexOf(o.kind) < 0) err.push('구분은 매출·매입·외주');
     ex = L('cust').find(function (c) { return (o.code && c.code === o.code) || c.name === o.name; });
+    if (ex && !ex.bizno && !ex.tel && !ex.person && !ex.addr && (o.bizno || o.tel || o.person || o.addr) && !err.length) return 'over';   // 품목·수주를 먼저 넣어 이름만 생긴 거래처는 빈 칸을 채움
   } else if (kind === 'base') {
     var it = L('item').find(function (i) { return i.code === String(o.code).toUpperCase(); });
     if (!it) err.push('품목코드 「' + o.code + '」 없음 (품목 먼저)'); if (isNaN(+String(o.qty).replace(/,/g, '')) || o.qty === '') err.push('수량 숫자 아님');
@@ -121,13 +123,13 @@ function impBackups() { var a = []; GJS.keys().forEach(function (k) { if (k.inde
 function impBackup(what) {
   var bk = impBackups(); bk.slice(2).forEach(function (b) { GJS.del(b.key); GJS.del(b.key + '-m'); });
   var k = APP.key + '-bk-' + Date.now();
-  try { GJS.set(k, JSON.stringify(S)); GJS.set(k + '-m', JSON.stringify({ at: nowIso(), what: what })); return true; } catch (e) { return confirm('저장 공간이 모자라 백업을 못 했습니다. 백업 없이 넣을까요?'); }
+  try { GJS.set(k, JSON.stringify(S)); GJS.set(k + '-m', JSON.stringify({ at: nowIso(), what: what })); return true; } catch (e) { return !IMP.auto && confirm('저장 공간이 모자라 백업을 못 했습니다. 백업 없이 넣을까요?'); }
 }
 function impUndo(k) { if (!confirm('이 백업 때로 모든 자료를 되돌릴까요? 그 뒤에 넣은 것은 사라집니다.')) return; var s = GJS.get(k); if (!s) return; S = JSON.parse(s); save(); chg('import', k, '백업으로 되돌림'); save(); toast('되돌렸습니다'); render(); }
 function impNum(v) { return +String(v || '').replace(/,/g, '') || 0; }
 function impApply() {
   var kind = IMP.kind, d = IMP_DEF[kind], list = IMP.rows.list.filter(function (x) { return x.st === 'new' || x.st === 'over'; });
-  if (!impBackup(d.name + ' ' + list.length + '줄 넣기 전')) return;
+  if (!impBackup(d.name + ' ' + list.length + '줄 넣기 전')) return false;
   var lnOf = function (n) { var l = L('_line').find(function (x) { return x.name === n || x.id === n; }); return l ? l.id : ''; };
   var custOf = function (n, kd) { if (!n) return ''; var c = L('cust').find(function (x) { return x.name === n || x.code === n; }); if (!c) { c = put('cust', { id: uid('c'), code: '', name: n, kind: kd }); } return c.id; };
   list.forEach(function (x) {
@@ -144,7 +146,7 @@ function impApply() {
       put('item', i);
     } else if (kind === 'cust') {
       var c = L('cust').find(function (y) { return (o.code && y.code === o.code) || y.name === o.name; }) || { id: uid('c') };
-      c.code = o.code; c.name = o.name; c.kind = o.kind || '매입'; c.bizno = o.bizno; c.tel = o.tel; c.person = o.person; c.addr = o.addr; put('cust', c);
+      c.code = o.code || c.code || ''; c.name = o.name; c.kind = o.kind || c.kind || '매입'; c.bizno = o.bizno; c.tel = o.tel; c.person = o.person; c.addr = o.addr; put('cust', c);
     } else if (kind === 'base') {
       var it = L('item').find(function (y) { return y.code === String(o.code).toUpperCase(); });
       put('stockio', { id: uid('sio'), date: impDate(o.date) || today(), item: it.id, io: 'base', qty: impNum(o.qty), price: it.price, lot: o.lot, cert: o.cert, ref: '기초재고 (처음 자료 넣기)' });
@@ -157,6 +159,7 @@ function impApply() {
       put('wo', w);
     }
   });
-  chg(d.coll, 'import', d.name + ' ' + list.length + '줄 넣음 (처음 자료 넣기)'); save();
+  chg(d.coll, 'import', d.name + ' ' + list.length + '줄 넣음 (' + (IMP.auto || '처음 자료 넣기') + ')'); save();
+  if (IMP.auto) return list.length;
   IMP.rows = null; IMP.text = ''; toast(d.name + ' ' + list.length + '줄 넣었습니다'); render();
 }

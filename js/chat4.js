@@ -76,6 +76,7 @@ function cbFind(q) {
 
 /* ---------- 요약 보고문 (자료로 문장을 지음) ---------- */
 function cbReport(q) {
+  if (/정리\s*도우미|점검\s*보고서|여기에\s*넣기|확인\s*필요/.test(q)) return null;   // 도구 이름은 사용법 답으로
   if (!/(요약|보고서?|보고문|정리|브리핑)/.test(q) || !/(써|쓰|만들|작성|해\s*줘|줘|알려)/.test(q) || /아침\s*보고/.test(q)) return null;
   if (!cbCan('brief')) return cbNo('brief');
   var r = cbRange(q), g = 0, b = 0, hrs = 0, sales = 0, nShip = 0, nf = 0, apDone = 0, nc = 0, bad = {};
