@@ -127,10 +127,10 @@ function cardFoldSetup() {
     var card = h3.parentNode; if (card.dataset.nofold != null || h3.querySelector('.cfb')) return;
     if (card.children.length < 2) return;
     var key = (h3.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24); if (!key) return;
-    card.classList.add('cf'); if (f[key]) card.classList.add('fold');
+    card.classList.add('cf'); var u0 = uiGet(), dflt = !!document.querySelector('.m6bar') && !(u0.copen || {})[key]; if (f[key] || dflt) card.classList.add('fold');   // 6칸 첫 화면에서는 아래 카드를 접어 둠 (편 것은 기억)
     var b = document.createElement('button'); b.className = 'cfb'; b.type = 'button';
     var lab = function () { var on = card.classList.contains('fold'); b.innerHTML = ic(on ? 'chevd' : 'chevu') + '<span>' + t(on ? 'unfold' : 'fold') + '</span>'; b.setAttribute('aria-expanded', String(!on)); };
-    b.onclick = function (e) { e.stopPropagation(); card.classList.toggle('fold'); var u = uiGet(); u.cfold = u.cfold || {}; if (card.classList.contains('fold')) u.cfold[key] = 1; else delete u.cfold[key]; uiSet(u); lab(); };
+    b.onclick = function (e) { e.stopPropagation(); card.classList.toggle('fold'); var u = uiGet(); u.cfold = u.cfold || {}; u.copen = u.copen || {}; if (card.classList.contains('fold')) { u.cfold[key] = 1; delete u.copen[key]; } else { delete u.cfold[key]; u.copen[key] = 1; } uiSet(u); lab(); };
     lab(); h3.appendChild(b);
   });
 }

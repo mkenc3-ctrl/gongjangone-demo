@@ -3,7 +3,7 @@
 V.home = function () {
   if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
   if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() + leadPanel() };
-  var hh = (typeof M6 !== 'undefined' ? M6.html() : '') + homeBanner() + favRow() + mgrHome();   // 2026-12-20 위에 알림 한 줄·메뉴 6칸
+  var hh = typeof M6 !== 'undefined' ? M6.html() + '<div class="m6low"><div class="m6lh">오늘 숫자 · 자세히 보기 <small>제목을 누르면 펼쳐집니다</small></div>' + mgrHome() + '</div>' : homeBanner() + favRow() + mgrHome();   // 6칸이 있으면 회사 이름 띠·자주 보는 화면 줄은 뺌 (왼쪽 메뉴에 있음)   // 2026-12-20 위에 알림 한 줄·메뉴 6칸
   setTimeout(voiceAuto, 600);
   return { title: '업무 현황', html: hh };
 };
