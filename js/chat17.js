@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 17단계 (chat16.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 17단계 (chat16.js 다음에 읽음)
 // 작업자 일상 질문: 근무 시간·점심, 아파요·못 와요·늦어요, 다쳤어요(안전 먼저), 기계 이상, 불량 났어요, 보호구, 내 비자, 잔업·특근·토요일, 기숙사·통역, 한국어 몰라요
 'use strict';
 function cbW17() { return S.cfg.work || {}; }
@@ -70,7 +70,7 @@ function cbMore17(q) {
   // 한국어 몰라요
   if (/한국어\s*(몰라|못|어려)|한국말\s*(몰라|못|어려)|말\s*(몰라|못\s*알아)/.test(q)) {
     var on = (S.cfg.langs || ['ko']).filter(function (k) { return LANGS[k] && k !== 'ko'; });
-    return { h: '화면을 내 나라 말로 바꿀 수 있습니다. 챗봇에도 영어·베트남어·네팔어로 물어도 됩니다.' + (useLang() ? '<div style="margin-top:6px">' + on.map(function (k) { return '<button class="btn sm" onclick="setLang(\'' + k + '\');cbClose()">' + esc(LANG_NAMES[k]) + '</button>'; }).join(' ') + '</div>' : '') };
+    return { h: '화면을 내 나라 말로 바꿀 수 있습니다. 젬마봇에도 영어·베트남어·네팔어로 물어도 됩니다.' + (useLang() ? '<div style="margin-top:6px">' + on.map(function (k) { return '<button class="btn sm" onclick="setLang(\'' + k + '\');cbClose()">' + esc(LANG_NAMES[k]) + '</button>'; }).join(' ') + '</div>' : '') };
   }
   return null;
 }

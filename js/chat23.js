@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 23단계 (chat22.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 23단계 (chat22.js 다음에 읽음)
 // 콕 집어 묻기: 품번 단가·공정 순서·도면, 이름으로 재고 찾기, 설비 상태·누가 썼나, 작업지시 한 사람·원가, 거래처 남은 물량·매출, 수주 번호
 // 하는 법(실제 단추 이름대로 1·2·3), 문제 해결(느려·안 떠·저장 안 돼), 기록 없는 기간 알려 주기
 'use strict';
@@ -71,7 +71,7 @@ function cbMore23(q) {
       var b = bomOf(it.code); if (!b || !(b.steps || []).length) return { h: esc(it.code) + '에는 등록된 BOM·공정이 없습니다.' + cbLink('bom') };
       return { h: '<b>' + esc(it.code) + ' ' + esc(it.name) + ' 공정 순서</b><ol style="margin:4px 0 8px;padding-left:20px">' + b.steps.map(function (s) { return '<li>' + esc(s.name) + ' <span class="sub">' + (s.ln === 'OUT' ? '외주 ' + esc(s.vendor ? custName(s.vendor) : '') : esc(lineName(s.ln)) + ' · 준비 ' + (s.setup || 0) + '시간 · 개당 ' + (s.cyc || 0) + '분') + '</span></li>'; }).join('') + '</ol>' + ((b.parts || []).length ? '<div class="sub">자재: ' + b.parts.map(function (p) { var i = byId('item', p.item) || {}; return esc((i.name || '') + ' ' + p.qty + (i.unit || '')); }).join(', ') + '</div>' : '') + cbLink('bom') };
     }
-    if (/도면/.test(q)) return { h: '도면은 챗봇에 나오지 않습니다. 도면 치수·성적서는 검사ONE에서, 도면 출력물 관리는 대외비 문서 대장에서 합니다.' + (cbCan('secdoc') ? cbLink('secdoc') : '') };
+    if (/도면/.test(q)) return { h: '도면은 젬마봇에 나오지 않습니다. 도면 치수·성적서는 검사ONE에서, 도면 출력물 관리는 대외비 문서 대장에서 합니다.' + (cbCan('secdoc') ? cbLink('secdoc') : '') };
   }
   // 이름으로 재고 찾기
   if (!it && !w && /재고|있어|있나|남았|몇\s*개|어디/.test(q) && !/부족|미달|금액|회전|오래|연차|사람|직원|실사/.test(q) && cbCan('stock')) {
@@ -100,7 +100,7 @@ function cbMore23(q) {
     return { h: '<b>' + esc(cu.name) + ' 남은 물량 ' + lf.length + '줄</b>' + (lf.length ? cbList(lf.slice(0, cbN()), function (x) { return esc(x.l.code || '') + ' ' + esc(x.l.name || '') + ' — 남은 <b>' + num(x.left) + '</b> · 납기 ' + (x.l.due || '-') + (x.l.due && x.l.due < t ? ' <b style="color:#B42318">지남</b>' : ''); }) : '<div>보낼 것이 남아 있지 않습니다.</div>') + cbLink('sales') };
   }
   // 문제 해결
-  if (/(프로그램|화면|챗봇|컴퓨터)?\s*(이|가)?\s*(느려|버벅|멈췄|렉)/.test(q) && !/설비|기계|호기|작업/.test(q)) return { h: '<b>느릴 때</b>' + cbList(['Ctrl + F5로 화면을 새로 고침', '크롬을 완전히 껐다가 다시 켜기', '그래도 느리면 설정 → 자료·체험에서 백업 파일을 받아 두고 관리자에게 알리기'], function (x) { return x; }) };
+  if (/(프로그램|화면|젬마봇|챗봇|컴퓨터)?\s*(이|가)?\s*(느려|버벅|멈췄|렉)/.test(q) && !/설비|기계|호기|작업/.test(q)) return { h: '<b>느릴 때</b>' + cbList(['Ctrl + F5로 화면을 새로 고침', '크롬을 완전히 껐다가 다시 켜기', '그래도 느리면 설정 → 자료·체험에서 백업 파일을 받아 두고 관리자에게 알리기'], function (x) { return x; }) };
   if (/(화면|프로그램|메뉴)\s*(이|가)?\s*(안\s*(떠|열려|나와|보여)|하얗|깨져)/.test(q)) return { h: '<b>화면이 안 뜰 때</b>' + cbList(['Ctrl + F5로 새로 고침', '메뉴가 안 보이면 권한이 없는 메뉴일 수 있음 — 관리자에게 확인', 'NAS로 쓰는 회사는 NAS가 켜져 있는지 확인 (꺼져 있으면 새로 열 수 없음)'], function (x) { return x; }) };
   if (/저장\s*(이|가)?\s*(안\s*(돼|되|됨)|실패|오류)|자료\s*(가)?\s*(없어졌|사라졌|날아)/.test(q)) return { h: '<b>저장이 안 되거나 자료가 안 보일 때</b>' + cbList(['필수 칸이 비었는지 확인 (아래에 잠깐 안내가 뜸)', '늘 쓰던 PC·브라우저인지 확인 — 이 PC 저장 방식은 다른 PC나 시크릿 창에서 안 보임', '브라우저의 「인터넷 사용 기록 삭제」를 하지 말 것', '관리자는 설정 → 자료·체험에서 백업 파일을 불러올 수 있음 (지금 자료와 바뀌니 먼저 백업)'], function (x) { return x; }) };
   if (/^(누가|제작자|개발자|만든\s*사람)\s*(만들었|만든|개발|누구)?/.test(q) && /만들|만든|개발|제작/.test(q) && !/작업|지시|발주|공지/.test(q)) return { h: '팩토리ONE은 이상호 님이 만든 공장 행정 프로그램입니다.' };

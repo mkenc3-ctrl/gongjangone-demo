@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 39단계: 사내 AI 연결 마무리 (chat38.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 39단계: 사내 AI 연결 마무리 (chat38.js 다음에 읽음)
 // 사내 AI가 지금까지 만든 자체 엔진 전체를 도구로 씀 · 가명 넓힘(거래처·대외비 품번) · 급여·개인정보는 보내지 않음 · 지어낸 숫자 찾기 · 시간 제한 · 작동 점검
 'use strict';
 var CB_TOOLS39 = [
@@ -57,7 +57,7 @@ cbAgent = function (q, el) {
   if (old.length && old[old.length - 1].role === 'user' && old[old.length - 1].content === cbMaskTo(q, M)) old.pop();
   var msgs = [{ role: 'system', content: sys }].concat(old, [{ role: 'user', content: cbMaskTo(q, M) }]);
   var tools = CB_TOOLS39.map(function (t) { var pr = {}; Object.keys(t.p).forEach(function (k) { pr[k] = { type: t.p[k] }; }); return { type: 'function', 'function': { name: t.name, description: t.d, parameters: { type: 'object', properties: pr, required: t.req } } }; });
-  CB.agentAct = ''; CB.agentInfo = null; chg('ai', 'chat', '사내 AI 챗봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
+  CB.agentAct = ''; CB.agentInfo = null; chg('ai', 'chat', '사내 AI 젬마봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
   var ac = typeof AbortController === 'function' ? new AbortController() : null, lim = setTimeout(function () { if (ac) ac.abort(); }, (+c.limit || 120) * 1000), end = function () { clearTimeout(lim); };
   var step = function () {
     return fetch(url, { method: 'POST', headers: aiHdr(), signal: ac ? ac.signal : undefined, body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: n < 5 ? tools : undefined, stream: false, keep_alive: '30m', options: { temperature: 0.1, num_ctx: +c.ctx || 16384 } }) })

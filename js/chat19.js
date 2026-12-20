@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 19단계 (chat18.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 19단계 (chat18.js 다음에 읽음)
 // 반장·공장장 질문: 확인 안 한 작업일보, 작업일보 안 쓴 사람, 일 없는·바쁜 사람, 병목, 외주 들어올 날·늦은 외주, 출하 대기·오늘 출하, 마감 안 된 반, TBM 안 한 반, 위험성평가, 검사 대기
 'use strict';
 function cbMyLns19() { if (roleIn('adm ceo fm')) return null; var me = myStaff(); if (!me) return []; var ls = L('_line').filter(function (l) { return l.lead === me.id; }).map(function (l) { return l.id; }); if (!ls.length && me.ln) ls = [me.ln]; return ls; }

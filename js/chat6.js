@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 6단계 (chat5.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 6단계 (chat5.js 다음에 읽음)
 // 「어떻게 계산했어?」 근거 풀이, 「하루 2시간 더 하면?」 가정 계산, 「A랑 B 비교」
 'use strict';
 function cbL6(a) { return cbList(a, function (x) { return x; }); }

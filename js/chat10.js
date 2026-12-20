@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 10단계 (chat9.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 10단계 (chat9.js 다음에 읽음)
 // 말로 기록하기(확인 뒤 실행): 출근·퇴근, 작업일보, 설비 고장 신고, 부적합 보고
 'use strict';
 function cbN10(s) { return String(s || '').replace(/\s+/g, '').toUpperCase(); }
@@ -68,14 +68,14 @@ cbDo = function (id) {
     else if (p.kind === 'prod') {
       var w = byId('wo', a.w), st = w.steps.find(function (x) { return x.id === a.s; }), me = myStaff();
       if (lineClosed(today(), st.ln) && !roleIn('adm')) throw new Error('오늘 이 작업반은 마감되어 입력할 수 없습니다');
-      var pr = { id: uid('pr'), ok: false, date: today(), wo: w.id, step: st.id, stepName: st.name, ln: st.ln, staff: me ? me.id : '', eq: '', hrs: a.hrs, good: a.good, bad: a.bad, badType: a.bad ? ((S.cfg.badTypes || []).indexOf('기타') >= 0 ? '기타' : (S.cfg.badTypes || ['기타'])[0]) : '', badAct: a.bad ? '반장 확인' : '', delay: 0, delayWhy: '', memo: '챗봇 입력', lot: w.lot };
-      put('prod', pr); chg('prod', pr.id, '작업일보 (챗봇) ' + w.no + ' ' + st.name + ' 양품 ' + a.good, '챗봇'); msg = '작업일보를 넣었습니다.' + cbLink('prod', '작업일보');
+      var pr = { id: uid('pr'), ok: false, date: today(), wo: w.id, step: st.id, stepName: st.name, ln: st.ln, staff: me ? me.id : '', eq: '', hrs: a.hrs, good: a.good, bad: a.bad, badType: a.bad ? ((S.cfg.badTypes || []).indexOf('기타') >= 0 ? '기타' : (S.cfg.badTypes || ['기타'])[0]) : '', badAct: a.bad ? '반장 확인' : '', delay: 0, delayWhy: '', memo: '젬마봇 입력', lot: w.lot };
+      put('prod', pr); chg('prod', pr.id, '작업일보 (젬마봇) ' + w.no + ' ' + st.name + ' 양품 ' + a.good, '젬마봇'); msg = '작업일보를 넣었습니다.' + cbLink('prod', '작업일보');
     } else if (p.kind === 'eqfail') {
       var f = put('eqfail', { id: uid('ef'), no: eqNextNo(), eq: a.e, at: nowIso(), stop: a.stop, symptom: a.sym, by: ME.id, staff: ME.staff || '', status: 'open', via: 'chat' });
-      chg('eqfail', f.id, '고장 신고 (챗봇) ' + f.no, '챗봇'); msg = '고장 신고를 올렸습니다 (' + f.no + ').' + (cbCan('equip') ? cbLink('equip', '설비관리') : '');
+      chg('eqfail', f.id, '고장 신고 (젬마봇) ' + f.no, '젬마봇'); msg = '고장 신고를 올렸습니다 (' + f.no + ').' + (cbCan('equip') ? cbLink('equip', '설비관리') : '');
     } else if (p.kind === 'ncr') {
       var n = { id: uid('nc'), no: qcNext('NCR', 'ncr', today()), status: 'open', date: today(), src: '공정', wo: a.w, code: a.code, lot: a.w ? (byId('wo', a.w) || {}).lot : '', qty: a.qty, type: '', desc: a.desc, finder: ME.staff || '' };
-      put('ncr', n); chg('ncr', n.id, '부적합 등록 (챗봇) ' + n.no, '챗봇'); msg = '부적합 보고를 올렸습니다 (' + n.no + ').' + (cbCan('qc') ? cbLink('qc/ncr/' + n.id, '부적합') : '');
+      put('ncr', n); chg('ncr', n.id, '부적합 등록 (젬마봇) ' + n.no, '젬마봇'); msg = '부적합 보고를 올렸습니다 (' + n.no + ').' + (cbCan('qc') ? cbLink('qc/ncr/' + n.id, '부적합') : '');
     }
   } catch (e) { msg = '처리하지 못했습니다: ' + esc(e.message || e); }
   CB.log.push(['b', msg]); cbDraw(); try { save(); } catch (e) { }

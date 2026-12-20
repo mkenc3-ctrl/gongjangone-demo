@@ -240,7 +240,7 @@ setInterval(function () { try { awTick(); } catch (e) { } }, 60000);
 var alertTodoAw = typeof alertTodo === 'function' ? alertTodo : function () { return []; };
 alertTodo = function () { var o = alertTodoAw(), n = L('aijob').filter(function (j) { return j.st === 'ready' && awSee(j) && (j.acts || []).length && j.at.slice(0, 10) >= addDays(today(), -7); }); if (n.length) o.push(['warn', '맡긴 일 확인 ' + n.length + '건', awCut(n[n.length - 1].ask, 40), 'aiwork']); return o; };
 
-/* ---------- 챗봇에서 바로 시키기 ---------- */
+/* ---------- 젬마봇에서 바로 시키기 ---------- */
 var AW_ONE = [/작업\s*지시서?.{0,12}(만들|발행|끊)/, /W[0-9]{2}-?[0-9]{3}.*납기.*(바꿔|변경|미뤄|늦춰|연기|당겨)/i, /W[0-9]{2}-?[0-9]{3}\s*(작업)?\s*(보류|재개)\s*(해|시켜|$)/i, /(부족|모자란|떨어진).{0,14}(발주|주문\s*(해|넣)|시켜\s*줘)/, /(부적합|불량|NCR).{0,12}(원인|대책|시정|재발).{0,12}(초안|작성|써|채워)/i, /TBM.{0,10}(준비|짜|정해)/i, /(반장|작업반)\S*\s*(한테|에게|께).{2,}(지시|알려|전해)/];
 function awWant(q) {
   if (!roleIn('adm ceo fm lead') || q.length < 8 || /어떻게|방법|하는\s*법/.test(q) || /(어떻게|방법|뭐야|왜|몇|언제|누구|누가|했어|돼\s*[?？]?$|되나|있어)\s*[?？]?$/.test(q)) return false;
@@ -257,6 +257,6 @@ cbDo = function (id) { var p = CB.pend[id]; if (!p || p.kind !== 'aw') return cb
 var cbAnswerAw = cbAnswer;
 cbAnswer = function (q0) {
   var q = String(q0 || '').trim();
-  if (!AW.in && !CB.slot && awWant(q)) { var j = null; try { j = awNew(q, '챗봇'); } catch (e) { j = null; } if (j && j.st !== 'fail') { CB.lastQ = CB.prevQ = q; CB.t22 = null; CB.wantAgent = false; var r = awChat(j); CB33.q = q; CB33.h = r.h; if (aiOn()) awAI(j.id); return r; } if (j) delRow('aijob', j.id, '준비 못 함'); }
+  if (!AW.in && !CB.slot && awWant(q)) { var j = null; try { j = awNew(q, '젬마봇'); } catch (e) { j = null; } if (j && j.st !== 'fail') { CB.lastQ = CB.prevQ = q; CB.t22 = null; CB.wantAgent = false; var r = awChat(j); CB33.q = q; CB33.h = r.h; if (aiOn()) awAI(j.id); return r; } if (j) delRow('aijob', j.id, '준비 못 함'); }
   return cbAnswerAw(q0);
 };

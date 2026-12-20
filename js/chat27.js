@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 27단계 (chat26.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 27단계 (chat26.js 다음에 읽음)
 // 작업자 본인: 나 몇 시간 일했어, 내 야근, 내일 쉬는 날인가, 오늘 뭐 해, 월급 얼마·언제, 가불, 일찍 가고 싶어, 반장 번호, 작업일보 쓰는 법, 비자 연장, 고향 휴가
 // 사무: 계정·비밀번호·로그아웃·설치, 도면 안 돌려준 것, 누가 바꿨나, 관리비처럼 칸이 없는 돈, 이번 달 큰 지출, 다음 달 일정, 나이·성별
 'use strict';
@@ -70,7 +70,7 @@ cbAnswer = function (q0) {
   if (ME && ME.role === 'wk' && r && r.h) r = Object.assign({}, r, { h: r.h.replace(/<button[^>]*>([^<]*(제일 많|많은 사람|결재 대기|52시간|제일 많은|매출|수주 잔량|휴가자|급여 총액)[^<]*)<\/button>/g, '') });
   return r;
 };
-/* 사람이 바뀌면 챗봇 대화를 지움 — 같이 쓰는 PC에서 앞사람의 급여·매출 답이 보이지 않게 */
+/* 사람이 바뀌면 젬마봇 대화를 지움 — 같이 쓰는 PC에서 앞사람의 급여·매출 답이 보이지 않게 */
 function cbWipe27() {
   CB.log = []; CB.pend = {}; CB.slot = null; CB.ctx = {}; CB.f = null; CB.t22 = null; CB.s26 = null; CB.prevQ = ''; CB.lastQ = ''; CB.last = null; CB.hist = []; CB.hi = -1;
   try { sessionStorage.removeItem('fo-cb'); } catch (e) { }

@@ -1,7 +1,7 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 11단계 (chat10.js 다음에 읽음)
-// 방금 챗봇으로 넣은 것 되돌리기(10분 안, 내가 넣은 것만), 우리 반 오늘 실적, 내 실적(오늘·이번 주·이번 달)
+// 팩토리ONE © 2026 이상호 — 젬마봇 11단계 (chat10.js 다음에 읽음)
+// 방금 젬마봇으로 넣은 것 되돌리기(10분 안, 내가 넣은 것만), 우리 반 오늘 실적, 내 실적(오늘·이번 주·이번 달)
 'use strict';
-CB.done = CB.done || [];   // 챗봇으로 넣은 기록 [{c, id, at, t}]
+CB.done = CB.done || [];   // 젬마봇으로 넣은 기록 [{c, id, at, t}]
 var cbDo11 = cbDo;
 cbDo = function (id) {
   var p = CB.pend[id], kind = p && p.kind, before = {};
@@ -14,7 +14,7 @@ var CB_DONE_NM = { att: '출근 기록', prod: '작업일보', eqfail: '고장 �
 function cbUndoLast(q) {
   if (!/(방금|아까|조금\s*전|마지막).{0,12}(취소|되돌|지워|없던\s*걸로|잘못)|^(취소|되돌려|없던\s*걸로)\s*(해\s*줘|해)?$/.test(q)) return null;
   var lim = Date.now() - 10 * 60000, d = CB.done.filter(function (x) { var r0 = byId(x.c, x.id); return x.at >= lim && r0 && !r0.del; });
-  if (!d.length) return { h: '최근 10분 안에 챗봇으로 넣은 기록이 없습니다. 그 전 것은 해당 화면에서 고치거나 지워 주세요.' };
+  if (!d.length) return { h: '최근 10분 안에 젬마봇으로 넣은 기록이 없습니다. 그 전 것은 해당 화면에서 고치거나 지워 주세요.' };
   var x = d[d.length - 1], r = byId(x.c, x.id), nm = CB_DONE_NM[x.c] || '기록';
   if (x.c === 'appr' && r.status !== 'wait') return { h: '그 결재는 이미 처리(' + esc(r.status === 'ok' ? '승인' : r.status) + ')되어 되돌릴 수 없습니다. 결재 화면에서 취소 요청을 하세요.' };
   if (x.c === 'prod' && r.ok) return { h: '그 작업일보는 반장이 이미 확인해서 되돌릴 수 없습니다. 반장에게 말해 주세요.' };
@@ -28,8 +28,8 @@ cbDo = function (id) {
   delete CB.pend[id]; var a = p.a, msg;
   try {
     var r = byId(a.c, a.id); if (!r || r.del) throw new Error('이미 없어졌습니다');
-    if (a.c === 'appr') { r.status = 'cancel'; put('appr', r); chg('appr', a.id, '챗봇으로 올린 결재 되돌림', '챗봇'); }
-    else delRow(a.c, a.id, '챗봇으로 넣은 ' + (CB_DONE_NM[a.c] || '기록') + ' 되돌림');
+    if (a.c === 'appr') { r.status = 'cancel'; put('appr', r); chg('appr', a.id, '젬마봇으로 올린 결재 되돌림', '젬마봇'); }
+    else delRow(a.c, a.id, '젬마봇으로 넣은 ' + (CB_DONE_NM[a.c] || '기록') + ' 되돌림');
     CB.done = CB.done.filter(function (x) { return x.id !== a.id; });
     msg = '되돌렸습니다.';
   } catch (e) { msg = '되돌리지 못했습니다: ' + esc(e.message || e); }

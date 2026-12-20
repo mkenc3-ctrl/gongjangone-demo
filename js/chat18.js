@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 18단계 (chat17.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 18단계 (chat17.js 다음에 읽음)
 // 경영 질문: 회사 어때(한 장 현황), 대략 이익, 돈 되는·손해 품번, 설비 가동률, 외주비, 신규 수주, 이직·근속, 평균 급여, 감사 준비
 'use strict';
 function cbMonR18(lm) { var t = today(), m0 = t.slice(0, 8) + '01'; if (!lm) return { a: m0, b: t, lb: '이번 달' }; var b = addDays(m0, -1); return { a: b.slice(0, 8) + '01', b: b, lb: '지난달' }; }

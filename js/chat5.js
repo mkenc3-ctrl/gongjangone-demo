@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 5단계 (chat4.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 5단계 (chat4.js 다음에 읽음)
 // 일정 묻기(휴가자·교육·정비·납기·휴일), 빠진 내용 되묻기, 「이 답이 틀렸어요」, 노무 기본 상식(참고용)
 'use strict';
 function cbList5(a) { return cbList(a, function (x) { return x; }); }

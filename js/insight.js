@@ -112,7 +112,7 @@ function briefSay() {
 }
 function alertEdit() {
   var c = alertCfg(), f = function (k, lb, u) { return fld(lb, '<div class="row"><input id="al_' + k + '" type="number" min="0" value="' + c[k] + '" style="width:90px"> <span class="sub">' + u + '</span></div>'); };
-  modal('<h2>알림 기준</h2><div class="sub">넘으면 아침 보고·첫 화면 「오늘 챙길 일」·챗봇에 나옵니다.</div><div class="fl">' + f('bad', '어제 불량률이 이보다 높으면', '%') + f('due', '납기가 이 날 수 안으로 남으면', '일') + f('cal', '측정구 교정이 이 날 수 안이면', '일') + f('stay', '외국인 체류·고용허가 만료가 이 날 수 안이면', '일') + f('pm', '예방정비가 이 날 수 안이면', '일') +
+  modal('<h2>알림 기준</h2><div class="sub">넘으면 아침 보고·첫 화면 「오늘 챙길 일」·젬마봇에 나옵니다.</div><div class="fl">' + f('bad', '어제 불량률이 이보다 높으면', '%') + f('due', '납기가 이 날 수 안으로 남으면', '일') + f('cal', '측정구 교정이 이 날 수 안이면', '일') + f('stay', '외국인 체류·고용허가 만료가 이 날 수 안이면', '일') + f('pm', '예방정비가 이 날 수 안이면', '일') +
     fld('그 밖에', '<label class="ck"><input type="checkbox" id="al_stock"' + (c.stock ? ' checked' : '') + '> 안전재고 미달 알림</label><label class="ck" style="margin-left:14px"><input type="checkbox" id="al_loss"' + (c.loss ? ' checked' : '') + '> 손해 본 로트 알림</label>') +
     '</div><div class="acts"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="alertSave();closeModal()">저장</button></div>');
 }

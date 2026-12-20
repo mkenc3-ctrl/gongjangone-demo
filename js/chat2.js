@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 두뇌 (chat.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 두뇌 (chat.js 다음에 읽음)
 // ① 자체 엔진(인터넷·AI 없음): 맥락(그 사람·그거), 오타, 여러 질문 한 번에, 비교(지난달보다), 순위(제일 많은), 이유(왜), 계산, 일 처리(확인 뒤 실행)
 // ② 사내 AI 연결 시: 회사 안 AI(Ollama)에 이 프로그램을 들여다보는 「도구」를 주고, AI가 골라 써서 답함 — 자료는 회사 밖으로 나가지 않음.
 //    직원 이름·대외비 품명은 가명으로 바꿔 보내고 답을 받으면 되돌림. 일 처리는 AI도 「제안」만, 실행은 사람이 단추로.
@@ -52,7 +52,7 @@ function cbSmart(q) {
   // 인사
   if (/^(안녕|하이|반가|hello)/i.test(q)) return { h: '안녕하세요' + (ME ? ', ' + esc(ME.name) + '님' : '') + '. 오늘 챙길 일을 알려 드릴까요? 「오늘 챙길 일」이라고 물어보세요.' };
   if (/^(고마|감사|땡큐|thanks)/i.test(q)) return { h: '네, 언제든 물어보세요.' };
-  if (/누구|뭐\s*할\s*수|무엇을\s*할|도움말|기능/.test(q) && /너|챗봇|당신/.test(q)) return { h: '이 프로그램의 자료를 찾아 답하고, 확인을 받아 일도 처리합니다.' + cbList(['「지난달보다 매출 늘었어?」 — 비교', '「불량 제일 많은 품번」 — 순위', '「W26-204 왜 늦어?」 — 이유', '「최영호 12월 20일 연차 신청」 — 일 처리(확인 뒤)', '「S45C 환봉 10개 발주」 — 발주서 초안', '「공지: 내일 14시 소방훈련」 — 공지 올리기', '「아침 보고 읽어 줘」', '「매출 추이」·「이번 달 요약 보고서 써 줘」', '「다음 주 일정」·「내일 누가 쉬어?」', '「하루 2시간 더 하면?」 — 가정 계산', '「어떻게 계산했어?」 — 숫자 근거', '「연차는 법적으로 며칠 생겨?」 — 노무 기본(참고용)'], function (x) { return esc(x); }) };
+  if (/누구|뭐\s*할\s*수|무엇을\s*할|도움말|기능/.test(q) && /너|젬마봇|챗봇|당신/.test(q)) return { h: '이 프로그램의 자료를 찾아 답하고, 확인을 받아 일도 처리합니다.' + cbList(['「지난달보다 매출 늘었어?」 — 비교', '「불량 제일 많은 품번」 — 순위', '「W26-204 왜 늦어?」 — 이유', '「최영호 12월 20일 연차 신청」 — 일 처리(확인 뒤)', '「S45C 환봉 10개 발주」 — 발주서 초안', '「공지: 내일 14시 소방훈련」 — 공지 올리기', '「아침 보고 읽어 줘」', '「매출 추이」·「이번 달 요약 보고서 써 줘」', '「다음 주 일정」·「내일 누가 쉬어?」', '「하루 2시간 더 하면?」 — 가정 계산', '「어떻게 계산했어?」 — 숫자 근거', '「연차는 법적으로 며칠 생겨?」 — 노무 기본(참고용)'], function (x) { return esc(x); }) };
   // 비교: 지난달보다 / 대비
   if (/보다|대비|비교|늘었|줄었|증가|감소/.test(q) && /매출|생산|불량|양품/.test(q)) {
     var rc = cbRange(q.replace(/지난\s*달\s*(보다|대비)|전월\s*대비|지난\s*주\s*(보다|대비)/, '')), wk = /주/.test(q), t = today();
@@ -187,20 +187,20 @@ function cbDo(id) {
   try {
     if (p.kind === 'leave') {
       var s = staffOf(a.s), u = L('_user').find(function (x) { return x.staff === a.s; }) || ME;
-      var x = { id: uid('ap'), no: apNo(), kind: '휴가', by: ME.id, at: nowIso(), status: 'wait', leave: { type: a.ty, from: a.from, to: a.to, days: a.days, staff: a.s }, title: s.name + ' ' + a.ty + ' ' + a.from + (a.to !== a.from ? ' ~ ' + a.to : ''), body: '챗봇으로 올림' };
+      var x = { id: uid('ap'), no: apNo(), kind: '휴가', by: ME.id, at: nowIso(), status: 'wait', leave: { type: a.ty, from: a.from, to: a.to, days: a.days, staff: a.s }, title: s.name + ' ' + a.ty + ' ' + a.from + (a.to !== a.from ? ' ~ ' + a.to : ''), body: '젬마봇으로 올림' };
       x.line = apLine('휴가', 0, u).filter(function (l) { return l.u !== ME.id || u.id !== ME.id; }); if (a.s !== ME.staff) x.proxy = true;
       if (!x.line.length) { x.status = 'ok'; x.doneAt = nowIso(); }
-      put('appr', x); chg('appr', x.id, '결재 올림 ' + x.no + ' ' + x.title, '챗봇'); if (x.status === 'ok') apFinal(x);
+      put('appr', x); chg('appr', x.id, '결재 올림 ' + x.no + ' ' + x.title, '젬마봇'); if (x.status === 'ok') apFinal(x);
       msg = '휴가 결재를 올렸습니다 (' + x.no + ').' + (x.status === 'ok' ? ' 결재선이 없어 바로 승인·출퇴근에 반영했습니다.' : '') + cbLink('appr/d/' + x.id, '결재 문서');
     } else if (p.kind === 'step') {
       var w = byId('wo', a.w), st = w.steps.find(function (s2) { return s2.id === a.s; }), was = st.done; stepDone(a.w, a.s);
       msg = byId('wo', a.w).steps.find(function (s2) { return s2.id === a.s; }).done && !was ? '「' + esc(st.name) + '」을 완료로 바꿨습니다.' + (byId('wo', a.w).status === 'done' ? ' 모든 공정이 끝나 완제품 입고를 기록했습니다.' : '') + cbLink('work') : '완료하지 않았습니다.';
     } else if (p.kind === 'po') {
-      var it = byId('item', a.i), po = put('po', { id: uid('po'), no: poNextNo(), vendor: it.vendor || '', date: today(), due: addDays(today(), 3), lines: [{ item: it.id, qty: a.q, price: it.price, recv: 0 }], status: 'draft', memo: '챗봇에서 만듦' });
-      chg('po', po.id, '발주서 초안 ' + po.no, '챗봇'); msg = '발주서 초안 ' + po.no + '을 만들었습니다.' + cbLink('buy/po/' + po.id, '발주서');
+      var it = byId('item', a.i), po = put('po', { id: uid('po'), no: poNextNo(), vendor: it.vendor || '', date: today(), due: addDays(today(), 3), lines: [{ item: it.id, qty: a.q, price: it.price, recv: 0 }], status: 'draft', memo: '젬마봇에서 만듦' });
+      chg('po', po.id, '발주서 초안 ' + po.no, '젬마봇'); msg = '발주서 초안 ' + po.no + '을 만들었습니다.' + cbLink('buy/po/' + po.id, '발주서');
     } else if (p.kind === 'notice') {
       var n = put('notice', { id: uid('n'), by: ME.id, kind: 'notice', level: a.urg ? 'urgent' : 'normal', title: a.body.slice(0, 30), body: a.body, to: { all: true }, due: '', until: a.urg ? today() : '', tr: {} });
-      chg('notice', n.id, '공지 올림', '챗봇'); msg = (a.urg ? '긴급 ' : '') + '공지를 올렸습니다.' + cbLink('notice/' + n.id, '공지');
+      chg('notice', n.id, '공지 올림', '젬마봇'); msg = (a.urg ? '긴급 ' : '') + '공지를 올렸습니다.' + cbLink('notice/' + n.id, '공지');
     }
   } catch (e) { msg = '처리하지 못했습니다: ' + esc(e.message || e); }
   CB.log.push(['b', msg]); cbDraw(); if (CB.open) try { save(); } catch (e) { }
@@ -261,7 +261,7 @@ function cbAgent(q, el) {
   msgs.push({ role: 'user', content: cbMaskTo(q, M) });
   var tools = CB_TOOLS.map(function (t) { var pr = {}; Object.keys(t.p).forEach(function (k) { pr[k] = { type: t.p[k] }; }); return { type: 'function', 'function': { name: t.name, description: t.d, parameters: { type: 'object', properties: pr, required: t.req } } }; });
   CB.agentAct = '';
-  chg('ai', 'chat', '사내 AI 챗봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
+  chg('ai', 'chat', '사내 AI 젬마봇 질문', (ME ? ME.name : '') + ' · ' + q.length + '자');
   var step = function () {
     return fetch(url, { method: 'POST', headers: aiHdr(), body: JSON.stringify({ model: c.model || 'qwen2.5:7b', messages: msgs, tools: tools, stream: false, options: { temperature: 0.2 } }) })
       .then(function (r) { if (!r.ok) throw new Error('AI 서버 응답 ' + r.status); return r.json(); })
@@ -297,13 +297,13 @@ cbAsk = function (q) {
 var cbAnswerWrap = cbAnswer;
 cbAnswer = function (q) { var r = cbAnswerWrap(q); CB.wantAgent = !!r.agent; if (r.agent && r.miss) r.h = '<div class="sub">자체 엔진으로는 딱 맞는 답이 없어 사내 AI에 묻습니다.</div>'; return r; };
 
-/* ---------- 사내 AI 화면에 챗봇 설정 ---------- */
+/* ---------- 사내 AI 화면에 젬마봇 설정 ---------- */
 var V_ai0 = V.ai;
 V.ai = function (a) {
-  var o = V_ai0(a), ck = function (k, lb, d, def) { var on = S.cfg[k] != null ? S.cfg[k] : def; return '<label class="ck" style="display:block;margin:4px 0"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="S.cfg.' + k + '=this.checked;chg(\'cfg\',\'' + k + '\',\'챗봇 설정\',String(this.checked));save()"> <b>' + lb + '</b> <span class="sub">' + d + '</span></label>'; };
-  o.html = '<div class="card"><h3>' + ic('help') + '챗봇을 이 프로그램 전용 AI로</h3>' +
-    '<div class="sub" style="margin-bottom:6px">사내 AI 서버가 연결되면 챗봇이 AI에게 이 프로그램의 메뉴·사용법을 알려 주고, 자료를 직접 조회하는 도구 5가지(회사 자료·찾기·분석·사용법·일 제안)를 줍니다. AI는 도구로 확인한 숫자로만 답하고, 휴가·발주·공정 완료·공지는 제안만 합니다(실행은 사람이 단추로). 서버가 없으면 자체 엔진이 답합니다.</div>' +
-    ck('cbAgent', '챗봇에서 사내 AI 쓰기', '자체 엔진이 못 답하거나 분석·요약·추천 질문일 때', true) +
+  var o = V_ai0(a), ck = function (k, lb, d, def) { var on = S.cfg[k] != null ? S.cfg[k] : def; return '<label class="ck" style="display:block;margin:4px 0"><input type="checkbox"' + (on ? ' checked' : '') + ' onchange="S.cfg.' + k + '=this.checked;chg(\'cfg\',\'' + k + '\',\'젬마봇 설정\',String(this.checked));save()"> <b>' + lb + '</b> <span class="sub">' + d + '</span></label>'; };
+  o.html = '<div class="card"><h3>' + ic('help') + '젬마봇을 이 프로그램 전용 AI로</h3>' +
+    '<div class="sub" style="margin-bottom:6px">사내 AI 서버가 연결되면 젬마봇이 AI에게 이 프로그램의 메뉴·사용법을 알려 주고, 자료를 직접 조회하는 도구 5가지(회사 자료·찾기·분석·사용법·일 제안)를 줍니다. AI는 도구로 확인한 숫자로만 답하고, 휴가·발주·공정 완료·공지는 제안만 합니다(실행은 사람이 단추로). 서버가 없으면 자체 엔진이 답합니다.</div>' +
+    ck('cbAgent', '젬마봇에서 사내 AI 쓰기', '자체 엔진이 못 답하거나 분석·요약·추천 질문일 때', true) +
     ck('cbAgentAll', '모든 질문을 사내 AI에게도 묻기', '자체 답 아래에 AI 답을 붙임 (서버가 느리면 끄세요)', false) +
     '<div class="sub">직원 이름·대외비 품명은 가명(직원A, 대외비품목1)으로 바꿔 보내고 받은 답에서 되돌립니다. 질문 기록은 아래 「AI 요청 기록」에 남습니다. 권장 모델: 도구를 쓰는 모델(qwen2.5 7b 이상, GPU 서버면 14b·32b).</div></div>' + o.html;
   return o;

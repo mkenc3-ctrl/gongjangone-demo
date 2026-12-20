@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 (모든 화면 머리줄 「챗봇」 단추)
+// 팩토리ONE © 2026 이상호 — 젬마봇 (모든 화면 머리줄 「젬마봇」 단추)
 // 인터넷·AI 없이 이 프로그램 안에서 답함: ① 회사 자료 물음(재고·출근·결재·불량 등)은 지금 숫자로 ② 사용법은 메뉴·안내글에서 찾아 바로가기
 // 사내 AI 서버가 연결돼 있으면 「사내 AI에게 묻기」(숫자 요약만 보냄) — 대외비 원문·이름은 보내지 않음
 'use strict';
@@ -8,7 +8,7 @@ function cbOpen() {
   if (CB.open) { cbClose(); return; }
   CB.open = true;
   var d = document.createElement('div'); d.id = 'cbBox';
-  d.innerHTML = '<div class="cbh"><b>' + ic('help') + ' 팩토리ONE 챗봇</b><span class="cbs">인터넷 없이 이 프로그램 안에서 답합니다</span>' +
+  d.innerHTML = '<div class="cbh"><b>' + ic('help') + ' 팩토리ONE 젬마봇</b><span class="cbs">인터넷 없이 이 프로그램 안에서 답합니다</span>' +
     '<label class="cbv"><input type="checkbox" id="cbVo"' + (CB.voice ? ' checked' : '') + ' onchange="CB.voice=this.checked"> 소리</label>' +
     (cbTeachOk() ? '<button class="btn sm" onclick="cbTeach()" title="회사 답 가르치기·못 답한 질문">' + ic('pen') + '</button>' : '') +
     '<button class="btn sm" onclick="cbClose()" aria-label="닫기">' + ic('x') + '</button></div>' +
@@ -324,12 +324,12 @@ function cbMiss(q) {
 function cbTeach(pre) {
   var f = S.cfg.cbFaq || [], m = (S.cfg.cbMiss || []).slice().reverse();
   var opt = '<option value="">(바로가기 없음)</option>' + NAV.map(function (n) { return '<option value="' + n[0] + '">' + esc(n[1]) + '</option>'; }).join('');
-  modal('<h3>챗봇에 회사 답 가르치기</h3><div class="sub">질문에 아래 낱말이 들어 있으면 이 답을 먼저 보여 줍니다. 인터넷·AI 없이 이 회사 안에만 저장됩니다.</div>' +
+  modal('<h3>젬마봇에 회사 답 가르치기</h3><div class="sub">질문에 아래 낱말이 들어 있으면 이 답을 먼저 보여 줍니다. 인터넷·AI 없이 이 회사 안에만 저장됩니다.</div>' +
     '<div class="card" style="margin-top:8px"><label>낱말 (쉼표로 여러 개)<input id="cbK" value="' + esc(pre || '') + '" placeholder="예) 주차, 주차장"></label>' +
     '<label>답<textarea id="cbA" rows="3" placeholder="예) 직원 주차는 공장 뒤편 2구역입니다. 손님 차는 정문 앞."></textarea></label>' +
     '<label>바로가기 화면<select id="cbR">' + opt + '</select></label><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn pri" onclick="cbFaqAdd()">더하기</button></div></div>' +
     '<h4 style="margin:12px 0 4px">가르친 답 ' + f.length + '개</h4>' + (f.length ? '<table class="t"><tbody>' + f.map(function (x, i) { return '<tr><td><b>' + esc(x.k) + '</b><div class="sub">' + esc(x.a) + '</div></td><td style="width:60px"><button class="btn sm" onclick="cbFaqDel(' + i + ')">지우기</button></td></tr>'; }).join('') + '</tbody></table>' : '<div class="sub">아직 없습니다.</div>') +
-    '<h4 style="margin:12px 0 4px">챗봇이 못 답한 질문 ' + m.length + '개</h4>' + (m.length ? '<table class="t"><tbody>' + m.slice(0, 30).map(function (x) { return '<tr><td>' + esc(x.q) + '<div class="sub">' + esc(x.at.replace('T', ' ')) + '</div></td><td style="width:80px"><button class="btn sm" onclick="cbTeach(' + esc(JSON.stringify(x.q.slice(0, 12))).replace(/'/g, '&#39;') + ')">답 달기</button></td></tr>'; }).join('') + '</tbody></table><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" onclick="cbMissClear()">목록 비우기</button></div>' : '<div class="sub">없습니다.</div>') +
+    '<h4 style="margin:12px 0 4px">젬마봇이 못 답한 질문 ' + m.length + '개</h4>' + (m.length ? '<table class="t"><tbody>' + m.slice(0, 30).map(function (x) { return '<tr><td>' + esc(x.q) + '<div class="sub">' + esc(x.at.replace('T', ' ')) + '</div></td><td style="width:80px"><button class="btn sm" onclick="cbTeach(' + esc(JSON.stringify(x.q.slice(0, 12))).replace(/'/g, '&#39;') + ')">답 달기</button></td></tr>'; }).join('') + '</tbody></table><div class="row" style="justify-content:flex-end;margin-top:6px"><button class="btn sm" onclick="cbMissClear()">목록 비우기</button></div>' : '<div class="sub">없습니다.</div>') +
     '<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="btn" onclick="closeModal()">닫기</button></div>');
 }
 function cbFaqAdd() {
@@ -337,7 +337,7 @@ function cbFaqAdd() {
   if (/\d{6}\s*-\s*[1-4]\d{6}/.test(a)) { toast('주민번호 모양은 넣을 수 없습니다'); return; }
   (S.cfg.cbFaq = S.cfg.cbFaq || []).push({ k: k, a: a.slice(0, 500), r: val('cbR'), at: nowIso(), by: ME ? ME.id : '' });
   S.cfg.cbMiss = (S.cfg.cbMiss || []).filter(function (x) { return !k.split(/[,，]/).some(function (w) { w = w.trim(); return w && x.q.indexOf(w) >= 0; }); });
-  chg('cfg', 'cbFaq', '챗봇 답 더함', k); save(); toast('가르쳤습니다'); cbTeach();
+  chg('cfg', 'cbFaq', '젬마봇 답 더함', k); save(); toast('가르쳤습니다'); cbTeach();
 }
-function cbFaqDel(i) { var f = S.cfg.cbFaq || []; var x = f.splice(i, 1)[0]; if (x) chg('cfg', 'cbFaq', '챗봇 답 지움', x.k); save(); cbTeach(); }
+function cbFaqDel(i) { var f = S.cfg.cbFaq || []; var x = f.splice(i, 1)[0]; if (x) chg('cfg', 'cbFaq', '젬마봇 답 지움', x.k); save(); cbTeach(); }
 function cbMissClear() { S.cfg.cbMiss = []; save(); cbTeach(); }

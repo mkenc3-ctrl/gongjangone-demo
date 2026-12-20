@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 7단계 (chat6.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 7단계 (chat6.js 다음에 읽음)
 // 여러 말투 알아듣기(바꿔 묻기), 급여 총액·4대보험, 계약 만료, 최근 공지, 거래처 수·매입 많은 곳, 작년 대비, 미수금 안내, 가벼운 말
 'use strict';
 function cbL7(a) { return cbList(a, function (x) { return x; }); }

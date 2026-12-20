@@ -1,4 +1,4 @@
-// 팩토리ONE © 2026 이상호 — 챗봇 9단계 (chat8.js 다음에 읽음)
+// 팩토리ONE © 2026 이상호 — 젬마봇 9단계 (chat8.js 다음에 읽음)
 // 외국인 작업자: 영어·베트남어·네팔어로 물으면 그 말로 「내」 연차·급여·근무 시간·작업·공지·체류 기한을 답함
 // (번역 문장은 쉬운 말로 짧게 — 원어민 확인 필요, lang 파일과 같음)
 'use strict';
@@ -46,7 +46,7 @@ function cbMl(q) {
   return null;
 }
 
-/* 외국어 화면이면 챗봇 입력 안내도 그 말로 */
+/* 외국어 화면이면 젬마봇 입력 안내도 그 말로 */
 var CB_MLPH = { en: 'e.g. my leave / my pay / notice', vi: 'VD: phép của tôi / lương / thông báo', ne: 'जस्तै: मेरो बिदा / तलब / सूचना' };
 var cbOpen9 = cbOpen;
 cbOpen = function () {
