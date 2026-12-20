@@ -101,7 +101,7 @@ function homeTop() {
   M6.CATS = ord.map(function (k) { return keep.find(function (c) { return c[0] === k; }); }).filter(Boolean);
   try { m = M6.html(); } finally { M6.CATS = keep; }
   var i = m.indexOf('<div class="m6g">'), open = localStorage.getItem('fo-low-open') === '1';
-  var low = '<div class="m6bar calm m6lowbar" onclick="homeLowTog()"><b>오늘 숫자 · 자세히 보기</b><span>작업지시 · 작업 기록 · 불량률 · 출근 · 챙길 일</span><em id="m6lowtog">' + (open ? '접기 ▲' : '펴기 ▼') + '</em></div>' +
+  var low = '<div class="m6bar calm m6lowbar" onclick="homeLowTog()"><b>오늘 공장 현황</b><span>작업지시 · 작업 기록 · 불량률 · 출근 · 챙길 일</span><em id="m6lowtog">' + (open ? '접기 ▲' : '펴기 ▼') + '</em></div>' +
     '<div id="m6lowbox" class="m6low"' + (open ? '' : ' hidden') + '>' + mgrHome() + '</div>';
   return m.slice(0, i) + low + m.slice(i);
 }
