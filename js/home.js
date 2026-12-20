@@ -2,8 +2,8 @@
 'use strict';
 V.home = function () {
   if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
-  if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() + leadPanel() };
-  var hh = typeof M6 !== 'undefined' ? M6.html() + '<div class="m6low"><div class="m6lh">오늘 숫자 · 자세히 보기 <small>제목을 누르면 펼쳐집니다</small></div>' + mgrHome() + '</div>' : homeBanner() + favRow() + mgrHome();   // 6칸이 있으면 회사 이름 띠·자주 보는 화면 줄은 뺌 (왼쪽 메뉴에 있음)   // 2026-12-20 위에 알림 한 줄·메뉴 6칸
+  if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + leadPanel().replace('margin:24px 0 10px', 'margin:4px 0 10px') + '<h2 style="font-size:18px;margin:24px 0 10px">내 작업</h2>' + wkHome() };   // 반장: 내 작업반을 먼저
+  var hh = typeof M6 !== 'undefined' ? homeTop() : homeBanner() + favRow() + mgrHome();   // 2026-12-20 역할별: 알림 → 오늘 숫자(접힘) → 메뉴 6칸
   setTimeout(voiceAuto, 600);
   return { title: '업무 현황', html: hh };
 };
@@ -94,6 +94,18 @@ function wkHome() {
     tl('req', 'cart', t('matReq')) + tl('', 'shield', t('safety'), 0, 1) + tl('', 'wrench', t('breakdown'), 0, 1) + '</div>';
   return h;
 }
+/* ---------- 관리자·공장장·대표 첫 화면 (2026-12-20): 알림 바로 밑에 「오늘 숫자 · 자세히 보기」 한 줄을 접어 두고, 역할에 맞게 6칸 순서를 바꿈 ---------- */
+var HOME_ORDER = { ceo: ['01', '02', '04', '03', '05', '06'], fm: ['02', '04', '03', '01', '05', '06'], adm: ['01', '02', '03', '04', '05', '06'] };
+function homeTop() {
+  var keep = M6.CATS, ord = HOME_ORDER[ME.role] || HOME_ORDER.adm, m;
+  M6.CATS = ord.map(function (k) { return keep.find(function (c) { return c[0] === k; }); }).filter(Boolean);
+  try { m = M6.html(); } finally { M6.CATS = keep; }
+  var i = m.indexOf('<div class="m6g">'), open = localStorage.getItem('fo-low-open') === '1';
+  var low = '<div class="m6bar calm m6lowbar" onclick="homeLowTog()"><b>오늘 숫자 · 자세히 보기</b><span>작업지시 · 작업 기록 · 불량률 · 출근 · 챙길 일</span><em id="m6lowtog">' + (open ? '접기 ▲' : '펴기 ▼') + '</em></div>' +
+    '<div id="m6lowbox" class="m6low"' + (open ? '' : ' hidden') + '>' + mgrHome() + '</div>';
+  return m.slice(0, i) + low + m.slice(i);
+}
+function homeLowTog() { var b = document.getElementById('m6lowbox'); if (!b) return; b.hidden = !b.hidden; localStorage.setItem('fo-low-open', b.hidden ? '0' : '1'); document.getElementById('m6lowtog').textContent = b.hidden ? '펴기 ▼' : '접기 ▲'; }
 function lineClosed(d, ln) { return L('dclose').find(function (x) { return x.date === d && x.ln === ln; }) || null; }
 
 /* ---------- 반장: 내 작업반 ---------- */
