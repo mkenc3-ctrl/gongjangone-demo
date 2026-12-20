@@ -3,7 +3,7 @@
 V.home = function () {
   if (ME.role === 'wk') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() };
   if (ME.role === 'lead') return { title: t('nav_home'), html: homeBanner() + favRow() + wkHome() + leadPanel() };
-  var hh = homeBanner() + favRow() + mgrHome();
+  var hh = (typeof M6 !== 'undefined' ? M6.html() : '') + homeBanner() + favRow() + mgrHome();   // 2026-12-20 위에 알림 한 줄·메뉴 6칸
   setTimeout(voiceAuto, 600);
   return { title: '업무 현황', html: hh };
 };

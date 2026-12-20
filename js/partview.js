@@ -61,6 +61,9 @@ function pvList() {
   var h = '<div class="note">품번을 누르면 그 품번의 <b>도면·검사, 견적, 수주, 작업, 외주, 소재 입출고, 납품 단가·이력</b>이 한 화면에 나옵니다. 숫자는 모두 이미 넣은 기록에서 그때 계산합니다.</div>';
   h += '<div class="bar"><input type="search" placeholder="품번·품명" value="' + esc(PV.q) + '" oninput="PV.q=this.value" onkeydown="if(event.key===\'Enter\')render()" style="max-width:240px"><button class="btn" onclick="render()">' + ic('search') + '찾기</button>' +
     '<button class="btn" onclick="pvCsvAll()">' + ic('down') + '품번별 요약 CSV</button></div>';
+  var qc = String(PV.q || '').replace(/\s/g, '');   // 품목에 없는 품번도 NAS 장부에서 바로 보기
+  if (qc.length >= 4 && typeof nbPartFill === 'function' && (window.GJ_PC || window.GJ_NAS) && !L('item').some(function (i) { return i.code === qc; }))
+    h += '<div class="bar"><button class="btn" onclick="go(\'part/\' + encodeURIComponent(\'' + esc(qc).replace(/'/g, '') + '\'))">' + ic('search') + '「' + esc(qc) + '」 NAS 장부에서 보기</button><span class="sub">팩토리ONE 품목에 없는 품번도 NAS 엑셀 장부에서 찾습니다.</span></div>';
   h += '<div class="card"><div class="tw"><table class="t"><thead><tr><th>품번</th><th>품명</th><th>보안</th><th>고객</th><th class="n">남은 수주</th><th class="n">진행 작업</th><th class="n">외주 나감</th><th class="n">완제품 재고</th><th class="n">최근 단가</th><th>최근 납품</th></tr></thead><tbody>' +
     (fg.length ? fg.map(function (i) {
       var so = pvSoLines(i.code), ws = pvWos(i.code), sh = pvShips(i);
@@ -92,7 +95,12 @@ function pvInspLoad(code) {
 
 function pvDetail(code) {
   var it = pvItem(code);
-  if (!it) return { title: '품번 한눈에 보기', html: empty('없는 품번입니다'), back: 'part' };
+  if (!it) {   // 팩토리ONE 품목에는 없지만 NAS 장부에는 있을 수 있음 (처음 쓰기 시작한 공장)
+    if (typeof nbPartFill !== 'function') return { title: '품번 한눈에 보기', html: empty('없는 품번입니다'), back: 'part' };
+    return { title: '품번 ' + esc(code), back: 'part', html: '<div class="note">팩토리ONE 품목에는 아직 없는 품번입니다. NAS 장부에 있는 기록만 보여 드립니다. 「품목」에 등록하면 수주·작업·재고도 함께 보입니다.</div>' +
+      '<div class="card pvs" id="pv_nas"><h3>NAS 장부 <span class="sub" id="pvNasN"></span></h3><div id="pvNas">' + empty('불러오는 중입니다') + '</div></div>',
+      after: function () { nbPartFill(code); } };
+  }
   var ws = pvWos(code), so = pvSoLines(code), sh = pvShips(it), outs = pvOuts(code), mat = pvMat(it, ws), qs = pvQuotes(code), docs = pvDocs(code);
   var fai = L('fai').filter(function (f) { return f.code === code; }), insp = L('insp').filter(function (x) { return x.item === it.id; }), ncr = L('ncr').filter(function (n) { return n.code === code; });
   var cost = pvCost(code), last = pvLastPrice(it), left = so.reduce(function (s, x) { return s + x.left; }, 0);
