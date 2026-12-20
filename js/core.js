@@ -310,7 +310,9 @@ function histPush(h) {
 function goBack() {
   closeModal();
   if (NAVH.length > 1) { NAVH.pop(); var prev = NAVH[NAVH.length - 1]; try { sessionStorage.setItem('fo-hist', JSON.stringify(NAVH)); } catch (e) { } location.hash = prev; return; }
-  if (BACK_TO) { NAVH = []; go(BACK_TO); }
+  if (BACK_TO) { NAVH = []; go(BACK_TO); return; }
+  if (typeof introRun === 'function' && !(S.cfg && S.cfg.intro === false)) { sessionStorage.removeItem('gj_intro'); introRun(); return; }   // 첫 화면: 인트로로
+  toast('첫 화면입니다');
 }
 function goHome() { closeModal(); go('home'); }
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.getElementById('mdl')) closeModal(); });
@@ -327,7 +329,7 @@ function shell(r, title, body, back) {
     return '<a class="' + (k === r ? 'on' : '') + '" onclick="go(\'' + k + '\')">' + ic(n[2]) + '<span>' + lb + '</span></a>';
   }).join('');
   var who = '<span class="who"><b>' + esc(ME.name) + '</b> · ' + t('role_' + ME.role) + ' · ' + today() + '</span>';
-  var canBack = NAVH.length > 1 || !!BACK_TO;
+  var canBack = true;   // 첫 화면에서도 눌림 (갈 곳이 없으면 인트로를 다시 보여 줌)
   var bk = '<button class="btn sm bkb" onclick="goBack()" ' + (canBack ? '' : 'disabled') + ' aria-label="' + t('back') + '">' + ic('back') + '<span>' + t('back') + '</span></button>' +
     (r !== 'home' ? '<button class="btn sm bkb hb" onclick="goHome()" aria-label="' + t('toHome') + '">' + ic('home') + '<span>' + t('toHome') + '</span></button>' : '');
   return '<div class="shell' + (sideMini() ? ' mini' : '') + '"><nav class="side" id="side">' + side + '</nav><div class="main">' +
