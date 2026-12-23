@@ -9,7 +9,13 @@ function isHol(d) { return (S.cfg.holWeekdays || []).indexOf(dow(d)) >= 0 || (S.
 function monday(d) { var w = dow(d); return addDays(d, w === 0 ? -6 : 1 - w); }
 
 // 하루 계산: { open, work, reg(소정 안), ot(연장), night(야간), hol(휴일 전체), hol8(휴일 8시간 안), holOver(휴일 8시간 넘음) }
-function attCalc(a) {
+function attCalc(a) {   // 같은 날·같은 출퇴근 시각은 자료가 바뀔 때(DATA_VER)까지 계산 결과를 다시 씀 (몇 년 치 급여·근태 화면을 빠르게)
+  if (!a || !a.in || !a.out || typeof lcFresh !== 'function') return attCalc0(a);
+  var m = lcFresh(), c = m.__ac || (m.__ac = {}), k = a.date + '|' + a.in + '|' + a.out, r = c[k];
+  if (!r) r = c[k] = attCalc0(a);
+  return { open: r.open, work: r.work, reg: r.reg, ot: r.ot, night: r.night, hol: r.hol, hol8: r.hol8, holOver: r.holOver };
+}
+function attCalc0(a) {
   var z = { open: false, work: 0, reg: 0, ot: 0, night: 0, hol: 0, hol8: 0, holOver: 0 };
   if (!a || !a.in) return z;
   if (!a.out) { z.open = true; return z; }

@@ -30,14 +30,15 @@ function alertTodo() { return alertList().filter(function (x) { return /불량�
 
 /* ---------- 납기 예측: 남은 계획 시간 ÷ 최근 하루 작업 시간 ---------- */
 function woForecast(w) {
-  var t = today(), left = 0;
-  (w.steps || []).forEach(function (s) { if (s.done || s.ln === 'OUT') return; var used = L('prod').filter(function (p) { return p.wo === w.id && p.step === s.id; }).reduce(function (q, p) { return q + (+p.hrs || 0); }, 0); left += Math.max(0, (+s.plan || 0) - used); });
+  var t = today(), left = 0, mine = prodOfWo(w.id);
+  (w.steps || []).forEach(function (s) { if (s.done || s.ln === 'OUT') return; var used = mine.filter(function (p) { return p.step === s.id; }).reduce(function (q, p) { return q + (+p.hrs || 0); }, 0); left += Math.max(0, (+s.plan || 0) - used); });
   var outLeft = (w.steps || []).filter(function (s) { return !s.done && s.ln === 'OUT'; }).length * 3;   // 외주 공정은 3일로 봄
-  var from = addDays(t, -14), hrs = 0, days = {}; L('prod').forEach(function (p) { if (p.wo === w.id && p.date >= from) { hrs += +p.hrs || 0; days[p.date] = 1; } });
+  var from = addDays(t, -14), hrs = 0, days = {}; mine.forEach(function (p) { if (p.date >= from) { hrs += +p.hrs || 0; days[p.date] = 1; } });
   var nd = Object.keys(days).length, rate = nd ? hrs / 14 * 7 / 5 : 0;   // 일하는 날 하루 평균 시간
   if (!rate) {   // 이 작업지시 기록이 없으면 회사 전체 최근 2주 작업 시간 ÷ 진행 중 작업지시 수
-    var all = 0; L('prod').forEach(function (p) { if (p.date >= from) all += +p.hrs || 0; });
-    var act = L('wo').filter(function (x) { return x.status !== 'done'; }).length || 1; rate = Math.max(4, all / 14 * 7 / 5 / act);
+    var lc = lcFresh(), fk = '__fc' + from;   // 회사 전체 값은 자료가 바뀔 때까지 한 번만 셈
+    if (lc[fk] == null) { var all = 0; R('prod').forEach(function (p) { if (!p.del && p.date >= from) all += +p.hrs || 0; }); var act = L('wo').filter(function (x) { return x.status !== 'done'; }).length || 1; lc[fk] = Math.max(4, all / 14 * 7 / 5 / act); }
+    rate = lc[fk];
   }
   var st0 = w.start && w.start > t ? w.start : t;
   var need = Math.ceil(left / rate) + outLeft, d = st0, k = 0;
