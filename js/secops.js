@@ -97,7 +97,7 @@ function sxCsv() {
 }
 function soPrint() {
   var rs = sxList().slice().reverse();
-  var h = '<div class="bar noprint"><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄</button></div><div class="doc"><h2 style="text-align:center">자료 반출입 관리 대장</h2><div class="sub" style="text-align:center;margin-bottom:10px">' + esc(S.co.name || '') + ' · 출력 ' + today() + '</div>' +
+  var h = '<div class="bar noprint"><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄</button></div><div class="doc land"><h2 style="text-align:center">자료 반출입 관리 대장</h2><div class="sub" style="text-align:center;margin-bottom:10px">' + esc(S.co.name || '') + ' · 출력 ' + today() + '</div>' +
     '<table class="t"><thead><tr><th>번호</th><th>신청일</th><th>신청자</th><th>자료·목적</th><th>등급</th><th>매체·받는 곳</th><th>승인자</th><th>반출일</th><th>회수·파기</th></tr></thead><tbody>' +
     (rs.length ? rs.map(function (x) {
       var hs = x.hist || [], f = function (a) { return hs.filter(function (h) { return h.act === a; }).slice(-1)[0]; }, ap = f('승인됨 (반출 전)') || f('반려'), ou = f('반출 중') || f('반출 끝 (회수 없음)'), bk = f('회수·파기 확인');
