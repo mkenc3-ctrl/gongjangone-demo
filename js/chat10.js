@@ -28,8 +28,9 @@ function cbAct10(q) {
     if (st && st.ln === 'OUT') return { h: '「' + esc(st.name) + '」은 외주 공정이라 작업일보 대신 구매·발주의 외주 입고로 기록합니다. 우리 공정이면 공정 이름을 넣어 주세요. 예) 「' + esc(wo.no) + ' ' + esc((left.find(function (x) { return x.ln !== 'OUT'; }) || {}).name || '정삭') + ' 양품 5 2시간」' };
     if (!st) return { h: esc(wo.no) + '는 남은 공정이 없습니다.' };
     if (!(hrs > 0) || hrs > 16) return { h: '작업 시간을 알려 주세요. 예) 「' + esc(wo.no) + ' 양품 10 불량 1 3시간」 (16시간 넘으면 안 됨)' };
-    var me = myStaff();
-    return cbPend('prod', { w: wo.id, s: st.id, hrs: hrs, good: good, bad: bad }, '<b>작업일보 입력</b>' + cbList([esc(wo.no) + ' ' + esc(wo.name || '') + ' · 공정 「' + esc(st.name) + '」', '양품 ' + good + ' · 불량 ' + bad + ' · ' + hrs + '시간', '작업자 ' + esc(me ? me.name : '-') + ' · 날짜 ' + today()], function (x) { return x; }) + (bad ? '<div class="sub">불량 유형은 「기타」로 넣고, 반장이 확인 때 고칩니다.</div>' : '') + '<div class="sub">반장 확인 전까지 「확인 안 됨」으로 남습니다.</div>');
+    var me = myStaff(), who = roleIn('lead adm fm ceo') ? activeStaff().filter(function (s) { return s.name && s.name.length >= 2 && q.indexOf(s.name) >= 0; }).sort(function (a, b) { return b.name.length - a.name.length; })[0] : null;   // 2026-12-23 「오민수 작업일보…」 — 말한 사람으로
+    if (who) me = who;
+    return cbPend('prod', { w: wo.id, s: st.id, hrs: hrs, good: good, bad: bad, st: who ? who.id : '' }, '<b>작업일보 입력</b>' + cbList([esc(wo.no) + ' ' + esc(wo.name || '') + ' · 공정 「' + esc(st.name) + '」', '양품 ' + good + ' · 불량 ' + bad + ' · ' + hrs + '시간', '작업자 ' + esc(me ? me.name : '-') + ' · 날짜 ' + today()], function (x) { return x; }) + (bad ? '<div class="sub">불량 유형은 「기타」로 넣고, 반장이 확인 때 고칩니다.</div>' : '') + '<div class="sub">반장 확인 전까지 「확인 안 됨」으로 남습니다.</div>');
   }
   // 설비 고장 신고: 「밴드쏘 톱날 끊어졌어」「MCT 2호기 멈췄어 신고」
   var SYM = /고장|멈췄|멈춤|멈춰|안\s*돌|소리|누유|새요|새고|알람|에러|이상|끊어|부러|깨졌|터졌|연기|타는|떨림|진동|안\s*켜|안\s*돼|신고/;
@@ -66,7 +67,7 @@ cbDo = function (id) {
     if (p.kind === 'in') { var s = myStaff(), d = today(); if (attOpen(s.id)) msg = '이미 출근 기록이 있습니다.'; else { put('att', { id: 'at' + d.replace(/-/g, '').slice(2) + s.id.slice(1), staff: s.id, date: d, ln: s.ln || '', in: isoNow(), via: 'chat' }); msg = '출근을 기록했습니다 (' + nowHM() + ').'; } }
     else if (p.kind === 'out') { var o = byId('att', a.id); if (!o || o.out) msg = '이미 퇴근했거나 기록이 없습니다.'; else { o.out = isoNow(); put('att', o); msg = '퇴근을 기록했습니다 (' + nowHM() + ').'; } }
     else if (p.kind === 'prod') {
-      var w = byId('wo', a.w), st = w.steps.find(function (x) { return x.id === a.s; }), me = myStaff();
+      var w = byId('wo', a.w), st = w.steps.find(function (x) { return x.id === a.s; }), me = (a.st && staffOf(a.st)) || myStaff();
       if (lineClosed(today(), st.ln) && !roleIn('adm')) throw new Error('오늘 이 작업반은 마감되어 입력할 수 없습니다');
       var pr = { id: uid('pr'), ok: false, date: today(), wo: w.id, step: st.id, stepName: st.name, ln: st.ln, staff: me ? me.id : '', eq: '', hrs: a.hrs, good: a.good, bad: a.bad, badType: a.bad ? ((S.cfg.badTypes || []).indexOf('기타') >= 0 ? '기타' : (S.cfg.badTypes || ['기타'])[0]) : '', badAct: a.bad ? '반장 확인' : '', delay: 0, delayWhy: '', memo: '젬마봇 입력', lot: w.lot };
       put('prod', pr); chg('prod', pr.id, '작업일보 (젬마봇) ' + w.no + ' ' + st.name + ' 양품 ' + a.good, '젬마봇'); msg = '작업일보를 넣었습니다.' + cbLink('prod', '작업일보');
