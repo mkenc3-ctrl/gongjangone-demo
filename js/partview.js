@@ -87,7 +87,7 @@ function pvInspLoad(code) {
     if (!it.length) { box('검사ONE에 이 품번 도면이 없습니다.' + how); return; }
     box('<div class="tw"><table class="t"><thead><tr><th>도면 판</th><th>도면 상태</th><th>검사 구분</th><th>로트</th><th>성적서</th><th>결과</th><th>날짜</th></tr></thead><tbody>' +
       it.map(function (x) {
-        var r = x.report, res = !r ? '—' : !r.measured ? '<span class="tag">측정 전</span>' : r.fail ? '<span class="tag bad">불합격 ' + r.fail + '</span>' : '<span class="tag ok">합격 ' + r.pass + '</span>' + (r.todo ? ' <span class="sub">미입력 ' + r.todo + '</span>' : '');
+        var r = x.report, res = !r ? '—' : !r.measured ? '<span class="tag">측정 전</span>' : (r.fail ? '<span class="tag bad">불합격 ' + r.fail + '</span>' + (r.pass ? ' <span class="sub">합격 ' + r.pass + '</span>' : '') : '<span class="tag ok">합격 ' + r.pass + '</span>') + (r.todo ? ' <span class="sub">미입력 ' + r.todo + '</span>' : '');
         return '<tr><td>Rev.' + esc(x.rev || '-') + '</td><td>' + esc(x.drawing || '') + '</td><td>' + esc(r ? r.kind || '—' : '—') + '</td><td>' + esc(r ? r.lot : '') + '</td><td>' + (r ? (r.issued ? '<span class="tag ok">발행</span>' : '<span class="tag warn">' + esc(r.status || '초안') + '</span>') : '없음') + '</td><td>' + res + '</td><td>' + esc(r ? (r.date || String(r.issued || '').slice(0, 10)) : String(x.at || '').slice(0, 10)) + '</td></tr>';
       }).join('') + '</tbody></table></div><div class="sub" style="margin-top:4px">검사ONE에서 받은 결과 한 줄입니다 (치수·도면 내용은 오지 않음).' + how + '</div>');
   }).catch(function () { if (done) return; done = true; clearTimeout(tm); box('검사ONE에 연결하지 못했습니다.' + how); });
