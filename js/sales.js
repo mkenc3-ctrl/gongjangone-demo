@@ -206,9 +206,13 @@ function shConfirm(id) {
   var short = s.lines.filter(function (l) { return (lotStock(l.item)[l.lot] || 0) < l.qty; });
   if (short.length) { toast('완제품 재고가 모자랍니다: ' + short.map(function (l) { return l.lot; }).join(', ')); return; }
   if (!confirm('출하를 확정할까요? 완제품 재고에서 빠지고 매출로 잡힙니다.')) return;
-  s.lines.forEach(function (l, k) { put('stockio', { id: 'sio' + s.id + '_' + k, date: s.date, item: l.item, io: 'out', qty: l.qty, lot: l.lot, ship: s.id, ref: '출하 ' + s.no, wh: '완제품 창고' }); });
-  s.status = 'done'; s.doneAt = nowIso(); s.doneBy = ME.id; chg('ship', id, '출하 확정 ' + s.no + ' ' + num(shipAmt(s).tot) + '원'); put('ship', s); toast('출하 확정했습니다. 거래명세서를 인쇄하세요.'); render();
+  shConfirmDo(s); toast('출하 확정했습니다. 거래명세서를 인쇄하세요.'); render();
 }
+function shConfirmDo(s, by) {
+  var ids = s.lines.map(function (l, k) { var x = put('stockio', { id: 'sio' + s.id + '_' + k, date: s.date, item: l.item, io: 'out', qty: l.qty, lot: l.lot, ship: s.id, ref: '출하 ' + s.no, wh: '완제품 창고' }); return x.id; });
+  s.status = 'done'; s.doneAt = nowIso(); s.doneBy = ME.id; chg('ship', s.id, '출하 확정 ' + s.no + ' ' + num(shipAmt(s).tot) + '원', by || ''); put('ship', s); return ids;
+}
+function shShort(s) { return s.lines.filter(function (l) { return (lotStock(l.item)[l.lot] || 0) < l.qty; }); }
 function shCancel(id) { if (!confirm('출하 준비를 취소할까요?')) return; var s = byId('ship', id); s.status = 'cancel'; chg('ship', id, '출하 취소'); put('ship', s); go('sales/ship'); }
 function shUndo(id) {
   var why = prompt('확정을 푸는 이유 (반품·수량 착오 등, 기록에 남습니다)'); if (!why) return;

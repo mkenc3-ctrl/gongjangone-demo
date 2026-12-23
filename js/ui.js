@@ -142,7 +142,7 @@ var HUBS = [
   { label: '생산', icon: 'box', items: ['work', 'prod', 'close', 'month', 'bom'] },
   { label: '영업·자재', icon: 'truck', items: ['sales', 'stock', 'buy', 'stmt', 'req'] },
   { label: '품질·설비·안전', icon: 'shield', items: ['qc', 'insp', 'equip', 'pmplan', 'safety', 'eqfail', 'mysafe'] },
-  { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'foreign', 'pi'] },
+  { label: '인사·급여', icon: 'users', items: ['staff', 'att', 'attsum', 'caps', 'pay', 'taxlab', 'foreign', 'pi'] },
   { label: '기존 자료 올리기', icon: 'down', items: ['archive'] },
   { label: '문서·결재', icon: 'doc', items: ['appr', 'dreport'] },
   { label: '보안', icon: 'lock', items: ['secdoc', 'secout', 'secrep', 'ai'] },

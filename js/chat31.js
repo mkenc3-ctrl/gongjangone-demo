@@ -66,7 +66,7 @@ function cbMore31(q) {
   }
   // 작업지시 하나의 공정·소재·로트
   var wo = cbWoIn(q)[0];
-  if (wo && /다음\s*공정|무슨\s*공정|남은\s*공정|공정\s*(순서|뭐)|소재|재질|로트|수량|몇\s*개/.test(q)) {
+  if (wo && /다음\s*공정|무슨\s*공정|남은\s*공정|공정\s*(순서|뭐)|소재|재질|로트|수량|몇\s*개/.test(q) && !/(해\s*줘|해\s*주세요|해\s*줄래|할게|하자|넣어\s*줘?|올려\s*줘?|했어|끝났어|마쳤어|완료)\s*[.!]?$/.test(q)) {   // 「…소재 절단 공정 완료해줘」 같은 시키는 말은 조회로 가로채지 않음
     if (!cbCan('work')) return cbNo('work');
     if (/공정/.test(q)) { var rest = (wo.steps || []).filter(function (s) { return !s.done; }); return { h: '<b>' + esc(wo.no + ' ' + wo.name) + '</b> ' + (rest.length ? '지금 「' + esc(rest[0].name) + '」' + (rest[1] ? ' → 다음 <b>「' + esc(rest[1].name) + '」</b> (' + esc(rest[1].ln === 'OUT' ? '외주 ' + custName(rest[1].vendor) : lineName(rest[1].ln)) + ')' : '') + '<div class="sub">남은 순서: ' + rest.map(function (s) { return esc(s.name); }).join(' → ') + '</div>' : '모든 공정이 끝났습니다.') + cbLink('work/' + wo.id, wo.no) }; }
     return { h: '<b>' + esc(wo.no + ' ' + wo.name) + '</b>' + cbList(['수량 ' + num(wo.qty) + esc(wo.unit || '개'), '소재 ' + esc(wo.mat || '-') + (wo.matLot ? ' · 소재 로트 ' + esc(wo.matLot) : ' · 소재 로트 기록 없음') + (wo.matIssued ? ' · 내준 날 ' + wo.matIssued : ''), '제품 로트 ' + esc(wo.lot || '-')], id) + cbLink('work/' + wo.id, wo.no) };

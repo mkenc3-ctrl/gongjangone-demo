@@ -30,11 +30,17 @@ function impTpl() { var d = IMP_DEF[IMP.kind]; csvDown('양식_' + d.name.replac
 function impFile(inp2) {
   var f = inp2.files[0]; if (!f) return;
   if (/\.xlsx?$/i.test(f.name)) {
-    var go2 = function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; IMP.text = XLSX.utils.sheet_to_csv(ws, { FS: '\t', dateNF: 'yyyy-mm-dd' }); document.getElementById('impT').value = IMP.text; impParse(); }); };
+    var go2 = function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; xlFixDates(ws); IMP.text = XLSX.utils.sheet_to_csv(ws, { FS: '\t', dateNF: 'yyyy-mm-dd' }); document.getElementById('impT').value = IMP.text; impParse(); }); };
     if (window.XLSX) go2(); else { toast('엑셀 읽는 부품을 불러옵니다…'); var s = document.createElement('script'); s.src = libUrl('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js'); s.onload = go2; s.onerror = function () { toast('인터넷 연결이 없어 엑셀을 못 읽습니다. 엑셀에서 「CSV로 저장」 뒤 올려 주세요.'); }; document.head.appendChild(s); }
     return;
   }
   var rd = new FileReader(); rd.onload = function () { var t2 = rd.result; if (t2.indexOf('�') >= 0) { var r2 = new FileReader(); r2.onload = function () { IMP.text = r2.result; document.getElementById('impT').value = IMP.text; impParse(); }; r2.readAsText(f, 'euc-kr'); return; } IMP.text = t2; document.getElementById('impT').value = t2; impParse(); }; rd.readAsText(f, 'utf-8');
+}
+// 엑셀 날짜 칸은 기본 모양이 「2/11/16」(미국식)으로 읽힘 → 날짜 칸만 2016-02-11 (시간 있으면 2016-02-11 08:30) 로 바꿔 둠
+function xlFixDates(ws) {
+  Object.keys(ws).forEach(function (k) { var c = ws[k]; if (k[0] === '!' || !c || c.t !== 'd') return; var d = c.v instanceof Date ? c.v : new Date(c.v); if (isNaN(d)) return;
+    var s = d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()), hm = d.getHours() * 60 + d.getMinutes() + (d.getSeconds() >= 30 ? 1 : 0);
+    if (/h/i.test(c.z || '') && hm % 1440) s += ' ' + p2(Math.floor(hm / 60) % 24) + ':' + p2(hm % 60); c.w = s; });
 }
 function impSplit(text) {
   text = text.replace(/^﻿/, '').replace(/\r\n?/g, '\n');
@@ -44,7 +50,7 @@ function impSplit(text) {
   return rows.filter(function (r2) { return r2.some(function (x) { return String(x).trim(); }); });
 }
 function impNorm(s) { return String(s || '').replace(/[\s()·._\-/]/g, '').toLowerCase(); }
-function impDate(v) { v = String(v || '').trim(); if (!v) return ''; var m = v.match(/^(\d{4})[.\-/년\s]*(\d{1,2})[.\-/월\s]*(\d{1,2})/); if (m) return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]); if (/^\d{5}$/.test(v)) { var d = new Date(Date.UTC(1899, 11, 30) + (+v) * 86400000); return d.toISOString().slice(0, 10); } return 'X'; }
+function impDate(v) { v = String(v || '').trim(); if (!v) return ''; var m = v.match(/^(\d{4})[.\-/년\s]*(\d{1,2})[.\-/월\s]*(\d{1,2})/); if (m) return m[1] + '-' + p2(+m[2]) + '-' + p2(+m[3]); var u = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})(\s|$)/); if (u) { var yy = +u[3]; if (yy < 100) yy += yy < 70 ? 2000 : 1900; return yy + '-' + p2(+u[1]) + '-' + p2(+u[2]); } if (/^\d{5}$/.test(v)) { var d = new Date(Date.UTC(1899, 11, 30) + (+v) * 86400000); return d.toISOString().slice(0, 10); } return 'X'; }
 // 위에 제목·날짜 줄이 있는 표: 칸 이름이 가장 많이 맞는 줄을 머리글로 봄 (앞 15줄)
 function impHead(rows, d) {
   var best = 0, at = 0; rows.slice(0, 15).forEach(function (r2, i) { var h = r2.map(impNorm), n = 0; d.cols.forEach(function (c) { if ([c[1]].concat(c[2]).map(impNorm).some(function (x) { return h.indexOf(x) >= 0; })) n++; }); if (n > best) { best = n; at = i; } });

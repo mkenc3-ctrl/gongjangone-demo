@@ -147,7 +147,9 @@ function cbAct(q) {
     var U = q.toUpperCase(), w = L('wo').find(function (x) { return U.indexOf((x.no || '').toUpperCase()) >= 0; }); if (!w) return null;
     var st = (w.steps || []).filter(function (x) { return !x.done; }), s2 = st.find(function (x) { return q.replace(/\s/g, '').indexOf(x.name.replace(/\s/g, '')) >= 0; }) || (/지금|현재/.test(q) || st.length === 1 ? st[0] : null);
     if (!s2) return { h: esc(w.no) + '의 어느 공정인지 알려 주세요: ' + esc(st.map(function (x) { return x.name; }).join(', ')) };
-    return cbPend('step', { w: w.id, s: s2.id }, '<b>공정 완료</b> — ' + esc(w.no + ' ' + (w.name || '')) + ' 「' + esc(s2.name) + '」을 완료로 바꿉니다.<div class="sub">양품 수량은 작업일보 기록에서 가져옵니다. 마지막 공정이면 완제품 입고까지 기록됩니다.</div>');
+    if (s2.ln === 'OUT') return { h: '「' + esc(s2.name) + '」은 외주 공정입니다. 「' + esc(w.no) + ' 외주 보냈어」, 돌아오면 「외주 받았어」로 기록하세요.' };
+    var cw = woCur(w), skip = cw && cw.id !== s2.id ? '<div class="sub" style="color:#b91c1c">앞 공정 「' + esc(cw.name) + '」이 아직 안 끝났습니다. 순서를 건너뛰는 것이 맞는지 확인하세요.</div>' : '';
+    return cbPend('step', { w: w.id, s: s2.id }, '<b>공정 완료</b> — ' + esc(w.no + ' ' + (w.name || '')) + ' 「' + esc(s2.name) + '」을 완료로 바꿉니다.<div class="sub">양품 수량은 작업일보 기록에서 가져옵니다. 마지막 공정이면 완제품 입고까지 기록됩니다.</div>' + skip + (function () { var g = s2.ln === 'OUT' ? (s2.sentQty || w.qty) : stepGood(w, s2).g; return g < w.qty ? '<div class="sub" style="color:#b91c1c">이 공정 양품 기록 ' + g + '개 / 로트 ' + w.qty + '개' + (st.length === 1 ? ' — 마지막 공정이라 ' + g + '개만 완제품으로 들어갑니다. 작업일보를 먼저 넣으세요.' : '') + '</div>' : ''; })());
   }
   // 발주서 초안
   if (/발주|주문/.test(q) && /\d/.test(q) && !/추천|부족/.test(q)) {
@@ -193,7 +195,7 @@ function cbDo(id) {
       put('appr', x); chg('appr', x.id, '결재 올림 ' + x.no + ' ' + x.title, '젬마봇'); if (x.status === 'ok') apFinal(x);
       msg = '휴가 결재를 올렸습니다 (' + x.no + ').' + (x.status === 'ok' ? ' 결재선이 없어 바로 승인·출퇴근에 반영했습니다.' : '') + cbLink('appr/d/' + x.id, '결재 문서');
     } else if (p.kind === 'step') {
-      var w = byId('wo', a.w), st = w.steps.find(function (s2) { return s2.id === a.s; }), was = st.done; stepDone(a.w, a.s);
+      var w = byId('wo', a.w), st = w.steps.find(function (s2) { return s2.id === a.s; }), was = st.done; stepDone(a.w, a.s, true);
       msg = byId('wo', a.w).steps.find(function (s2) { return s2.id === a.s; }).done && !was ? '「' + esc(st.name) + '」을 완료로 바꿨습니다.' + (byId('wo', a.w).status === 'done' ? ' 모든 공정이 끝나 완제품 입고를 기록했습니다.' : '') + cbLink('work') : '완료하지 않았습니다.';
     } else if (p.kind === 'po') {
       var it = byId('item', a.i), po = put('po', { id: uid('po'), no: poNextNo(), vendor: it.vendor || '', date: today(), due: addDays(today(), 3), lines: [{ item: it.id, qty: a.q, price: it.price, recv: 0 }], status: 'draft', memo: '젬마봇에서 만듦' });

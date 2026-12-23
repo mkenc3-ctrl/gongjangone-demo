@@ -68,11 +68,11 @@ function stepSend(wid, sid) {
   modal('<h2>외주 보냄 — ' + esc(s.name) + '</h2><div class="fl">' + fld('외주처', '<select id="ouV">' + sel(vs.map(function (v) { return [v.id, v.name]; }), s.vendor || (typeof bomOutVendor === 'function' ? bomOutVendor(w, s) : ''), '고르세요') + '</select>', { req: 1 }) + fld('보낸 날', inp('ouD', today(), { type: 'date' })) + fld('보낸 수량', inp('ouQ', w.qty, { type: 'number', im: 'numeric' })) + fld('외주 단가 (개당, 원)', inp('ouP', s.outPrice || (typeof bomOutPrice === 'function' ? bomOutPrice(w, s) : '') || '', { im: 'numeric' }), { hint: '받을 때 받은 수량 × 단가로 외주 비용을 기록' }) + fld('메모', inp('ouM', '', { ph: '예) 경도 HRC 40~44 요구' }), { cls: 'wf' }) + '</div><div class="acts"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="stepSendSave(\'' + wid + '\',\'' + sid + '\')">보냄 기록</button></div>');
 }
 function stepSendSave(wid, sid) { var w = byId('wo', wid), s = w.steps.find(function (x) { return x.id === sid; }); if (!val('ouV')) { toast('외주처를 골라 주세요'); return; } if (nval('ouQ') < 0 || nval('ouP') < 0) { toast('수량·단가를 확인해 주세요'); return; } s.vendor = val('ouV'); s.sent = val('ouD') || today(); s.sentQty = nval('ouQ') || w.qty; s.outPrice = nval('ouP') || 0; s.memo = val('ouM'); chg('wo', wid, s.name + ' 외주 보냄 ' + custName(s.vendor)); put('wo', w); closeModal(); render(); }
-function stepDone(wid, sid) {
+function stepDone(wid, sid, yes) {
   var w = byId('wo', wid), s = w.steps.find(function (x) { return x.id === sid; }), g = stepGood(w, s);
   var good = s.ln === 'OUT' ? (s.sentQty || w.qty) : g.g;
   var msg = s.name + ' 공정을 완료로 바꿀까요?\n양품 ' + good + ' / 로트 수량 ' + w.qty + (good < w.qty && s.ln !== 'OUT' ? '\n(양품이 로트 수량보다 적습니다)' : '');
-  if (!confirm(msg)) return;
+  if (!yes && !confirm(msg)) return;
   s.done = true; s.doneAt = today(); s.good = good; s.bad = g.b;
   if (s.ln === 'OUT') s.outCost = Math.round((+s.outPrice || 0) * good);
   chg('wo', wid, s.name + ' 공정 완료');

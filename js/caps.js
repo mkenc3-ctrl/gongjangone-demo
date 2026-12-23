@@ -63,7 +63,7 @@ function capsCsv(t) {
 }
 function capsReadFile(inp, cb) {
   var f = inp.files && inp.files[0]; if (!f) return;
-  if (/\.xlsx?$/i.test(f.name)) capsXlsx(function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; cb(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm', defval: '' }), f.name); }); });
+  if (/\.xlsx?$/i.test(f.name)) capsXlsx(function () { f.arrayBuffer().then(function (b) { var wb = XLSX.read(b, { type: 'array', cellDates: true }), ws = wb.Sheets[wb.SheetNames[0]]; xlFixDates(ws); cb(XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, dateNF: 'yyyy-mm-dd hh:mm', defval: '' }), f.name); }); });
   else { var r = new FileReader(); r.onload = function () { cb(capsCsv(r.result), f.name); }; r.readAsText(f, 'utf-8'); }
 }
 // 머리글 줄 찾기: 앞 15줄 중 아는 낱말이 가장 많은 줄
