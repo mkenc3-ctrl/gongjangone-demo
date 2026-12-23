@@ -30,7 +30,11 @@ function repSent() { return L('rep').filter(function (x) { return x.from === ME.
 function repUids(arr) { var o = {}; return arr.map(function (u) { return u.id || u; }).filter(function (id) { if (o[id] || id === ME.id) return false; o[id] = 1; return true; }); }
 
 /* ---------- 보내기 창 ---------- */
+var REP_PH = [];   // 2026-12-23 사진 (최대 3장, 1000px로 줄여 기록에 넣음 → NAS로 함께 감)
+function repPhoto(e) { var fs = [].slice.call(e.files || []).slice(0, 3 - REP_PH.length); if (!fs.length) return toast('사진은 3장까지입니다'); var n = fs.length; fs.forEach(function (f) { shrinkImg(f, 1000, function (d) { if (d) REP_PH.push(d); if (--n === 0) repPhDraw(); }); }); e.value = ''; }
+function repPhDraw() { var b = document.getElementById('rpPv'); if (b) b.innerHTML = REP_PH.map(function (d, i) { return '<span class="rpph"><img src="' + d + '"><a onclick="REP_PH.splice(' + i + ',1);repPhDraw()">빼기</a></span>'; }).join(''); }
 function repNew(kind) {
+  if (!document.getElementById('rpTx')) REP_PH = [];
   kind = kind || (ME.role === 'wk' ? 'up' : 'up');
   var up = repUp(ME), dn = repDown(ME), pk = repPickable(ME);
   var tabs = [['up', '위로 보고'], ['down', '아래로 전달'], ['pick', '사람 골라 보내기']].filter(function (x) { return x[0] !== 'down' || dn.length; }).filter(function (x) { return x[0] !== 'up' || up.length; });
@@ -38,19 +42,23 @@ function repNew(kind) {
   var who = kind === 'up' ? '<div class="note">받는 사람: <b>' + up.map(function (u) { return esc(repName(u.id)); }).join(', ') + '</b><br><span class="sub">긴급으로 보내면 대표까지 위 단계 모두에게 바로 갑니다.</span></div>'
     : '<div class="rpk">' + (kind === 'down' ? dn : pk).map(function (u) { return '<label><input type="checkbox" class="rpu" value="' + u.id + '"' + (kind === 'down' ? ' checked' : '') + '> ' + esc(repName(u.id)) + '</label>'; }).join('') + '</div>' +
       '<div class="row" style="margin-top:6px"><button class="btn sm" onclick="document.querySelectorAll(\'.rpu\').forEach(function(c){c.checked=true})">모두 고르기</button><button class="btn sm" onclick="document.querySelectorAll(\'.rpu\').forEach(function(c){c.checked=false})">모두 빼기</button></div>';
+  var tx0 = (document.getElementById('rpTx') || {}).value || '';
   modal('<h3>' + ic('flag') + '보고·전달 보내기</h3>' +
     '<div class="tabs">' + tabs.map(function (x) { return '<a class="' + (x[0] === kind ? 'on' : '') + '" onclick="repNew(\'' + x[0] + '\')">' + x[1] + '</a>'; }).join('') + '</div>' + who +
     '<div class="fm" style="margin-top:12px"><label>1. 무엇에 대한 것인가요 <b style="color:var(--bad)">*</b><select id="rpCat">' + REP_CAT.map(function (c) { return '<option>' + c + '</option>'; }).join('') + '</select></label>' +
     '<label>2. 얼마나 급한가요<select id="rpLv"><option>보통</option><option>중요</option><option>긴급</option></select></label>' +
-    '<label>3. 내용 <b style="color:var(--bad)">*</b><textarea id="rpTx" rows="4" placeholder="예) 2번 MCT 주축에서 소리가 납니다. 오후 작업 멈추고 점검이 필요합니다."></textarea></label></div>' +
+    '<label>3. 내용 <b style="color:var(--bad)">*</b><textarea id="rpTx" rows="4" placeholder="예) 2번 MCT 주축에서 소리가 납니다. 오후 작업 멈추고 점검이 필요합니다."></textarea></label>' +
+    '<label>4. 사진 (있으면, 3장까지)<input type="file" accept="image/*" capture="environment" multiple onchange="repPhoto(this)"></label><div id="rpPv" class="rpk"></div>' +
+    '<div class="sub">도면·대외비 제품은 찍지 마세요.</div></div>' +
     '<div class="row" style="margin-top:12px"><button class="btn pri" onclick="repSave(\'' + kind + '\')">' + ic('check') + '보내기</button><button class="btn" onclick="closeModal()">닫기</button></div>');
+  if (tx0) document.getElementById('rpTx').value = tx0; repPhDraw();   // 탭을 바꿔도 쓴 글·사진 그대로
 }
 function repSave(kind) {
   var tx = (document.getElementById('rpTx').value || '').trim(), lv = document.getElementById('rpLv').value, cat = document.getElementById('rpCat').value;
   if (!tx) return toast('내용을 적어 주세요');
   var to = kind === 'up' ? (lv === '긴급' ? repAllUp(ME) : repUp(ME)) : [].slice.call(document.querySelectorAll('.rpu:checked')).map(function (c) { return c.value; });
   to = repUids(to); if (!to.length) return toast('받을 사람을 골라 주세요');
-  var n = L('rep').length + 1, x = put('rep', { no: 'RP-' + today().replace(/-/g, '').slice(2) + '-' + String(n).padStart(3, '0'), kind: kind, from: ME.id, fromName: ME.name, cat: cat, lv: lv, text: tx, to: to, read: {}, state: '올림', log: [] });
+  var n = L('rep').length + 1, x = put('rep', { no: 'RP-' + today().replace(/-/g, '').slice(2) + '-' + String(n).padStart(3, '0'), kind: kind, from: ME.id, fromName: ME.name, cat: cat, lv: lv, text: tx, photos: REP_PH.slice(0, 3), to: to, read: {}, state: '올림', log: [] }); REP_PH = [];
   chg('rep', x.id, (kind === 'up' ? '보고 올림 ' : '전달 보냄 ') + x.no + ' (' + lv + ')', to.length + '명');
   closeModal(); toast(to.length + '명에게 보냈습니다'); go('rep/sent');
 }
@@ -71,7 +79,7 @@ function repCard(x, mine) {
   var h = '<div class="card rpc' + (x.lv === '긴급' ? ' urg' : '') + '"><div class="rph">' + (x.lv !== '보통' ? '<span class="tag ' + REP_LV[x.lv] + '">' + x.lv + '</span> ' : '') +
     '<span class="tag">' + esc(x.cat) + '</span> <b>' + (x.kind === 'up' ? '보고' : '전달') + '</b> <span class="sub">' + esc(x.no) + ' · ' + esc(repName(x.from)) + ' → ' + (x.to || []).map(function (u) { return esc(repName(u).split(' ')[0]); }).join(', ') + ' · ' + esc(String(x.at).slice(5, 16).replace('T', ' ')) + '</span>' +
     (x.state === '처리 끝' ? ' <span class="tag ok">처리 끝</span>' : '') + '<span class="r sub">읽음 ' + nRead + '/' + (x.to || []).length + '</span></div>' +
-    '<div class="rpt">' + esc(x.text).replace(/\n/g, '<br>') + '</div>';
+    '<div class="rpt">' + esc(x.text).replace(/\n/g, '<br>') + '</div>' + ((x.photos || []).length ? '<div class="rpk" style="margin-top:6px">' + x.photos.map(function (d) { return /^data:image\//.test(d) ? '<a onclick="modal(\'<img src=&quot;' + d + '&quot; style=&quot;max-width:100%&quot;><div class=&quot;row&quot; style=&quot;margin-top:8px&quot;><button class=&quot;btn&quot; onclick=&quot;closeModal()&quot;>닫기</button></div>\')"><img src="' + d + '" style="width:96px;height:72px;object-fit:cover;border:1px solid var(--line)"></a>' : ''; }).join('') + '</div>' : '');
   (x.log || []).forEach(function (l) { h += '<div class="rpl"><b>' + esc(l.name) + '</b> ' + esc(l.act) + (l.text ? ': ' + esc(l.text) : '') + ' <span class="sub">' + esc(String(l.at).slice(5, 16).replace('T', ' ')) + '</span></div>'; });
   if (!mine && x.state !== '처리 끝') h += '<div class="row" style="margin-top:10px"><button class="btn sm pri" onclick="repAct(\'' + x.id + '\',\'reply\')">' + ic('pen') + '답 달기</button>' +
     (repUp(ME).length ? '<button class="btn sm" onclick="repAct(\'' + x.id + '\',\'upward\')">' + ic('arru') + '위로 올리기</button>' : '') +
