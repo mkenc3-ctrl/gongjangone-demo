@@ -61,7 +61,7 @@ function nasStart() {
   save = function () { _save(); if (!GJS.ro) nasSoon(); };   // 저장할 때마다 이 PC에 + NAS로
   NAS.saveLocal = _save;
   if (NAS.emptyNew && confirm('NAS가 비어 있습니다. 처음 설치한 것 같습니다.\n\n[확인] 우리 회사 자료로 새로 시작 (빈 상태 — 설정 → 처음 자료 넣기)\n[취소] 체험 자료(가상 회사)로 둘러보기')) {
-    S.r = { _line: R('_line'), _user: [] }; S.demo = false; S.co.name = '우리 회사'; S.co.opts = S.co.opts || {}; S.co.opts.sec = true; S.co.opts.acct = false;
+    S.r = { _line: R('_line'), _user: [] }; S.demo = false; S.co = { name: '우리 회사', addr: '', industry: '', lineWord: '작업반', mode: S.co.mode || 'job', opts: { lot: true, sec: true, acct: false } };   // 체험 회사의 대표·사업자번호·전화가 실제 서류에 찍히지 않게 회사 정보를 비움
     localStorage.removeItem(APP.meKey); _save(); NAS.reloadAfter = true;
   }
   if (NAS.first || localStorage.getItem('gj_nas_pending') === '1') nasSoon();
