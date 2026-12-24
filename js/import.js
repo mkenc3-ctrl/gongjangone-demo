@@ -142,7 +142,7 @@ function impApply() {
     var o = x.o;
     if (kind === 'staff') {
       var s = L('staff').find(function (y) { return y.no === o.no; }) || { id: uid('s'), status: 'on', zone: '일반구역' }, isNew = !s.no;
-      s.no = o.no; s.name = o.name; s.ln = lnOf(o.ln); s.pos = o.pos; s.hire = impDate(o.hire); s.payType = /월/.test(o.payType) ? 'month' : 'hour'; s.wage = impNum(o.wage); s.phone = o.phone; s.contractEnd = impDate(o.contractEnd);
+      s.no = o.no; s.name = o.name; s.ln = lnOf(o.ln); s.pos = o.pos; s.hire = impDate(o.hire); s.payType = /월/.test(o.payType) ? 'month' : /일당|일급|일용/.test(o.payType) ? 'day' : 'hour'; s.wage = impNum(o.wage); s.phone = o.phone; s.contractEnd = impDate(o.contractEnd);
       if (o.nat || o.visa || o.stayExp) { s.foreign = true; s.nat = Object.keys(NATS).find(function (k) { return NATS[k] === o.nat || k === String(o.nat).toUpperCase(); }) || o.nat; s.visa = o.visa; s.stayExp = impDate(o.stayExp); s.permitExp = impDate(o.permitExp); s.entry = impDate(o.entry); s.lang = { VN: 'vi', NP: 'ne' }[s.nat] || 'en'; }
       put('staff', s);
       if (isNew && !SOLO && !userOfStaff(s.id)) put('_user', { id: 'u' + s.id.slice(1), name: s.name, role: 'wk', staff: s.id, lines: [], lang: s.foreign ? s.lang : 'ko', langSet: false, pin: hashPin('1234'), mustPin: true });

@@ -13,7 +13,10 @@ function payStaff(m) {
   return L('staff').filter(function (s) { return s.pos !== '대표' && (s.hire || '') <= b && (s.status !== 'off' || (s.leftAt || '9999') >= a); }).sort(function (x, y) { return x.no < y.no ? -1 : 1; });
 }
 function sPay(s) { return s.pay || {}; }
-function hourRate(s) { return s.payType === 'hour' ? +s.wage || 0 : Math.round((+s.wage || 0) / (payCfg().monthHours || 209)); }
+function payTypeName(s) { return s.payType === 'hour' ? '시급' : s.payType === 'day' ? '일당' : '월급'; }
+// 일용근로소득세 (소득세법 제47조·제59조): 하루 지급액에서 15만 원 빼고 6%, 그 세액의 55% 공제 → 하루 (지급액 − 15만) × 2.7%
+function dayTax(pays) { var t = 0; pays.forEach(function (v) { t += Math.max(0, v - 150000) * 0.06 * 0.45; }); t = Math.floor(t / 10) * 10; return t < 1000 ? 0 : t; }
+function hourRate(s) { return s.payType === 'hour' ? +s.wage || 0 : s.payType === 'day' ? Math.round((+s.wage || 0) / 8) : Math.round((+s.wage || 0) / (payCfg().monthHours || 209)); }
 function hh(min) { return Math.round(min / 6) / 10; }
 
 /* ---------- 한 사람 한 달 계산 ---------- */
@@ -39,6 +42,9 @@ function payCalc(s, m) {
       }
       juhyu = Math.round(jm / 60 * rate); if (jw) L1.push(['주휴수당', juhyu, jw + '주 × 하루치(주 소정시간 비례) ' + hh(jm) + '시간 × ' + num(rate) + '원', 'weeklyHol']);
     }
+  } else if (s.payType === 'day') {   // 일당: 나온 날 × 일당 (유급휴가·주휴 없음)
+    var wd = r2.filter(function (x) { return x.a.in; }).length; base = wd * (+s.wage || 0); baseHow = wd + '일 × 일당 ' + num(s.wage) + '원'; lvPay = 0;
+    if (wd >= 15) warn.push('한 달 15일 넘게 일함 — 계속 일하면 상용직으로 볼 수 있음(주휴·연차·퇴직금). 노무사 확인');
   } else {
     var md = monthDays(m).length, from = s.hire > a ? s.hire : a, upto = s.leftAt && s.leftAt < b ? s.leftAt : b, days = dayDiff(from, upto) + 1;
     base = days >= md ? +s.wage : Math.round(+s.wage * days / md); baseHow = days >= md ? '월급' : '월급 ' + num(s.wage) + ' × ' + days + '/' + md + '일 (일할)';
@@ -62,19 +68,23 @@ function payCalc(s, m) {
     otTf = Math.max(0, Math.min(otPay + nPay + hPay, (+c.otFreeYear || 0) - used));
   }
   var taxFree = tfA + otTf, taxable = Math.max(0, gross - taxFree), insB = +sp.insBase || taxable;
-  var np = sp.npEx ? 0 : f10(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB) * (+c.np || 0) / 100);
-  var hi = sp.hiEx ? 0 : f10(insB * (+c.hi || 0) / 100), ltc = sp.hiEx ? 0 : f10(hi * (+c.ltc || 0) / 100), ei = sp.eiEx ? 0 : f10(insB * (+c.ei || 0) / 100);
+  var dayX = s.payType === 'day' && !sp.dayIns;
+  if (s.payType === 'day' && !sp.dayIns && r2.filter(function (x) { return x.a.in; }).length >= 8) warn.push('이 달 8일 이상 일함 — 1개월 넘게 이어지면 국민연금·건강보험 가입 대상일 수 있음');
+  var np = sp.npEx || dayX ? 0 : f10(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB) * (+c.np || 0) / 100);
+  var hi = sp.hiEx || dayX ? 0 : f10(insB * (+c.hi || 0) / 100), ltc = sp.hiEx || dayX ? 0 : f10(hi * (+c.ltc || 0) / 100), ei = sp.eiEx ? 0 : f10(insB * (+c.ei || 0) / 100);
   var itax = 0, itHow = '';
   if (ex.itax !== undefined && ex.itax !== '') { itax = +ex.itax; itHow = '이번 달 직접 입력'; }
   else if (sp.itax !== undefined && sp.itax !== '') { itax = +sp.itax; itHow = '매월 고정 (개인별 기준)'; }
+  else if (s.payType === 'day') { var dps = r2.filter(function (x) { return x.a.in; }).map(function (x) { var c2 = x.c || {}; return (+s.wage || 0) + Math.round((c2.ot || 0) / 60 * rate * pOt + (c2.night || 0) / 60 * rate * pN + ((c2.hol8 || 0) / 60 * rate * pH + (c2.holOver || 0) / 60 * rate * pH8)); }); itax = dayTax(dps); itHow = '일용근로소득 (하루 지급액 − 15만 원) × 2.7% · ' + dps.length + '일 합계' + (itax ? '' : ' (1천 원 미만은 떼지 않음)'); }
   else { var tb = taxLookup(taxable, sp.fam || 1); if (tb == null) { warn.push(L('taxtbl').length ? '간이세액표 범위 밖 — 소득세 직접 입력' : '간이세액표 없음 — 소득세 0원'); } else { var kd = taxKidDed(sp.kids); itax = f10(Math.max(0, tb - kd) * (+sp.taxRate || 100) / 100); itHow = '간이세액표 · 공제대상 가족 ' + (sp.fam || 1) + '명' + (kd ? ' · 8~20세 자녀 ' + sp.kids + '명 −' + num(kd) + '원' : '') + ((+sp.taxRate || 100) !== 100 ? ' · ' + sp.taxRate + '%' : ''); } }
   var ltax = f10(itax * (+c.localTax || 0) / 100);
   var fd = L('fdeduct').filter(function (x) { return x.staff === s.id && x.month === m && x.consent; }), fdA = fd.reduce(function (q, x) { return q + (+x.amount || 0); }, 0);
-  var D = [['국민연금', np, sp.npEx ? '적용 제외' : '기준 ' + num(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB)) + ' × ' + c.np + '%', 'natPension'], ['건강보험', hi, sp.hiEx ? '적용 제외' : num(insB) + ' × ' + c.hi + '%', 'healthIns'], ['장기요양보험', ltc, '건강보험료 × ' + c.ltc + '%', 'ltcIns'], ['고용보험', ei, sp.eiEx ? '적용 제외' : num(insB) + ' × ' + c.ei + '%', 'empIns'], ['소득세', itax, itHow, 'incomeTax'], ['지방소득세', ltax, '소득세 × ' + c.localTax + '%', 'localTax']];
+  var D = [['국민연금', np, dayX ? '일용직 (가입 안 함)' : sp.npEx ? '적용 제외' : '기준 ' + num(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB)) + ' × ' + c.np + '%', 'natPension'], ['건강보험', hi, dayX ? '일용직 (가입 안 함)' : sp.hiEx ? '적용 제외' : num(insB) + ' × ' + c.hi + '%', 'healthIns'], ['장기요양보험', ltc, '건강보험료 × ' + c.ltc + '%', 'ltcIns'], ['고용보험', ei, sp.eiEx ? '적용 제외' : num(insB) + ' × ' + c.ei + '%', 'empIns'], ['소득세', itax, itHow, 'incomeTax'], ['지방소득세', ltax, '소득세 × ' + c.localTax + '%', 'localTax']];
   fd.forEach(function (x) { D.push([x.kind || '숙식비', +x.amount, '근로자 동의 공제', 'dormFee']); });
   (ex.ded || []).forEach(function (x) { if (+x.amt) D.push([x.name || '기타 공제', +x.amt, x.how || '이번 달', 'otherDed']); });
   var dedT = D.reduce(function (q, x) { return q + (+x[1] || 0); }, 0);
   if (s.payType === 'hour' && rate < (+S.cfg.minWage || 0)) warn.push('시급이 설정 최저임금보다 낮음');
+  if (s.payType === 'day' && rate < (+S.cfg.minWage || 0)) warn.push('일당 ÷ 8시간이 최저임금보다 낮음');
   if (s.payType === 'month' && rate < (+S.cfg.minWage || 0)) warn.push('월급 ÷ ' + (c.monthHours || 209) + '시간이 최저임금보다 낮음');
   if (s.foreign && !sp.npEx && !sp.npOk) warn.push('외국인 국민연금 적용 여부 확인');
   return { staff: s.id, rate: rate, days: sm.days, min: { reg: sm.reg, ot: sm.ot, night: sm.night, hol8: sm.hol8, holOver: sm.holOver, lv: lvMin }, earn: L1, ded: D, gross: gross, taxFree: taxFree, otTf: otTf, taxable: taxable, dedT: dedT, net: gross - dedT, warn: warn, memo: ex.memo || '' };
@@ -179,7 +189,7 @@ function payBaseEdit(sid) {
   modal('<h2>' + esc(s.name) + ' 급여 기준</h2><div class="fl">' +
     fld('공제대상 가족 수 (본인 포함)', inp('pbF', p.fam || 1, { im: 'numeric' }), { hint: '간이세액표 칸을 고를 때 씀' }) + fld('8세~20세 자녀 수', inp('pbK', p.kids || 0, { im: 'numeric' }), { hint: '소득세에서 자녀 공제를 뺌 (연 소득 100만 원 넘는 자녀는 빼고 셈)' }) + fld('원천징수 비율', '<select id="pbR">' + sel([['80', '80%'], ['100', '100%'], ['120', '120%']], String(p.taxRate || 100)) + '</select>', { hint: '근로자가 고른 비율' }) +
     (c.allow || []).map(function (a, i) { return fld(a.name + (a.taxFree ? ' (비과세 한도 ' + num(a.cap || 0) + ')' : ''), inp('pbA' + i, (p.allow || {})[a.name] || '', { inputmode: 'numeric', ph: '매월 금액' })); }).join('') +
-    fld('4대보험', ck('pbNp', p.npEx, '국민연금 제외') + ck('pbHi', p.hiEx, '건강·장기요양 제외') + ck('pbEi', p.eiEx, '고용보험 제외') + (s.foreign ? ck('pbNpOk', p.npOk, '국민연금 적용 여부 확인함') : ''), { cls: 'wf', hint: s.foreign ? '외국인 국민연금은 국적(상호주의)·체류자격에 따라 다릅니다. 공단에 확인한 뒤 표시하세요.' : '' }) +
+    fld('4대보험', ck('pbNp', p.npEx, '국민연금 제외') + ck('pbHi', p.hiEx, '건강·장기요양 제외') + ck('pbEi', p.eiEx, '고용보험 제외') + (s.foreign ? ck('pbNpOk', p.npOk, '국민연금 적용 여부 확인함') : '') + (s.payType === 'day' ? ck('pbDayIns', p.dayIns, '일용직이지만 국민연금·건강보험 가입함 (1개월 넘게·월 8일 이상)') : ''), { cls: 'wf', hint: s.foreign ? '외국인 국민연금은 국적(상호주의)·체류자격에 따라 다릅니다. 공단에 확인한 뒤 표시하세요.' : '' }) +
     fld('보수월액 (보험료 기준, 선택)', inp('pbIb', p.insBase || '', { inputmode: 'numeric', ph: '비우면 그 달 과세 급여' })) +
     fld('생산직 연장·야간·휴일 수당 비과세', ck('pbProd', p.prod, '대상'), { hint: '직전 연도 총급여·월정액급여 요건은 설정값·세무사 확인' }) +
     fld('소득세 고정 금액 (선택)', inp('pbIt', p.itax !== undefined ? p.itax : '', { inputmode: 'numeric', ph: '비우면 간이세액표' })) +
@@ -188,7 +198,7 @@ function payBaseEdit(sid) {
 function payBaseSave(sid) {
   var s = staffOf(sid), c = payCfg(), p = Object.assign({}, sPay(s)), n = function (id) { var v = val(id).replace(/,/g, ''); return v === '' ? undefined : +v; }, cb = function (id) { var e = document.getElementById(id); return !!(e && e.checked); };
   p.fam = Math.max(1, Math.min(11, n('pbF') || 1)); p.kids = Math.max(0, Math.min(10, n('pbK') || 0)); p.taxRate = +val('pbR'); p.allow = {}; (c.allow || []).forEach(function (a, i) { var v = n('pbA' + i); if (v) p.allow[a.name] = v; });
-  p.npEx = cb('pbNp'); p.hiEx = cb('pbHi'); p.eiEx = cb('pbEi'); p.npOk = cb('pbNpOk'); p.insBase = n('pbIb'); p.prod = cb('pbProd'); p.itax = n('pbIt');
+  p.npEx = cb('pbNp'); p.hiEx = cb('pbHi'); p.eiEx = cb('pbEi'); p.npOk = cb('pbNpOk'); p.dayIns = cb('pbDayIns'); p.insBase = n('pbIb'); p.prod = cb('pbProd'); p.itax = n('pbIt');
   s.pay = p; put('staff', s); chg('staff', sid, '급여 기준 고침'); closeModal(); render();
 }
 

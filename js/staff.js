@@ -59,7 +59,7 @@ function staffDetail(id) {
   var row = function (k, v) { return '<tr><td class="sub" style="width:130px">' + k + '</td><td>' + v + '</td></tr>'; };
   var h = '<div class="g2"><div class="card"><h3>' + ic('user') + '기본 정보<span class="r"><button class="btn sm" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '고치기</button></span></h3><table class="t"><tbody>' +
     row('사번', esc(s.no)) + row('이름', '<b>' + esc(s.name) + '</b>' + (s.intern ? ' <span class="tag">현장실습생</span>' : '')) + row(LW(), esc(lineName(s.ln))) + row('직위', esc(s.pos || '')) + row('입사일', (s.hire || '') + (s.hire ? ' <span class="sub">(' + Math.floor(dayDiff(s.hire, today()) / 365) + '년 ' + Math.floor(dayDiff(s.hire, today()) % 365 / 30) + '개월)</span>' : '')) +
-    row('급여', !s.wage ? '<span class="sub">입력 안 됨</span>' : s.payType === 'hour' ? '시급 ' + num(s.wage) + '원' + (s.wage && s.wage < S.cfg.minWage ? ' <span class="tag bad">설정 최저임금 미만</span>' : '') : '월급 ' + num(s.wage) + '원') + row('연락처', esc(s.phone || '')) + row('근로계약 끝', s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '<span class="sub">정함 없음</span>') + row('상태', s.status === 'off' ? '<span class="tag bad">퇴사 ' + (s.leftAt || '') + '</span>' : '<span class="tag ok">재직</span>') + (s.memo ? row('메모', esc(s.memo)) : '') +
+    row('급여', !s.wage ? '<span class="sub">입력 안 됨</span>' : s.payType === 'hour' ? '시급 ' + num(s.wage) + '원' + (s.wage && s.wage < S.cfg.minWage ? ' <span class="tag bad">설정 최저임금 미만</span>' : '') : payTypeName(s) + ' ' + num(s.wage) + '원' + (s.payType === 'day' ? ' <span class="tag">일용직</span>' : '')) + row('연락처', esc(s.phone || '')) + row('근로계약 끝', s.contractEnd ? s.contractEnd + ' ' + expTag(s.contractEnd) : '<span class="sub">정함 없음</span>') + row('상태', s.status === 'off' ? '<span class="tag bad">퇴사 ' + (s.leftAt || '') + '</span>' : '<span class="tag ok">재직</span>') + (s.memo ? row('메모', esc(s.memo)) : '') +
     '</tbody></table></div>';
   h += '<div class="card"><h3>' + ic('lock') + (SOLO ? '보안' : '계정 · 보안') + '</h3><table class="t"><tbody>' +
     (SOLO ? '' : row('계정', u ? ROLES[u.role] + (u.role === 'lead' ? ' · ' + (u.lines || []).map(lineName).join(', ') : '') + (u.off ? ' <span class="tag bad">정지</span>' : '') + ' · 언어 ' + (LANG_NAMES[u.lang] || u.lang) : '<span class="mut">없음</span>')) +
@@ -88,7 +88,7 @@ function staffEdit(id) {
     fld('사번', inp('sfNo', s.no), { req: 1 }) + fld('이름', inp('sfName', s.name), { req: 1, hint: '외국인은 여권 영문 이름' }) +
     fld(LW(), '<select id="sfLn">' + sel(lnOpts, s.ln || '') + '</select>') + fld('직위', inp('sfPos', s.pos, { ph: '예) 사원·기사·반장' })) +
     fld('입사일', inp('sfHire', s.hire, { type: 'date' })) + fld('연락처', inp('sfPhone', s.phone, { type: 'tel', ph: '010-0000-0000' })) +
-    fld('급여 형태', '<select id="sfPay">' + sel([['hour', '시급'], ['month', '월급']], s.payType) + '</select>') + fld('시급·월급(원)', inp('sfWage', s.wage, { im: 'numeric' })) +
+    fld('급여 형태', '<select id="sfPay">' + sel([['hour', '시급'], ['month', '월급'], ['day', '일당 (일용직)']], s.payType) + '</select>') + fld('시급·월급·일당(원)', inp('sfWage', s.wage, { im: 'numeric' })) +
     fld('근로계약 끝나는 날', inp('sfCe', s.contractEnd, { type: 'date' }), { hint: '정함 없는 계약이면 비움' }) + fld('근로계약서 쓴 날', inp('sfCt', s.ctSign, { type: 'date' })) + fld('계약서 주었나', '<label class="chk"><input type="checkbox" id="sfCg" ' + (s.ctGiven ? 'checked' : '') + '> 직원에게 한 부 줌</label>') + fld('구분', '<label class="chk"><input type="checkbox" id="sfIn" ' + (s.intern ? 'checked' : '') + '> 현장실습생 (고등학생 등)</label>') + fld('재직 상태', '<select id="sfSt">' + sel([['on', '재직'], ['off', '퇴사']], s.status) + '</select>') +
     fld('출입 구역', '<select id="sfZone">' + sel(['보호구역', '일반구역'], s.zone || '일반구역') + '</select>') + fld('보안서약일', inp('sfPl', s.secPledge, { type: 'date' })) + fld('보안교육일', inp('sfEd', s.secEdu, { type: 'date' })) +
     fld('외국인', '<label class="chk"><input type="checkbox" id="sfFr" ' + (s.foreign ? 'checked' : '') + ' onchange="document.getElementById(\'sfFrBox\').style.display=this.checked?\'\':\'none\'"> 외국인 직원</label>') +
@@ -135,7 +135,7 @@ function acctSave(uidv) {
 function pinReset(uidv) { var u = userOf(uidv), p = prompt(u.name + ' 의 새 비밀번호 (숫자 4자리)'); if (p === null) return; if (!/^\d{4}$/.test(p)) { toast('숫자 4자리로 넣어 주세요'); return; } u.pin = hashPin(p); u.mustPin = true; chg('_user', u.id, '비밀번호 다시 정함'); put('_user', u); toast('바꿨습니다. 본인에게 직접 알려 주세요.'); }
 function staffCsv() {
   var rows = [['사번', '이름', '작업반', '직위', '입사일', '급여형태', '시급월급', '연락처', '근로계약끝', '재직', '외국인', '국적', '체류자격', '체류만료', '고용허가만료', '출입구역', '보안서약일', '보안교육일']];
-  L('staff').forEach(function (s) { rows.push([s.no, s.name, lineName(s.ln), s.pos, s.hire, s.payType === 'hour' ? '시급' : '월급', s.wage, s.phone, s.contractEnd, s.status === 'off' ? '퇴사' : '재직', s.foreign ? 'Y' : '', natName(s.nat), s.visa, s.stayExp, s.permitExp, s.zone, s.secPledge, s.secEdu]); });
+  L('staff').forEach(function (s) { rows.push([s.no, s.name, lineName(s.ln), s.pos, s.hire, payTypeName(s), s.wage, s.phone, s.contractEnd, s.status === 'off' ? '퇴사' : '재직', s.foreign ? 'Y' : '', natName(s.nat), s.visa, s.stayExp, s.permitExp, s.zone, s.secPledge, s.secEdu]); });
   csvDown('직원명부_' + today(), rows);
 }
 
@@ -197,7 +197,7 @@ function staffContractCard(s) {
     row('구분', s.intern ? '현장실습생 — 근로계약서가 아니라 학교와 맺는 「현장실습 표준협약서」를 따릅니다' : '근로자') +
     row('근로계약서 쓴 날', s.ctSign || '<span class="sub">기록 없음</span>') + row('직원에게 줌', s.ctGiven ? '예' : '<span class="sub">확인 안 됨</span>') +
     row('근무 시간', W().start + ' ~ ' + W().end + ' (휴게 ' + (W().breaks || []).map(function (b) { return b[0] + '~' + b[1]; }).join(', ') + ')') +
-    row('임금', s.wage ? (s.payType === 'hour' ? '시급 ' : '월급 ') + num(s.wage) + '원' : '<span class="sub">입력 안 됨</span>') +
+    row('임금', s.wage ? payTypeName(s) + ' ' + num(s.wage) + '원' : '<span class="sub">입력 안 됨</span>') +
     '</tbody></table><div class="row" style="margin-top:10px;gap:8px"><button class="btn pri" onclick="ctPrint(\'' + s.id + '\')">' + ic('print') + (s.intern ? '실습 확인서 인쇄' : '근로계약서 만들기·인쇄') + '</button><button class="btn" onclick="staffEdit(\'' + s.id + '\')">' + ic('pen') + '작성일·교부 기록</button></div>' +
     '<div class="sub" style="margin-top:6px">근로계약서는 서면으로 쓰고 직원에게 한 부를 줘야 합니다 (근로기준법 제17조). 인쇄본은 고용노동부 표준근로계약서 항목을 채운 참고용이며, 노무사 확인 뒤 쓰세요.</div></div>';
 }
@@ -250,7 +250,7 @@ function ctBody(s) {
     '<li><b>근무 장소</b>: ' + bl(co.addr, 260) + '</li><li><b>업무 내용</b>: ' + bl(lineName(s.ln) + (s.pos ? ' · ' + s.pos : ''), 220) + '</li>' +
     '<li><b>소정근로시간</b>: ' + w.start + ' 부터 ' + w.end + ' 까지 (휴게시간: ' + (w.breaks || []).map(function (b) { return b[0] + '~' + b[1]; }).join(', ') + ')</li>' +
     '<li><b>근무일·휴일</b>: 매주 5일 근무, 주휴일 매주 ' + hd + '</li>' +
-    '<li><b>임금</b><br>- ' + (s.payType === 'hour' ? '시간급' : '월급') + ': ' + bl(s.wage ? num(s.wage) + '원' : '', 140) + '<br>- 상여금: 있음 ( ) 없음 ( ) · 기타 수당: ' + bl('', 160) + '<br>- 임금 지급일: 매월 ' + pdy + '일 (휴일이면 전날 지급)<br>- 지급 방법: 근로자 명의 예금통장에 입금</li>' +
+    '<li><b>임금</b><br>- ' + (s.payType === 'hour' ? '시간급' : s.payType === 'day' ? '일급' : '월급') + ': ' + bl(s.wage ? num(s.wage) + '원' : '', 140) + '<br>- 상여금: 있음 ( ) 없음 ( ) · 기타 수당: ' + bl('', 160) + '<br>- 임금 지급일: 매월 ' + pdy + '일 (휴일이면 전날 지급)<br>- 지급 방법: 근로자 명의 예금통장에 입금</li>' +
     '<li><b>연차유급휴가</b>: 근로기준법에서 정하는 바에 따라 부여함</li>' +
     '<li><b>사회보험 적용</b>: ☐ 고용보험 ☐ 산재보험 ☐ 국민연금 ☐ 건강보험</li>' +
     '<li><b>근로계약서 교부</b>: 사업주는 계약을 맺으면서 이 계약서를 사본하여 근로자의 교부 요구와 관계없이 근로자에게 교부함 (근로기준법 제17조)</li>' +

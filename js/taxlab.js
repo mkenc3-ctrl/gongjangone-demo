@@ -11,7 +11,7 @@ function tlFiles(m) {
   var shipN = L('ship').filter(function (s) { return s.status === 'done' && inM(s.date); }).length;
   var stN = typeof stIsDoc === 'function' ? L('arch').filter(stIsDoc).filter(function (x) { return inM((stF(x).date || x.date || '')); }).length : 0;
   var outN = typeof outOpen === 'function' ? L('wo').reduce(function (a, w) { return a + (w.steps || []).filter(function (s) { return s.ln === 'OUT' && inM(s.doneAt); }).length; }, 0) : 0;
-  var payN = payStaff(m).length, attN = L('att').filter(function (a) { return inM(a.date); }).length, moves = tlMoves(m), fx = tlForeign(m);
+  var dayN = tlDay(m).length, payN = payStaff(m).length, attN = L('att').filter(function (a) { return inM(a.date); }).length, moves = tlMoves(m), fx = tlForeign(m);
   var tax = [
     ['pay', '급여대장', '직원별 지급·공제·실지급 (세무ONE에 그대로 넣으면 급여대장으로 알아봄)', function () { payCsv(m); }, payN],
     ['ins', '4대보험 공제 내역', '직원별 보험료 기준과 공제액', function () { payInsCsv(m); }, payN],
@@ -19,12 +19,14 @@ function tlFiles(m) {
     ['salec', '거래처별 매출 합계', '세금계산서 발행분과 맞춰 보는 표', function () { salesCustCsv(m); }, shipN],
     ['buy', '매입 (거래명세서·세금계산서 정리)', '받은 거래명세서·세금계산서를 정리한 것', function () { var o = ST.m; ST.m = m; try { stCsv(); } finally { ST.m = o; } }, stN],
     ['out', '외주 가공비', '외주처·공정·수량·금액', function () { outCsv(m); }, outN],
+    ['day', '일용근로소득 지급명세서 자료', '일용직별 근무일·지급액·소득세 (다음 달 말일까지 제출)', function () { tlDayCsv(m); }, dayN],
     ['year', y + '년 급여 합계 (마감한 달)', '연말정산·지급명세서 대조용', function () { payYearCsv(y); }, L('paymon').filter(function (p) { return p.status === 'closed' && p.month.slice(0, 4) === y; }).length]
   ];
   var labor = [
     ['att', '근태 집계', '직원별 근무일·소정·연장·야간·휴일 시간, 휴가', function () { attCsv(m); }, payN],
     ['attraw', '출퇴근 원자료', '날짜별 출근·퇴근·수정 이유', function () { attRawCsv(m); }, attN],
     ['pay2', '급여대장', '세무사용과 같은 파일', function () { payCsv(m); }, payN],
+    ['dayw', '일용근로자 근로내용확인신고 자료', '일용직별 근무한 날·근무일수·보수 (다음 달 15일까지 근로복지공단)', function () { tlDayCsv(m); }, dayN],
     ['move', '입사·퇴사 명단', '4대보험 취득·상실 신고 대상 (주민번호 없음 — 노무사가 따로 확인)', function () { tlMovesCsv(m); }, moves.length],
     ['fx', '외국인 체류·고용허가 만료 (90일 안)', '연장 신청 챙길 사람', function () { tlForeignCsv(m); }, fx.length]
   ];
@@ -34,8 +36,15 @@ function tlFiles(m) {
 function tlMoves(m) { return L('staff').filter(function (s) { return String(s.hire || '').slice(0, 7) === m || String(s.leftAt || '').slice(0, 7) === m; }); }
 function tlMovesCsv(m) {
   var rows = [['구분', '사번', '이름', '작업반', '직위', '입사일', '퇴사일', '내외국인', '급여형태', '시급·월급']];
-  tlMoves(m).forEach(function (s) { rows.push([String(s.leftAt || '').slice(0, 7) === m ? '퇴사' : '입사', s.no, s.name, lineName(s.ln), s.pos || '', s.hire || '', s.leftAt || '', s.foreign ? '외국인' : '내국인', s.payType === 'hour' ? '시급' : '월급', s.wage || '']); });
+  tlMoves(m).forEach(function (s) { rows.push([String(s.leftAt || '').slice(0, 7) === m ? '퇴사' : '입사', s.no, s.name, lineName(s.ln), s.pos || '', s.hire || '', s.leftAt || '', s.foreign ? '외국인' : '내국인', payTypeName(s), s.wage || '']); });
   csvDown('입사퇴사명단_' + m, rows);
+}
+function tlDay(m) { return payStaff(m).filter(function (s) { return s.payType === 'day'; }); }
+function tlDayCsv(m) {   // 일용직: 근무한 날(일자), 일수, 지급·공제 — 주민번호 없음, 세무사·노무사가 따로 맞춤
+  var rows = [['사번', '이름', '내외국인', '국적', '일당', '근무한 날', '근무일수', '지급 합계', '비과세', '과세', '소득세', '지방소득세', '고용보험', '국민연금', '건강보험', '실지급']], a = m + '-01', b = monthEnd(m);
+  tlDay(m).forEach(function (s) { var c = payOf(m, s), ds = attRange(s.id, a, b).filter(function (x) { return x.a.in; }).map(function (x) { return +x.a.date.slice(8); });
+    rows.push([s.no, s.name, s.foreign ? '외국인' : '내국인', s.foreign ? ((typeof NATS === 'object' && NATS[s.nat]) || s.nat || '') : '', s.wage || '', ds.join(' '), ds.length, c.gross, c.taxFree, c.taxable, dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'empIns'), dedOf(c, 'natPension'), dedOf(c, 'healthIns'), c.net]); });
+  csvDown('일용근로자_' + m, rows);
 }
 function tlForeign(m) { var to = addDays(monthEnd(m), 90); return activeStaff().filter(function (s) { return s.foreign && ((s.stayExp && s.stayExp <= to) || (s.permitExp && s.permitExp <= to)); }); }
 function tlForeignCsv(m) {

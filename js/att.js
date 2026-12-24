@@ -90,7 +90,7 @@ function attCsv(m) {
   activeStaff().filter(function (s) { return s.pos !== '대표'; }).forEach(function (s) {
     var r2 = attRange(s.id, m + '-01', to), sm = attSum(r2), lv = {}; r2.forEach(function (x) { if (x.a.leave) lv[x.a.leave] = (lv[x.a.leave] || 0) + 1; });
     var plus = five ? (sm.ot * w.rOt + sm.night * w.rNight + sm.hol8 * w.rHol + sm.holOver * w.rHol8) / 100 : 0, h2 = function (x) { return Math.round(x / 6) / 10; };
-    rows.push([m, s.no, s.name, lineName(s.ln), s.payType === 'hour' ? '시급' : '월급', s.wage, sm.days, h2(sm.work), h2(sm.reg), h2(sm.ot), h2(sm.night), h2(sm.hol8), h2(sm.holOver), h2(sm.reg + sm.ot + sm.hol + plus), Object.keys(lv).map(function (k) { return k + lv[k]; }).join(' ')]);
+    rows.push([m, s.no, s.name, lineName(s.ln), payTypeName(s), s.wage, sm.days, h2(sm.work), h2(sm.reg), h2(sm.ot), h2(sm.night), h2(sm.hol8), h2(sm.holOver), h2(sm.reg + sm.ot + sm.hol + plus), Object.keys(lv).map(function (k) { return k + lv[k]; }).join(' ')]);
   });
   csvDown('근태집계_' + m, rows);
 }

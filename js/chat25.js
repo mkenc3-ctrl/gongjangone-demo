@@ -53,7 +53,7 @@ function cbMore25(q) {
     }
     if (/입사|언제\s*들어왔|몇\s*년\s*(일|됐|째)|근속/.test(q)) { if (!own && !cbCan('staff')) return cbNo('staff'); var dd = s.hire ? dayDiff(s.hire, t) : 0; return { h: '<b>' + esc(s.name) + '</b> 입사 <b>' + (s.hire || '기록 없음') + '</b>' + (s.hire ? ' · ' + (dd >= 365 ? Math.floor(dd / 365.25) + '년 ' : '') + Math.floor(dd % 365.25 / 30.44) + '개월째' : '') }; }
     if (/계약/.test(q) && /언제|끝|만료|기한/.test(q)) { if (!own && !cbCan('staff')) return cbNo('staff'); return { h: '<b>' + esc(s.name) + '</b> 근로계약 ' + (s.contractEnd ? '끝나는 날 <b>' + s.contractEnd + '</b> (' + (dayDiff(t, s.contractEnd) >= 0 ? dayDiff(t, s.contractEnd) + '일 남음' : '지남') + ')' : '끝나는 날이 적혀 있지 않습니다. <span class="sub">기간을 정하지 않은 계약이거나 아직 안 넣은 것입니다.</span>') + (cbCan('staff') ? cbLink('staff/' + s.id, '직원 정보') : '') }; }
-    if (/시급|기본급|월급\s*(이)?\s*얼마로|임금\s*(기준|단가)/.test(q)) { if (!own && !cbCan('pay')) return cbNo('pay'); return { h: '<b>' + esc(s.name) + '</b> ' + (s.payType === 'hour' ? '시급' : '월급') + ' <b>' + num(s.wage || 0) + '원</b>' + (s.payType !== 'hour' ? ' <span class="sub">수당·공제 전 기준 금액</span>' : '') }; }
+    if (/시급|기본급|월급\s*(이)?\s*얼마로|임금\s*(기준|단가)/.test(q)) { if (!own && !cbCan('pay')) return cbNo('pay'); return { h: '<b>' + esc(s.name) + '</b> ' + payTypeName(s) + ' <b>' + num(s.wage || 0) + '원</b>' + (s.payType !== 'hour' ? ' <span class="sub">수당·공제 전 기준 금액</span>' : '') }; }
     if (/어느\s*(반|작업반|부서)|무슨\s*반|소속|직위|직책/.test(q)) return { h: '<b>' + esc(s.name) + '</b> — ' + esc(lineName(s.ln)) + (s.pos ? ' · ' + esc(s.pos) : '') };
   }
   // 야근·지각·결근
