@@ -65,7 +65,7 @@ var cbAnswerSyn0 = cbAnswer;
 cbAnswer = function (q0) {
   var busy = CB.dlg || (typeof AW !== 'undefined' && AW.in) || CB.slot;
   if (busy) return cbAnswerSyn0(q0);
-  var q = cbSyn(q0), rt = cbRetire(q); if (rt) return rt;
+  var q = cbSyn(q0), rt = cbRetire(q) || (typeof cbYe === 'function' ? cbYe(q) : null); if (rt) return rt;
   return cbAnswerSyn0(q);
 };
 

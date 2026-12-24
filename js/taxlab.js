@@ -7,7 +7,7 @@ var TL = { m: '' };
 function tlMonth() { return TL.m || prevMonth(); }
 // [파일 묶음 키, 이름, 설명, 만들기 함수, 몇 건인지]
 function tlFiles(m) {
-  var y = m.slice(0, 4), inM = function (d) { return String(d || '').slice(0, 7) === m; };
+  var y = m.slice(0, 4), yy = +m.slice(5, 7) <= 3 ? String(+y - 1) : y, inM = function (d) { return String(d || '').slice(0, 7) === m; };
   var shipN = L('ship').filter(function (s) { return s.status === 'done' && inM(s.date); }).length;
   var stN = typeof stIsDoc === 'function' ? L('arch').filter(stIsDoc).filter(function (x) { return inM((stF(x).date || x.date || '')); }).length : 0;
   var outN = typeof outOpen === 'function' ? L('wo').reduce(function (a, w) { return a + (w.steps || []).filter(function (s) { return s.ln === 'OUT' && inM(s.doneAt); }).length; }, 0) : 0;
@@ -20,6 +20,7 @@ function tlFiles(m) {
     ['buy', '매입 (거래명세서·세금계산서 정리)', '받은 거래명세서·세금계산서를 정리한 것', function () { var o = ST.m; ST.m = m; try { stCsv(); } finally { ST.m = o; } }, stN],
     ['out', '외주 가공비', '외주처·공정·수량·금액', function () { outCsv(m); }, outN],
     ['day', '일용근로소득 지급명세서 자료', '일용직별 근무일·지급액·소득세 (다음 달 말일까지 제출)', function () { tlDayCsv(m); }, dayN],
+    ['ye', yy + '년 연말정산 준비표', '직원별 1년 총급여·낸 소득세·가족 수·받은 서류 (간소화 자료와 함께 세무사에게)', function () { yeCsv(yy); }, typeof yeRows === 'function' ? yeRows(yy).filter(function (r) { return !r.day; }).length : 0],
     ['year', y + '년 급여 합계 (마감한 달)', '연말정산·지급명세서 대조용', function () { payYearCsv(y); }, L('paymon').filter(function (p) { return p.status === 'closed' && p.month.slice(0, 4) === y; }).length]
   ];
   var labor = [

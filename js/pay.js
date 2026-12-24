@@ -113,8 +113,8 @@ V.pay = function (arg) {
   if (a[0] === 'slip') return paySlipView(a[1], a[2] ? [a[2]] : null, 'pay/m/' + a[1]);
   if (a[0] === 'print') return payLedgerPrint(a[1]);
   var tab = a[0] || 'm', tb = function (k, lb) { return '<a class="' + (tab === k ? 'on' : '') + '" onclick="go(\'pay/' + k + '\')">' + lb + '</a>'; };
-  var h = '<div class="tabs">' + tb('m', '월 급여대장') + tb('base', '개인별 기준') + tb('rate', '요율·세액표') + tb('year', '연간 합계') + '</div>';
-  h += tab === 'base' ? payBase() : tab === 'rate' ? payRate() : tab === 'year' ? payYear(a[1]) : payMonth(a[1] || PY.m || prevMonth());
+  var h = '<div class="tabs">' + tb('m', '월 급여대장') + tb('base', '개인별 기준') + tb('rate', '요율·세액표') + tb('year', '연간 합계') + (typeof yeView === 'function' ? tb('ye', '연말정산') : '') + '</div>';
+  h += tab === 'base' ? payBase() : tab === 'rate' ? payRate() : tab === 'year' ? payYear(a[1]) : tab === 'ye' && typeof yeView === 'function' ? yeView(a[1]) : payMonth(a[1] || PY.m || prevMonth());
   return { title: '급여', html: h };
 };
 function payMonth(m) {
