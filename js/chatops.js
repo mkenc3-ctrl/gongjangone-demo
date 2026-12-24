@@ -174,7 +174,7 @@ function coStart(q) {
 }
 function coBegin(op, q) {
   var D = { op: op, v: {}, ask: q, q: q }; coRead(D, q, '');
-  var nk = op.act === 'instruct' ? 'body' : 'name'; if ((op.act === 'item_new' || op.act === 'partner_new' || op.act === 'instruct') && D.v[nk] === undefined) { var rest = q.replace(op.re, ' ').replace(/^\s*줘/, ' ').replace(/(해\s*줘|해\s*주세요|해\s*줄래|하자|좀|부탁해?)/g, ' ').replace(/^[\s,.:：]+|[\s,.]+$/g, '').replace(/\s+/g, ' '); if (rest.length >= 2 && rest.length <= 30 && !/^(새|하나|거|것)$/.test(rest) && (nk === 'name' || rest.length >= 4)) D.v[nk] = rest; }   // 2026-12-23 「거래처 추가해줘 ○○상사」 — 이름을 다시 묻지 않음
+  var nk = op.act === 'instruct' ? 'body' : 'name'; if ((op.act === 'item_new' || op.act === 'partner_new' || op.act === 'instruct' || op.act === 'staff_new') && D.v[nk] === undefined) { var rest = q.replace(op.re, ' ').replace(/^\s*줘/, ' ').replace(/(해\s*줘|해\s*주세요|해\s*줄래|하자|좀|부탁해?)/g, ' ').replace(/^[\s,.:：]+|[\s,.]+$/g, '').replace(/\s+/g, ' '); if (rest.length >= 2 && rest.length <= 30 && !/^(새|하나|거|것)$/.test(rest) && (nk === 'name' || rest.length >= 4)) D.v[nk] = rest; }   // 2026-12-23 「거래처 추가해줘 ○○상사」 — 이름을 다시 묻지 않음
   D.op.f.forEach(function (x) { if (x.p.it && D.v[x.k] === undefined && !x.nice) { var c = coCand(q, x.p.it); if (c.length === 1) D.v[x.k] = c[0].code; } }); var f = coMiss(D);
   if (op.act === 'command' && !f) return null;   // 한 문장에 다 들어 있으면 원래 하던 대로
   return coAsk(D);
