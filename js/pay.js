@@ -82,6 +82,7 @@ function payCalc(s, m) {
   var D = [['국민연금', np, dayX ? '일용직 (가입 안 함)' : sp.npEx ? '적용 제외' : '기준 ' + num(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB)) + ' × ' + c.np + '%', 'natPension'], ['건강보험', hi, dayX ? '일용직 (가입 안 함)' : sp.hiEx ? '적용 제외' : num(insB) + ' × ' + c.hi + '%', 'healthIns'], ['장기요양보험', ltc, '건강보험료 × ' + c.ltc + '%', 'ltcIns'], ['고용보험', ei, sp.eiEx ? '적용 제외' : num(insB) + ' × ' + c.ei + '%', 'empIns'], ['소득세', itax, itHow, 'incomeTax'], ['지방소득세', ltax, '소득세 × ' + c.localTax + '%', 'localTax']];
   fd.forEach(function (x) { D.push([x.kind || '숙식비', +x.amount, '근로자 동의 공제', 'dormFee']); });
   (ex.ded || []).forEach(function (x) { if (+x.amt) D.push([x.name || '기타 공제', +x.amt, x.how || '이번 달', 'otherDed']); });
+  if (+ex.yeTax) { var yl = ex.yeLocal != null && ex.yeLocal !== '' ? +ex.yeLocal : Math.trunc(+ex.yeTax / 10); D.push(['연말정산 소득세', +ex.yeTax, +ex.yeTax < 0 ? '세무사 정산 — 돌려줌' : '세무사 정산 — 더 뗌', 'yeTax'], ['연말정산 지방소득세', yl, '정산 소득세의 10%', 'yeLocal']); }
   var dedT = D.reduce(function (q, x) { return q + (+x[1] || 0); }, 0);
   if (s.payType === 'hour' && rate < (+S.cfg.minWage || 0)) warn.push('시급이 설정 최저임금보다 낮음');
   if (s.payType === 'day' && rate < (+S.cfg.minWage || 0)) warn.push('일당 ÷ 8시간이 최저임금보다 낮음');
@@ -131,7 +132,7 @@ function payMonth(m) {
   h += '<div class="card" style="margin-top:14px"><div class="tw"><table class="t"><thead><tr><th>사번</th><th>이름</th><th>' + LW() + '</th><th class="n">시간(소정/연장)</th>' + cols.map(function (c2) { return '<th class="n">' + c2 + '</th>'; }).join('') + '<th></th></tr></thead><tbody>' +
     rows.map(function (x) { var c = x.c, s = x.s; return '<tr style="cursor:pointer" onclick="go(\'pay/p/' + m + '/' + s.id + '\')"><td class="sub">' + esc(s.no) + '</td><td><b>' + esc(s.name) + '</b>' + (s.foreign ? ' <span class="tag">' + esc(s.nat || '외국인') + '</span>' : '') + (c.warn.some(function (w) { return !/간이세액표 없음/.test(w); }) ? ' <span class="tag bad">!</span>' : '') + '</td><td class="sub">' + esc(lineName(s.ln)) + '</td><td class="n sub">' + hh(c.min.reg) + ' / ' + hh(c.min.ot) + '</td>' +
       [earnOf(c, 'basePay'), earnOf(c, 'weeklyHol') + earnOf(c, 'paidLv'), earnOf(c, 'otPay') + earnOf(c, 'nightPay') + earnOf(c, 'holPay'), earnOf(c, 'allowance'), earnOf(c, 'bonus')].map(function (v) { return '<td class="n">' + (v ? num(v) : '') + '</td>'; }).join('') + '<td class="n"><b>' + num(c.gross) + '</b></td>' +
-      [dedOf(c, 'natPension'), dedOf(c, 'healthIns') + dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee') + dedOf(c, 'otherDed')].map(function (v) { return '<td class="n">' + (v ? num(v) : '') + '</td>'; }).join('') + '<td class="n">' + num(c.dedT) + '</td><td class="n"><b>' + num(c.net) + '</b></td><td class="noprint"><button class="btn sm" onclick="event.stopPropagation();go(\'pay/slip/' + m + '/' + s.id + '\')">명세서</button></td></tr>'; }).join('') +
+      [dedOf(c, 'natPension'), dedOf(c, 'healthIns') + dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee') + dedOf(c, 'otherDed') + dedOf(c, 'yeTax') + dedOf(c, 'yeLocal')].map(function (v) { return '<td class="n">' + (v ? num(v) : '') + '</td>'; }).join('') + '<td class="n">' + num(c.dedT) + '</td><td class="n"><b>' + num(c.net) + '</b></td><td class="noprint"><button class="btn sm" onclick="event.stopPropagation();go(\'pay/slip/' + m + '/' + s.id + '\')">명세서</button></td></tr>'; }).join('') +
     '<tr class="sum"><td colspan="9">합계</td><td class="n">' + num(T.g) + '</td><td colspan="6"></td><td class="n">' + num(T.d) + '</td><td class="n">' + num(T.n) + '</td><td></td></tr></tbody></table></div>' +
     '<div class="sub" style="margin-top:8px">이름을 누르면 계산 근거와 이번 달 상여·공제를 고칠 수 있습니다. 마감하면 그때 숫자로 고정되고, 직원은 「내 급여명세서」에서 자기 명세서를 모국어로 봅니다. 보험료는 그 달 과세 급여 기준(개인별 「보수월액」을 넣으면 그 값)으로 계산한 참고값이니 공단 고지액과 대조하세요.</div></div>';
   return h;
@@ -153,15 +154,17 @@ function payEdit(m, sid) {
   modal('<h2>' + esc(staffName(sid)) + ' · ' + m + ' 이번 달만</h2><div class="fl">' +
     fld('더 주는 것 — 한 줄에 「이름, 금액」', '<textarea id="peA" style="min-height:80px">' + esc(ln(ex.add)) + '</textarea>', { cls: 'wf', hint: '예) 상여금, 300000 / 명절 선물비, 100000 / 소급분, 52000' }) +
     fld('더 빼는 것 — 한 줄에 「이름, 금액」', '<textarea id="peD" style="min-height:70px">' + esc(ln(ex.ded)) + '</textarea>', { cls: 'wf', hint: '예) 가불 상환, 200000 · 근로자 동의가 있어야 공제할 수 있습니다' }) +
-    fld('소득세 (이번 달 직접)', inp('peT', ex.itax, { ph: '비우면 간이세액표·개인별 기준대로', im: 'numeric' })) + fld('메모', inp('peM', ex.memo), { cls: 'wf' }) +
+    fld('소득세 (이번 달 직접)', inp('peT', ex.itax, { ph: '비우면 간이세액표·개인별 기준대로', im: 'numeric' })) +
+    fld('연말정산 소득세 (세무사가 알려 준 값)', inp('peY', ex.yeTax, { ph: '더 떼면 그냥, 돌려주면 − 붙여서', im: 'numeric' }), { hint: '보통 2월 급여에 넣음 · 지방소득세는 10%로 저절로' }) + fld('메모', inp('peM', ex.memo), { cls: 'wf' }) +
     '</div><div class="acts"><button class="btn" onclick="closeModal()">취소</button><button class="btn pri" onclick="paySave(\'' + m + '\',\'' + sid + '\')">' + ic('check') + '저장</button></div>');
 }
 function payLines(v) { var bad = 0, out = []; v.split('\n').forEach(function (r) { if (!r.trim()) return; var c = r.split(/,|\t/), amt = +String(c[c.length - 1]).replace(/[^\d-]/g, ''); if (!c[0].trim() || c.length < 2 || isNaN(amt)) { bad++; return; } out.push({ name: c.slice(0, -1).join(',').trim(), amt: amt }); }); return bad ? null : out; }
 function paySave(m, sid) {
   var add = payLines(val('peA')), ded = payLines(val('peD')); if (!add || !ded) { toast('「이름, 금액」 모양으로 적어 주세요'); return; }
   var t2 = val('peT').replace(/,/g, ''); if (t2 && isNaN(+t2)) { toast('소득세는 숫자로 넣어 주세요'); return; }
+  var y2 = String(val('peY') || '').replace(/[,\s원]/g, '').replace(/^−/, '-'); if (y2 && isNaN(+y2)) { toast('연말정산 소득세는 숫자로 넣어 주세요 (돌려주면 − 붙여서)'); return; }
   var p = payRowOf(m, sid) || { id: 'py' + m + '_' + sid, month: m, staff: sid };
-  p.add = add; p.ded = ded; p.itax = t2 === '' ? undefined : +t2; p.memo = val('peM');
+  p.add = add; p.ded = ded; p.itax = t2 === '' ? undefined : +t2; p.yeTax = y2 === '' ? undefined : +y2; p.memo = val('peM');
   put('pay', p); chg('pay', p.id, '급여 고침 ' + m + ' ' + staffName(sid)); closeModal(); render();
 }
 function payClose(m) {
@@ -251,9 +254,9 @@ function payYearCsv(y) { var rows = [['연도', '귀속월', '사번', '이름',
 /* ---------- 내보내기 ---------- */
 function payCsv(m) {
   var al = (payCfg().allow || []).map(function (a) { return a.name; });
-  var rows = [['귀속월', '지급일', '사번', '이름', '작업반', '내외국인', '기본급', '주휴수당', '유급휴가', '연장수당', '야간수당', '휴일수당'].concat(al, ['기타지급', '지급합계', '비과세', '과세', '국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방소득세', '숙식비', '기타공제', '공제합계', '실지급'])];
+  var rows = [['귀속월', '지급일', '사번', '이름', '작업반', '내외국인', '기본급', '주휴수당', '유급휴가', '연장수당', '야간수당', '휴일수당'].concat(al, ['기타지급', '지급합계', '비과세', '과세', '국민연금', '건강보험', '장기요양', '고용보험', '소득세', '지방소득세', '숙식비', '기타공제', '공제합계', '실지급', '연말정산 소득세', '연말정산 지방소득세'])];
   payStaff(m).forEach(function (s) { var c = payOf(m, s), g = function (n) { return (c.earn.find(function (e) { return e[0] === n; }) || [0, 0])[1]; };
-    rows.push([m, payDate(m), s.no, s.name, lineName(s.ln), s.foreign ? '외국인' : '내국인', g('기본급'), g('주휴수당'), g('유급휴가'), g('연장근로수당'), g('야간근로수당'), g('휴일근로수당')].concat(al.map(g), [earnOf(c, 'bonus'), c.gross, c.taxFree, c.taxable, dedOf(c, 'natPension'), dedOf(c, 'healthIns'), dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee'), dedOf(c, 'otherDed'), c.dedT, c.net])); });
+    rows.push([m, payDate(m), s.no, s.name, lineName(s.ln), s.foreign ? '외국인' : '내국인', g('기본급'), g('주휴수당'), g('유급휴가'), g('연장근로수당'), g('야간근로수당'), g('휴일근로수당')].concat(al.map(g), [earnOf(c, 'bonus'), c.gross, c.taxFree, c.taxable, dedOf(c, 'natPension'), dedOf(c, 'healthIns'), dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee'), dedOf(c, 'otherDed'), c.dedT, c.net, dedOf(c, 'yeTax'), dedOf(c, 'yeLocal')])); });
   csvDown('급여대장_' + m + (payMon(m).status === 'closed' ? '' : '_마감전'), rows);
 }
 function payInsCsv(m) { var rows = [['귀속월', '사번', '이름', '보험료기준', '국민연금', '건강보험', '장기요양', '고용보험', '제외']]; payStaff(m).forEach(function (s) { var c = payOf(m, s), p = sPay(s); rows.push([m, s.no, s.name, p.insBase || c.taxable, dedOf(c, 'natPension'), dedOf(c, 'healthIns'), dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), [p.npEx ? '연금' : '', p.hiEx ? '건강' : '', p.eiEx ? '고용' : ''].filter(Boolean).join('·')]); }); csvDown('4대보험대조_' + m, rows); }
@@ -272,7 +275,7 @@ function payLedgerPrint(m) {
   var st = payStaff(m), rows = st.map(function (s) { return { s: s, c: payOf(m, s) }; }), T = { g: 0, d: 0, n: 0 }; rows.forEach(function (x) { T.g += x.c.gross; T.d += x.c.dedT; T.n += x.c.net; });
   var h = '<div class="bar noprint"><button class="btn pri" onclick="window.print()">' + ic('print') + '인쇄 (A4 가로로 나옵니다)</button>' + (payMon(m).status !== 'closed' ? '<span class="tag warn">마감 전</span>' : '') + '</div><div class="doc land" style="max-width:none"><h2>' + m.replace('-', '년 ') + '월 급 여 대 장</h2><div class="row" style="justify-content:space-between;margin-bottom:6px"><span>' + esc(S.co.name) + '</span><span>지급일 ' + payDate(m) + '</span></div>' +
     '<table><thead><tr><th>사번</th><th>이름</th><th>기본급</th><th>주휴·휴가</th><th>연장·야간·휴일</th><th>수당·기타</th><th>지급계</th><th>국민연금</th><th>건강·요양</th><th>고용</th><th>소득세</th><th>지방세</th><th>기타공제</th><th>공제계</th><th>실지급</th><th style="width:50px">확인</th></tr></thead><tbody>' +
-    rows.map(function (x) { var c = x.c, lv = earnOf(c, 'paidLv'); return '<tr><td>' + esc(x.s.no) + '</td><td>' + esc(x.s.name) + '</td>' + [earnOf(c, 'basePay'), earnOf(c, 'weeklyHol') + lv, earnOf(c, 'otPay') + earnOf(c, 'nightPay') + earnOf(c, 'holPay'), earnOf(c, 'allowance') + earnOf(c, 'bonus'), c.gross, dedOf(c, 'natPension'), dedOf(c, 'healthIns') + dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee') + dedOf(c, 'otherDed'), c.dedT, c.net].map(function (v) { return '<td class="n">' + num(v) + '</td>'; }).join('') + '<td></td></tr>'; }).join('') +
+    rows.map(function (x) { var c = x.c, lv = earnOf(c, 'paidLv'); return '<tr><td>' + esc(x.s.no) + '</td><td>' + esc(x.s.name) + '</td>' + [earnOf(c, 'basePay'), earnOf(c, 'weeklyHol') + lv, earnOf(c, 'otPay') + earnOf(c, 'nightPay') + earnOf(c, 'holPay'), earnOf(c, 'allowance') + earnOf(c, 'bonus'), c.gross, dedOf(c, 'natPension'), dedOf(c, 'healthIns') + dedOf(c, 'ltcIns'), dedOf(c, 'empIns'), dedOf(c, 'incomeTax'), dedOf(c, 'localTax'), dedOf(c, 'dormFee') + dedOf(c, 'otherDed') + dedOf(c, 'yeTax') + dedOf(c, 'yeLocal'), c.dedT, c.net].map(function (v) { return '<td class="n">' + num(v) + '</td>'; }).join('') + '<td></td></tr>'; }).join('') +
     '<tr><th colspan="6">합계 ' + rows.length + '명</th><td class="n"><b>' + num(T.g) + '</b></td><td colspan="6"></td><td class="n"><b>' + num(T.d) + '</b></td><td class="n"><b>' + num(T.n) + '</b></td><td></td></tr></tbody></table>' +
     '<table style="margin-top:10px;width:auto;margin-left:auto"><tbody><tr><th>작성</th><th>검토</th><th>대표</th></tr><tr><td style="width:90px;height:50px"></td><td style="width:90px"></td><td style="width:90px"></td></tr></tbody></table></div>';
   return { title: '급여대장 ' + m, html: h, back: 'pay/m/' + m };
