@@ -14,6 +14,7 @@ function tlFiles(m) {
   var dayN = tlDay(m).length, payN = payStaff(m).length, attN = L('att').filter(function (a) { return inM(a.date); }).length, moves = tlMoves(m), fx = tlForeign(m);
   var tax = [
     ['pay', '급여대장', '직원별 지급·공제·실지급 (세무ONE에 그대로 넣으면 급여대장으로 알아봄)', function () { payCsv(m); }, payN],
+    ['with', '원천세 신고 자료 (구분별 합계)', '상용·퇴사자·일용·연말정산 정산분의 인원·지급액·소득세 (다음 달 10일 신고)', function () { tlWithCsv(m); }, payN],
     ['ins', '4대보험 공제 내역', '직원별 보험료 기준과 공제액', function () { payInsCsv(m); }, payN],
     ['sale', '매출 명세 (출하 확정 기준)', '거래명세서와 같은 줄: 일자·거래처·사업자번호·공급가액·부가세', function () { salesCsv(m); }, shipN],
     ['salec', '거래처별 매출 합계', '세금계산서 발행분과 맞춰 보는 표', function () { salesCustCsv(m); }, shipN],
@@ -39,6 +40,20 @@ function tlMovesCsv(m) {
   var rows = [['구분', '사번', '이름', '작업반', '직위', '입사일', '퇴사일', '내외국인', '급여형태', '시급·월급']];
   tlMoves(m).forEach(function (s) { rows.push([String(s.leftAt || '').slice(0, 7) === m ? '퇴사' : '입사', s.no, s.name, lineName(s.ln), s.pos || '', s.hire || '', s.leftAt || '', s.foreign ? '외국인' : '내국인', payTypeName(s), s.wage || '']); });
   csvDown('입사퇴사명단_' + m, rows);
+}
+function tlWith(m) {   // 원천세 신고용 구분별 합계: 상용(간이세액) · 중도 퇴사 · 일용 · 연말정산 정산분 — 신고서 칸 맞추기는 세무사
+  var g = { reg: ['근로소득 — 간이세액 (A01)'], left: ['근로소득 — 이 달 퇴사자 (A02, 퇴사 정산은 세무사)'], day: ['근로소득 — 일용근로 (A03)'], ye: ['근로소득 — 연말정산 정산분 (A04)'] };
+  Object.keys(g).forEach(function (k) { g[k] = { name: g[k][0], n: 0, gross: 0, free: 0, taxable: 0, it: 0, lt: 0 }; });
+  payStaff(m).forEach(function (s) { var c = payOf(m, s), k = s.payType === 'day' ? 'day' : String(s.leftAt || '').slice(0, 7) === m ? 'left' : 'reg', x = g[k];
+    x.n++; x.gross += +c.gross || 0; x.free += +c.taxFree || 0; x.taxable += +c.taxable || 0; x.it += dedOf(c, 'incomeTax'); x.lt += dedOf(c, 'localTax');
+    var yt = dedOf(c, 'yeTax'); if (yt) { g.ye.n++; g.ye.it += yt; g.ye.lt += dedOf(c, 'yeLocal'); } });
+  return [g.reg, g.left, g.day, g.ye];
+}
+function tlWithCsv(m) {
+  var rows = [['귀속월', '지급일', '구분', '인원', '지급 합계', '비과세', '과세', '소득세', '지방소득세']], t = { n: 0, gross: 0, free: 0, taxable: 0, it: 0, lt: 0 };
+  tlWith(m).forEach(function (x) { if (!x.n) return; rows.push([m, payDate(m), x.name, x.n, x.gross, x.free, x.taxable, x.it, x.lt]); ['gross', 'free', 'taxable', 'it', 'lt'].forEach(function (k) { t[k] += x[k]; }); });
+  rows.push([m, payDate(m), '합계 (퇴직소득 A20은 따로)', '', t.gross, t.free, t.taxable, t.it, t.lt]);
+  csvDown('원천세_구분별합계_' + m, rows);
 }
 function tlDay(m) { return payStaff(m).filter(function (s) { return s.payType === 'day'; }); }
 function tlDayCsv(m) {   // 일용직: 근무한 날(일자), 일수, 지급·공제 — 주민번호 없음, 세무사·노무사가 따로 맞춤
