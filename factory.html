@@ -374,106 +374,119 @@ body.lgb{background:#0f1823}
 .rpt{margin:10px 0 4px;font-size:16px;line-height:1.55}
 .rpl{font-size:14px;padding:6px 0 0;border-top:1px dashed var(--line2,#DDDCD6);margin-top:6px}
 .rpbar{margin-bottom:8px}
+
+/* 2026-12-24 화면 말풍선 안내 (js/tour.js) */
+.tr-bub{position:fixed;z-index:3000;background:#1E2A38;color:#fff;padding:12px 14px 10px;box-shadow:0 6px 24px rgba(0,0,0,.28);font-size:15px;line-height:1.55;border-radius:6px}
+.tr-bub::after{content:"";position:absolute;left:var(--ax,30px);border:9px solid transparent;transform:translateX(-50%)}
+.tr-bub.up::after{top:-18px;border-bottom-color:#1E2A38}.tr-bub.down::after{bottom:-18px;border-top-color:#1E2A38}
+.tr-bub .tr-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:13px;color:#c8d3dc}.tr-bub .tr-h b{color:#fff;font-size:14px}
+.tr-bub .tr-t{margin-bottom:10px}.tr-bub .tr-f{display:flex;gap:6px;align-items:center}
+.tr-bub .tr-off{display:flex;gap:6px;align-items:center;margin-top:8px;color:#aebbc6;font-size:12px}.tr-bub .tr-off input{width:auto;margin:0}
+.tr-ring{position:fixed;z-index:2999;pointer-events:none;border:3px solid #C2410C;border-radius:6px;box-shadow:0 0 0 4px rgba(194,65,12,.2);animation:trp 1.4s ease-in-out infinite}
+@keyframes trp{50%{box-shadow:0 0 0 9px rgba(194,65,12,.06)}}
+.tr-vid{position:fixed;inset:0;z-index:3100;background:rgba(10,20,30,.6);display:flex;align-items:center;justify-content:center}
+.tr-vid .tr-vbox{background:#fff;padding:12px;width:min(1100px,94vw);border-radius:6px}.tr-vid .tr-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 </style>
 </head>
 <body>
 <div id="app"></div>
-<script src="js/lang/ko.js?v=2612242028"></script>
-<script src="js/lang/en.js?v=2612242028"></script>
-<script src="js/lang/vi.js?v=2612242028"></script>
-<script src="js/lang/ne.js?v=2612242028"></script>
-<script src="js/store.js?v=2612242028"></script>
-<script src="js/core.js?v=2612242028"></script>
-<script src="js/calc.js?v=2612242028"></script>
-<script src="js/seed.js?v=2612242028"></script>
-<script src="js/seed2.js?v=2612242028"></script>
-<script src="js/home.js?v=2612242028"></script>
-<script src="js/menu6.js?v=2612242028"></script>
-<script src="js/rep.js?v=2612242028"></script>
-<script src="js/att.js?v=2612242028"></script>
-<script src="js/caps.js?v=2612242028"></script>
-<script src="js/prod.js?v=2612242028"></script>
-<script src="js/bom.js?v=2612242028"></script>
-<script src="js/partview.js?v=2612242028"></script>
-<script src="js/nasbook.js?v=2612242028"></script>
-<script src="js/qc.js?v=2612242028"></script>
-<script src="js/equip.js?v=2612242028"></script>
-<script src="js/safety.js?v=2612242028"></script>
-<script src="js/appr.js?v=2612242028"></script>
-<script src="js/notice.js?v=2612242028"></script>
-<script src="js/staff.js?v=2612242028"></script>
-<script src="js/pi.js?v=2612242028"></script>
-<script src="js/stock.js?v=2612242028"></script>
-<script src="js/sales.js?v=2612242028"></script>
-<script src="js/pay.js?v=2612242028"></script>
-<script src="js/taxlab.js?v=2612242028"></script>
-<script src="js/retire.js?v=2612242028"></script>
-<script src="js/yearend.js?v=2612242028"></script>
-<script src="js/guide.js?v=2612242028"></script>
-<script src="js/secdoc.js?v=2612242028"></script>
-<script src="js/secnet.js?v=2612242028"></script>
-<script src="js/secops.js?v=2612242028"></script>
-<script src="js/insight.js?v=2612242028"></script>
-<script src="js/chat.js?v=2612242028"></script>
-<script src="js/chat2.js?v=2612242028"></script>
-<script src="js/chat3.js?v=2612242028"></script>
-<script src="js/chat4.js?v=2612242028"></script>
-<script src="js/chat5.js?v=2612242028"></script>
-<script src="js/chat6.js?v=2612242028"></script>
-<script src="js/chat7.js?v=2612242028"></script>
-<script src="js/chat8.js?v=2612242028"></script>
-<script src="js/chat9.js?v=2612242028"></script>
-<script src="js/chat10.js?v=2612242028"></script>
-<script src="js/chat11.js?v=2612242028"></script>
-<script src="js/chat12.js?v=2612242028"></script>
-<script src="js/chat13.js?v=2612242028"></script>
-<script src="js/chat14.js?v=2612242028"></script>
-<script src="js/chat15.js?v=2612242028"></script>
-<script src="js/chat16.js?v=2612242028"></script>
-<script src="js/chat17.js?v=2612242028"></script>
-<script src="js/chat18.js?v=2612242028"></script>
-<script src="js/chat19.js?v=2612242028"></script>
-<script src="js/chat20.js?v=2612242028"></script>
-<script src="js/chat21.js?v=2612242028"></script>
-<script src="js/chat22.js?v=2612242028"></script>
-<script src="js/chat23.js?v=2612242028"></script>
-<script src="js/chat24.js?v=2612242028"></script>
-<script src="js/chat25.js?v=2612242028"></script>
-<script src="js/chat26.js?v=2612242028"></script>
-<script src="js/chat27.js?v=2612242028"></script>
-<script src="js/chat28.js?v=2612242028"></script>
-<script src="js/chat29.js?v=2612242028"></script>
-<script src="js/chat30.js?v=2612242028"></script>
-<script src="js/chat31.js?v=2612242028"></script>
-<script src="js/chat32.js?v=2612242028"></script>
-<script src="js/chat33.js?v=2612242028"></script>
-<script src="js/chat34.js?v=2612242028"></script>
-<script src="js/chat35.js?v=2612242028"></script>
-<script src="js/chat36.js?v=2612242028"></script>
-<script src="js/chat37.js?v=2612242028"></script>
-<script src="js/chat38.js?v=2612242028"></script>
-<script src="js/chat39.js?v=2612242028"></script>
-<script src="js/chat40.js?v=2612242028"></script>
-<script src="js/chat41.js?v=2612242028"></script>
-<script src="js/chat42.js?v=2612242028"></script>
-<script src="js/aiwork.js?v=2612242028"></script>
-<script src="js/aiwork2.js?v=2612242028"></script>
-<script src="js/chatops.js?v=2612242028"></script>
-<script src="js/chatops2.js?v=2612242028"></script>
-<script src="js/chatsyn.js?v=2612242028"></script>
-<script src="js/arauto.js?v=2612242028"></script>
-<script src="js/docread.js?v=2612242028"></script>
-<script src="js/stmt.js?v=2612242028"></script>
-<script src="js/archive.js?v=2612242028"></script>
-<script src="js/insp.js?v=2612242028"></script>
-<script src="js/ui.js?v=2612242028"></script>
-<script src="js/lg3d.js?v=2612242028"></script>
-<script src="js/import.js?v=2612242028"></script>
-<script src="js/setup.js?v=2612242028"></script>
-<script src="js/intro.js?v=2612242028"></script>
-<script src="js/nas.js?v=2612242028"></script>
-<script src="js/topc.js?v=2612242028"></script>
-<script src="js/sololock.js?v=2612242028"></script>
+<script src="js/lang/ko.js?v=2612242358"></script>
+<script src="js/lang/en.js?v=2612242358"></script>
+<script src="js/lang/vi.js?v=2612242358"></script>
+<script src="js/lang/ne.js?v=2612242358"></script>
+<script src="js/store.js?v=2612242358"></script>
+<script src="js/core.js?v=2612242358"></script>
+<script src="js/calc.js?v=2612242358"></script>
+<script src="js/seed.js?v=2612242358"></script>
+<script src="js/seed2.js?v=2612242358"></script>
+<script src="js/home.js?v=2612242358"></script>
+<script src="js/menu6.js?v=2612242358"></script>
+<script src="js/rep.js?v=2612242358"></script>
+<script src="js/att.js?v=2612242358"></script>
+<script src="js/caps.js?v=2612242358"></script>
+<script src="js/prod.js?v=2612242358"></script>
+<script src="js/bom.js?v=2612242358"></script>
+<script src="js/partview.js?v=2612242358"></script>
+<script src="js/nasbook.js?v=2612242358"></script>
+<script src="js/qc.js?v=2612242358"></script>
+<script src="js/equip.js?v=2612242358"></script>
+<script src="js/safety.js?v=2612242358"></script>
+<script src="js/appr.js?v=2612242358"></script>
+<script src="js/notice.js?v=2612242358"></script>
+<script src="js/staff.js?v=2612242358"></script>
+<script src="js/pi.js?v=2612242358"></script>
+<script src="js/stock.js?v=2612242358"></script>
+<script src="js/sales.js?v=2612242358"></script>
+<script src="js/pay.js?v=2612242358"></script>
+<script src="js/taxlab.js?v=2612242358"></script>
+<script src="js/retire.js?v=2612242358"></script>
+<script src="js/yearend.js?v=2612242358"></script>
+<script src="js/guide.js?v=2612242358"></script>
+<script src="js/secdoc.js?v=2612242358"></script>
+<script src="js/secnet.js?v=2612242358"></script>
+<script src="js/secops.js?v=2612242358"></script>
+<script src="js/insight.js?v=2612242358"></script>
+<script src="js/chat.js?v=2612242358"></script>
+<script src="js/chat2.js?v=2612242358"></script>
+<script src="js/chat3.js?v=2612242358"></script>
+<script src="js/chat4.js?v=2612242358"></script>
+<script src="js/chat5.js?v=2612242358"></script>
+<script src="js/chat6.js?v=2612242358"></script>
+<script src="js/chat7.js?v=2612242358"></script>
+<script src="js/chat8.js?v=2612242358"></script>
+<script src="js/chat9.js?v=2612242358"></script>
+<script src="js/chat10.js?v=2612242358"></script>
+<script src="js/chat11.js?v=2612242358"></script>
+<script src="js/chat12.js?v=2612242358"></script>
+<script src="js/chat13.js?v=2612242358"></script>
+<script src="js/chat14.js?v=2612242358"></script>
+<script src="js/chat15.js?v=2612242358"></script>
+<script src="js/chat16.js?v=2612242358"></script>
+<script src="js/chat17.js?v=2612242358"></script>
+<script src="js/chat18.js?v=2612242358"></script>
+<script src="js/chat19.js?v=2612242358"></script>
+<script src="js/chat20.js?v=2612242358"></script>
+<script src="js/chat21.js?v=2612242358"></script>
+<script src="js/chat22.js?v=2612242358"></script>
+<script src="js/chat23.js?v=2612242358"></script>
+<script src="js/chat24.js?v=2612242358"></script>
+<script src="js/chat25.js?v=2612242358"></script>
+<script src="js/chat26.js?v=2612242358"></script>
+<script src="js/chat27.js?v=2612242358"></script>
+<script src="js/chat28.js?v=2612242358"></script>
+<script src="js/chat29.js?v=2612242358"></script>
+<script src="js/chat30.js?v=2612242358"></script>
+<script src="js/chat31.js?v=2612242358"></script>
+<script src="js/chat32.js?v=2612242358"></script>
+<script src="js/chat33.js?v=2612242358"></script>
+<script src="js/chat34.js?v=2612242358"></script>
+<script src="js/chat35.js?v=2612242358"></script>
+<script src="js/chat36.js?v=2612242358"></script>
+<script src="js/chat37.js?v=2612242358"></script>
+<script src="js/chat38.js?v=2612242358"></script>
+<script src="js/chat39.js?v=2612242358"></script>
+<script src="js/chat40.js?v=2612242358"></script>
+<script src="js/chat41.js?v=2612242358"></script>
+<script src="js/chat42.js?v=2612242358"></script>
+<script src="js/aiwork.js?v=2612242358"></script>
+<script src="js/aiwork2.js?v=2612242358"></script>
+<script src="js/chatops.js?v=2612242358"></script>
+<script src="js/chatops2.js?v=2612242358"></script>
+<script src="js/chatsyn.js?v=2612242358"></script>
+<script src="js/arauto.js?v=2612242358"></script>
+<script src="js/docread.js?v=2612242358"></script>
+<script src="js/stmt.js?v=2612242358"></script>
+<script src="js/archive.js?v=2612242358"></script>
+<script src="js/insp.js?v=2612242358"></script>
+<script src="js/ui.js?v=2612242358"></script>
+<script src="js/lg3d.js?v=2612242358"></script>
+<script src="js/import.js?v=2612242358"></script>
+<script src="js/setup.js?v=2612242358"></script>
+<script src="js/intro.js?v=2612242358"></script>
+<script src="js/nas.js?v=2612242358"></script>
+<script src="js/topc.js?v=2612242358"></script>
+<script src="js/sololock.js?v=2612242358"></script>
+<script src="js/tour.js?v=2612242358"></script>
 <script>
 /* 화면 파일 하나라도 덜 받아졌으면(NAS 막 켠 때·와이파이 끊김) 잠깐 뒤 한 번 다시 받음 */
 (function () {

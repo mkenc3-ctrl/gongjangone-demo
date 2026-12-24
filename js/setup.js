@@ -51,7 +51,7 @@ V.setup = function (arg) {
     h += '<div class="sub" style="margin-bottom:10px">역할: 작업자(출퇴근·실적·자재 요청) · 반장(+' + LW() + ' 승인·마감) · 관리자(+근태·직원·자재·설정·금고) · 공장장(+전체 생산, 설정·금고 없음) · 대표(전체, 금고)</div><div class="tw"><table class="t"><thead><tr><th>이름</th><th>사번</th><th>역할</th><th>맡은 ' + LW() + '</th><th>언어</th><th>상태</th><th></th></tr></thead><tbody>' +
       us.map(function (u) { var s = staffOf(u.staff) || {}; return '<tr><td><b>' + esc(u.name) + '</b></td><td class="sub">' + esc(s.no || '') + '</td><td>' + ROLES[u.role] + (typeof secRoleName === 'function' ? secRoleName(u) : '') + '</td><td class="sub">' + (u.lines || []).map(lineName).join(', ') + '</td><td class="sub">' + (LANG_NAMES[u.lang] || u.lang) + '</td><td>' + (u.off ? '<span class="tag bad">정지</span>' : u.mustPin ? '<span class="tag warn">비밀번호 바꾸기 전</span>' : '<span class="tag ok">사용</span>') + '</td><td><button class="btn sm" onclick="acctEdit(\'' + u.id + '\')">바꾸기</button> <button class="btn sm" onclick="pinReset(\'' + u.id + '\')">비밀번호</button></td></tr>'; }).join('') + '</tbody></table></div>';
   } else if (tab === 'net') {
-    h += (typeof nasSetHtml === 'function' ? nasSetHtml() : '') + secSetHtml(); setTimeout(secVendCheck, 0);
+    h += (typeof nasSetHtml === 'function' ? nasSetHtml() : '') + (typeof diagHtml === 'function' ? diagHtml() : '') + secSetHtml(); setTimeout(secVendCheck, 0);
   } else if (tab === 'data') {
     setTimeout(function () {   // 브라우저가 공간 정리 때 자료를 지우지 않게 보호됐는지
       var e = document.getElementById('gjsPer'); if (!e || !navigator.storage || !navigator.storage.persisted) return;

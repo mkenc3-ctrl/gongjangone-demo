@@ -3,6 +3,25 @@
 // 화면 코드는 그대로 동기식으로 읽고 쓰도록, 열 때 한 번 메모리로 올리고 쓸 때마다 IndexedDB에 바로 기록합니다.
 // IndexedDB를 못 쓰는 브라우저(사생활 보호 창 등)에서는 예전처럼 localStorage를 씁니다.
 var GJS = { db: null, mem: {}, idb: false, q: Promise.resolve(), pend: 0, err: '' };
+var APP_VER = '개발판';   // NAS 묶음을 만들 때 만든 날·시각으로 바뀜 (점검 보고서·앞 판 되돌리기에서 씀)
+// 점검 기록 (2026-12-24): 오류의 종류·횟수만 이 PC에 모음. 자료 내용·이름·숫자·오류 글귀는 남기지 않음
+var DIAG_K = 'gj_diag';
+function diagAdd(kind) {
+  try {
+    var d = JSON.parse(localStorage.getItem(DIAG_K) || '{}'), t = new Date(), ts = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2) + ' ' + ('0' + t.getHours()).slice(-2) + ':' + ('0' + t.getMinutes()).slice(-2);
+    var x = d[kind] || (d[kind] = { n: 0, first: ts }); x.n++; x.last = ts;
+    var ks = Object.keys(d); if (ks.length > 60) { ks.sort(function (a, b) { return d[a].last < d[b].last ? -1 : 1; }); delete d[ks[0]]; }
+    localStorage.setItem(DIAG_K, JSON.stringify(d));
+  } catch (e) {}
+}
+function diagSrc(f, l) { f = String(f || '').split('?')[0].split('#')[0].split('/').pop(); return /^[\w.-]+\.(js|html)$/.test(f) ? f + (l ? ':' + l : '') : '바깥 파일'; }
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('error', function (e) {
+    if (e && e.target && e.target !== window && e.target.tagName) { diagAdd('파일 못 불러옴 · ' + (/^(SCRIPT|LINK)$/.test(e.target.tagName) ? diagSrc(e.target.src || e.target.href) : '그림·첨부')); return; }
+    diagAdd('화면 오류 ' + ((e && e.error && e.error.name) || 'Error') + ' · ' + diagSrc(e && e.filename, e && e.lineno));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { var r = e && e.reason; diagAdd('늦은 처리 오류 ' + ((r && r.name) || '이름 없음')); });
+}
 GJS.init = function () {
   var PFX = APP.key;   // gongjangone-v1, gongjangone-v1-bk-…
   return new Promise(function (ok) {
@@ -60,7 +79,7 @@ GJS.write = function (k, v) {   // 같은 순서로 하나씩 기록
         var t = GJS.db.transaction('kv', 'readwrite'), st = t.objectStore('kv');
         if (v === null) st.delete(k); else st.put(v, k);
         t.oncomplete = function () { GJS.err = ''; ok(); };
-        t.onerror = t.onabort = function () { GJS.err = (t.error && t.error.message) || '기록 실패'; if (typeof toast === 'function') toast('저장하지 못했습니다: ' + GJS.err + ' — 디스크 공간을 확인하세요'); ok(); };
+        t.onerror = t.onabort = function () { GJS.err = (t.error && t.error.message) || '기록 실패'; diagAdd('이 PC 저장 실패 ' + ((t.error && t.error.name) || '')); if (typeof toast === 'function') toast('저장하지 못했습니다: ' + GJS.err + ' — 디스크 공간을 확인하세요'); ok(); };
       } catch (e) { GJS.err = e.message; ok(); }
     });
   }).then(function () { GJS.pend--; });

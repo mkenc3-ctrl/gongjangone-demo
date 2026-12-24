@@ -24,13 +24,37 @@ function nasBoot() {
       if (was) nasNoConn();
       return;
     }
-    localStorage.setItem('gj_nas_host', location.host);
+    localStorage.setItem('gj_nas_host', location.host); localStorage.removeItem('gj_nas_tmp');
     NAS.info = p; return nasFirst();
   }).catch(function () { if (was || NAS.info) nasNoConn(); });
 }
-function nasNoConn() {   // NAS로 쓰던 PC인데 연결이 안 됨 → 이 PC에만 따로 저장되어 갈라지지 않게 읽기만
+function nasNoConn() {   // NAS로 쓰던 PC인데 연결이 안 됨 → 처음엔 읽기만. 고르면 「이 PC에 임시로 적기」(돌아오면 저절로 합침)
+  diagAdd('NAS 연결 안 됨 (화면 열 때)');
+  if (localStorage.getItem('gj_nas_tmp') === '1') { nasTmp(); return; }
   GJS.ro = true;
-  setTimeout(function () { GJS.roShow('NAS에 연결하지 못했습니다 (NAS가 꺼졌거나 사내망 끊김).', function () { location.reload(); }); var b = document.querySelector('#gjsRo button'); if (b) b.textContent = '다시 연결'; }, 0);
+  setTimeout(function () {
+    GJS.roShow('NAS에 연결하지 못했습니다 (NAS가 꺼졌거나 사내망 끊김).', function () { location.reload(); });
+    var d = document.getElementById('gjsRo'), b = d && d.querySelector('button'); if (b) b.textContent = '다시 연결';
+    if (d && b && GJS.get(APP.key)) {
+      var t = document.createElement('button'); t.style.cssText = b.style.cssText; t.textContent = '이 PC에 임시로 적기';
+      t.onclick = function () { if (confirm('NAS가 돌아올 때까지 이 PC에 적어 둡니다. 연결되면 저절로 NAS에 합칩니다.\n\n같은 기록을 다른 PC에서 함께 고치지 마세요. 둘 다 고치면 나중에 고친 것이 남습니다.')) { localStorage.setItem('gj_nas_tmp', '1'); location.reload(); } };
+      d.appendChild(t);
+    }
+  }, 0);
+}
+function nasTmp() {   // NAS가 꺼진 동안: 이 PC에 적고 「못 올린 것 있음」 표시 → 15초마다 NAS 확인 → 돌아오면 다시 열어 합침(nasFirst)
+  GJS.ro = false; NAS.off = true; NAS.tmp = true;
+  var _save = save; save = function () { _save(); localStorage.setItem('gj_nas_pending', '1'); };
+  setTimeout(function () {
+    var d = document.getElementById('gjsTmp'); if (!d) { d = document.createElement('div'); d.id = 'gjsTmp'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99998;background:#1F3A5F;color:#fff;padding:8px 16px;font:15px sans-serif;display:flex;gap:12px;align-items:center;flex-wrap:wrap'; document.body.appendChild(d); }
+    d.innerHTML = '<b>NAS가 꺼져 이 PC에 임시로 적는 중입니다.</b> NAS가 돌아오면 저절로 합칩니다. 같은 기록을 다른 PC에서 함께 고치지 마세요. <button style="padding:5px 12px;font:inherit;border:0;background:#fff;color:#1F3A5F;cursor:pointer">지금 연결해 보기</button>';
+    var b = d.querySelector('button'); if (b) b.onclick = function () { location.reload(); };
+  }, 0);
+  var iv = setInterval(function () {
+    fetch('api/ping', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (p) {
+      if (p && p.app === 'gongjangone') { clearInterval(iv); localStorage.removeItem('gj_nas_tmp'); GJS.flush().then(function () { location.reload(); }); }
+    }).catch(function () {});
+  }, 15000);
 }
 function nasGetState() {
   return nasFetch('api/state').then(function (r) {
@@ -85,8 +109,8 @@ function nasPush() {
     var h = { 'Content-Type': 'application/json', 'If-Match': NAS.rev }; if (z) h['Content-Encoding'] = 'gzip';
     return nasFetch('api/state', { method: 'PUT', headers: h, body: z || body });
   }).then(function (r) {
-    if (r.status === 409) return r.text().then(function (t) { nasMerge(JSON.parse(t), r.headers.get('X-Rev') || ''); NAS.again = true; });
-    if (r.status === 401) { localStorage.removeItem('gj_nas_key'); if (!NAS.needKey) toast('NAS 접속 키가 바뀌었습니다. 왼쪽 아래 빨간 칸을 눌러 새 키를 넣어 주세요.'); NAS.needKey = true; throw new Error('key'); }
+    if (r.status === 409) return r.text().then(function (t) { diagAdd('두 PC가 같은 때 고침 (합침)'); nasMerge(JSON.parse(t), r.headers.get('X-Rev') || ''); NAS.again = true; });
+    if (r.status === 401) { diagAdd('NAS 접속 키 틀림'); localStorage.removeItem('gj_nas_key'); if (!NAS.needKey) toast('NAS 접속 키가 바뀌었습니다. 왼쪽 아래 빨간 칸을 눌러 새 키를 넣어 주세요.'); NAS.needKey = true; throw new Error('key'); }
     if (!r.ok) throw new Error('put ' + r.status);
     return r.json().then(function (j) {
       NAS.rev = j.rev; NAS.base = JSON.parse(body); NAS.off = false; NAS.retry = 0; NAS.lastOk = Date.now();
@@ -94,6 +118,7 @@ function nasPush() {
       if (NAS.reloadAfter) { NAS.reloadAfter = false; GJS.flush().then(function () { location.hash = 'setup'; location.reload(); }); }
     });
   }).catch(function () {
+    if (!NAS.off) diagAdd('NAS로 올리기 실패 (끊김)');
     NAS.off = true; NAS.retry = Math.min((NAS.retry || 0) + 1, 6);
     clearTimeout(NAS.rt); if (!NAS.needKey) NAS.rt = setTimeout(nasPush, 3000 * NAS.retry);   // 키가 틀리면 새 키를 넣을 때까지 기다림   // 끊김: 이 PC에 보관하고 잠시 뒤 다시
   }).then(function () {
@@ -232,4 +257,35 @@ function nasSetHtml() {
     '</tbody></table></div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="nasBackupNow()">' + ic('down') + '지금 백업</button>' +
     '<button class="btn" onclick="nasUpFiles()">' + ic('arru') + '이 PC에 있던 파일 NAS로 올리기</button><button class="btn" onclick="nasInfo()">새로 확인</button></div>' +
     '<div class="sub" style="margin-top:6px">자료는 NAS의 팩토리ONE\\nas\\data, 백업은 nas\\backup 에 있습니다. 저장할 때마다 시간별 사본(data\\hist)도 남깁니다. NAS가 잠깐 꺼져도 이 PC에 보관했다가 다시 연결되면 자동으로 올립니다.</div></div>';
+}
+
+// 점검 보고서 (2026-12-24): 현장에서 안 될 때 Claude·만든 사람에게 보낼 것. 자료 내용 없이 종류·횟수·개수만
+function diagRows() { var d = {}; try { d = JSON.parse(localStorage.getItem(DIAG_K) || '{}'); } catch (e) {} return Object.keys(d).map(function (k) { return [k, d[k].n, d[k].first, d[k].last]; }).sort(function (a, b) { return b[3] < a[3] ? -1 : 1; }); }
+function diagText() {
+  var ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '', br = /Edg\/(\d+)/.test(ua) ? '엣지 ' + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? '크롬 ' + RegExp.$1 : /Firefox\/(\d+)/.test(ua) ? '파이어폭스 ' + RegExp.$1 : '그 밖';
+  var where = typeof location === 'undefined' ? '-' : /github\.io$/i.test(location.hostname) ? '공개 체험판' : NAS.on ? 'NAS' : NAS.tmp ? 'NAS 꺼짐 — 이 PC에 임시로 적는 중' : /^https?:$/.test(location.protocol) ? '서버 (NAS 아님)' : '이 PC 파일';
+  var L1 = ['팩토리ONE 점검 보고서', '※ 자료 내용·이름·금액은 들어 있지 않습니다. 오류 종류와 횟수, 자료 개수만 있습니다.', '',
+    '만든 때: ' + (typeof today === 'function' ? today() : '') + ' ' + new Date().toTimeString().slice(0, 5),
+    '판 번호: ' + APP_VER, '쓰는 곳: ' + where, '브라우저: ' + br,
+    '화면 크기: ' + (typeof screen !== 'undefined' ? screen.width + '×' + screen.height : '-'),
+    'NAS: ' + (NAS.on || NAS.tmp ? (NAS.off ? '끊김' : '연결됨') : '안 씀') + ' · 못 올린 것: ' + (localStorage.getItem('gj_nas_pending') === '1' ? '있음' : '없음'),
+    '이 창 읽기만: ' + (GJS.ro ? '예' : '아니오') + (GJS.err ? ' · 마지막 저장 실패 있음' : ''), '', '[자료 개수]'];
+  var r = (S && S.r) || {}; Object.keys(r).sort().forEach(function (c) { if (Array.isArray(r[c]) && r[c].length) L1.push(c + ': ' + r[c].length); });
+  L1.push('', '[오류 종류 · 횟수 · 처음 · 마지막]');
+  var rows = diagRows(); if (!rows.length) L1.push('없음');
+  rows.forEach(function (x) { L1.push(x[0] + ' · ' + x[1] + '번 · ' + x[2] + ' · ' + x[3]); });
+  return L1.join('\r\n');
+}
+function diagDown() {
+  var t = diagText(), a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + t], { type: 'text/plain;charset=utf-8' }));
+  a.download = '팩토리ONE_점검보고서_' + today() + '.txt'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+function diagClear() { if (!confirm('점검 기록(오류 횟수)을 비울까요? 자료는 지워지지 않습니다.')) return; localStorage.removeItem(DIAG_K); render(); }
+function diagHtml() {
+  var rows = diagRows(), n = rows.reduce(function (a, x) { return a + x[1]; }, 0);
+  return '<div class="card"><h3>' + ic('alert') + '점검 보고서 <span class="tag ' + (n ? 'bad' : 'ok') + '">' + (n ? '오류 ' + n + '번' : '오류 없음') + '</span></h3>' +
+    '<div class="sub" style="margin-bottom:8px">현장에서 안 되는 일이 있으면 「보고서 받기」를 눌러 파일을 보내 주세요. 자료 내용·이름·금액은 들어 있지 않고, 오류 종류와 횟수, 자료 개수만 들어 있습니다. 판 번호: <b>' + esc(APP_VER) + '</b></div>' +
+    (rows.length ? '<table class="tbl"><tr><th>오류 종류</th><th>횟수</th><th>처음</th><th>마지막</th></tr>' + rows.slice(0, 12).map(function (x) { return '<tr><td>' + esc(x[0]) + '</td><td>' + x[1] + '</td><td class="sub">' + esc(x[2]) + '</td><td class="sub">' + esc(x[3]) + '</td></tr>'; }).join('') + '</table>' : '') +
+    '<div class="bar" style="margin-top:8px"><button class="btn pri" onclick="diagDown()">보고서 받기</button>' + (rows.length ? ' <button class="btn" onclick="diagClear()">기록 비우기</button>' : '') + '</div></div>';
 }
