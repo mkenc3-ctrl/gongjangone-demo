@@ -47,6 +47,8 @@ function retView(sid) {
     '<div class="fl">' + fld('마지막 근무일', inp('rtE', o.end, { type: 'date' })) + fld('최근 1년 상여금 합계 (원)', inp('rtB', o.bonus || '', { im: 'numeric', ph: '없으면 비움' }), { hint: '3/12만 평균임금에 더함' }) +
     fld('최근 1년 받은 연차수당 (원)', inp('rtL', o.lpay || '', { im: 'numeric', ph: '없으면 비움' }), { hint: '3/12만 더함' }) + '</div>' +
     '<div class="acts"><button class="btn pri" onclick="retGo(\'' + sid + '\')">다시 계산</button></div></div>';
+  var rp0 = byId('retpay', 'rp_' + sid);
+  if (rp0) h += '<div class="note">' + esc(rp0.paid) + '에 퇴직금 ' + num(rp0.amt) + '원 지급 기록 (퇴직소득세 ' + num(rp0.tax) + '원 · 지방 ' + num(rp0.ltax) + '원) — 그 달 원천세 자료에 들어갑니다. <a onclick="retUnpay(\'' + sid + '\')">기록 지우기</a></div>';
   h += '<div class="card"><h3>' + (r.ok ? '퇴직금 약 <b>' + w(r.amt) + '</b>' : '퇴직금 대상 아님') + '</h3>' +
     (r.ok ? '' : '<div class="note w">재직 ' + num(r.days) + '일 — 1년(365일) 이상 일해야 퇴직금이 생깁니다.</div>') +
     '<table class="t"><tbody>' +
@@ -66,8 +68,17 @@ function retView(sid) {
     '<tr><td>지방소득세 (10%)</td><td class="n">' + w(r.tx.ltax) + '</td></tr>' +
     '<tr class="sum"><td>세금 뗀 뒤 받는 돈 (어림)</td><td class="n">' + w(r.net) + '</td></tr>' : '') + '</tbody></table>' +
     '<div class="sub" style="margin-top:8px">참고용입니다. 달 중간에 그만두면 앞 3달 급여로 어림합니다(법은 마지막 날 전 3개월 날짜 그대로). 퇴직소득세는 2023년부터 쓰는 공제·세율로 어림했고, 퇴직연금 계좌로 받으면(과세이연) 그때 떼지 않습니다. 실제 원천징수는 세무사 확인. 퇴직연금(DC·DB)에 든 사람은 금융회사 계산을 따릅니다. 퇴직한 날부터 14일 안에 주는 것이 원칙입니다(근로자퇴직급여 보장법). 실제 지급 전에 세무사·노무사와 확인하세요.</div></div>';
+  if (r.ok && !rp0 && roleIn('adm ceo')) h += '<div class="card noprint"><h3>실제로 줬으면 기록</h3><div class="fl">' + fld('지급한 날', inp('rtP', today(), { type: 'date' })) + fld('실제 준 퇴직금 (원)', inp('rtA', r.amt, { im: 'numeric' }), { hint: '세무사가 바꿨으면 그 값' }) + fld('뗀 퇴직소득세 (원)', inp('rtT', r.tx.tax, { im: 'numeric' }), { hint: '퇴직연금 계좌로 보냈으면 0' }) + '</div><div class="acts"><button class="btn" onclick="retPay(\'' + sid + '\')">지급 기록 남기기</button></div><div class="sub">기록하면 그 달 세무사 묶음의 원천세 자료(퇴직소득 A20)와 퇴직소득 자료에 들어갑니다.</div></div>';
   return { title: '퇴직금 · ' + esc(s.name), html: h, back: 'pay/base' };
 }
+function retPay(sid) {
+  var s = staffOf(sid); if (!s || !roleIn('adm ceo')) return;
+  var n = function (id) { return +String(val(id) || '').replace(/[^\d]/g, '') || 0; }, r = retCalc(s, RET[sid] || {}), d = val('rtP') || today(), a = n('rtA'), t = n('rtT');
+  if (!(a > 0)) { toast('준 퇴직금을 넣어 주세요'); return; }
+  put('retpay', { id: 'rp_' + sid, staff: sid, paid: d, month: d.slice(0, 7), end: r.end, days: r.days, yrs: r.yrs, amt: a, tax: t, ltax: Math.floor(t / 10) });
+  chg('retpay', 'rp_' + sid, '퇴직금 지급 기록 ' + s.name + ' ' + num(a) + '원'); toast('기록했습니다'); render();
+}
+function retUnpay(sid) { var x = byId('retpay', 'rp_' + sid); if (!x || !confirm('퇴직금 지급 기록을 지울까요?')) return; x.del = true; put('retpay', x); render(); }
 function retGo(sid) { RET[sid] = { end: val('rtE') || today(), bonus: +String(val('rtB')).replace(/[^\d]/g, '') || 0, lpay: +String(val('rtL')).replace(/[^\d]/g, '') || 0 }; render(); }
 (function () {   // 급여 화면에 「pay/ret/직원」 길 더하기
   var v0 = V.pay; V.pay = function (arg) { var a = String(arg || '').split('/'); return a[0] === 'ret' ? retView(a[1]) : v0(arg); };
