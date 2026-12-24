@@ -55,12 +55,13 @@ function nasFirst() {   // 화면을 열 때: NAS 자료를 이 PC에 받음 (�
     GJS.set(APP.key, JSON.stringify(use));
   });
 }
+var NAS_REAL = false;   // 운영판 묶음에서 true로 바뀜: 빈 NAS에 체험 자료가 들어가지 않게 묻지 않고 빈 회사로 시작
 function nasStart() {
   if (!NAS.on) return;
   var _save = save;
   save = function () { _save(); if (!GJS.ro) nasSoon(); };   // 저장할 때마다 이 PC에 + NAS로
   NAS.saveLocal = _save;
-  if (NAS.emptyNew && confirm('NAS가 비어 있습니다. 처음 설치한 것 같습니다.\n\n[확인] 우리 회사 자료로 새로 시작 (빈 상태 — 설정 → 처음 자료 넣기)\n[취소] 체험 자료(가상 회사)로 둘러보기')) {
+  if (NAS.emptyNew && (NAS_REAL ? (alert('NAS가 비어 있습니다. 처음 설치한 것 같습니다.\n우리 회사 자료로 새로 시작합니다. (설정 → 처음 자료 넣기)'), true) : confirm('NAS가 비어 있습니다. 처음 설치한 것 같습니다.\n\n[확인] 우리 회사 자료로 새로 시작 (빈 상태 — 설정 → 처음 자료 넣기)\n[취소] 체험 자료(가상 회사)로 둘러보기'))) {
     S.r = { _line: R('_line'), _user: [] }; S.demo = false; S.co = { name: '우리 회사', addr: '', industry: '', lineWord: '작업반', mode: S.co.mode || 'job', opts: { lot: true, sec: true, acct: false } };   // 체험 회사의 대표·사업자번호·전화가 실제 서류에 찍히지 않게 회사 정보를 비움
     localStorage.removeItem(APP.meKey); _save(); NAS.reloadAfter = true;
   }

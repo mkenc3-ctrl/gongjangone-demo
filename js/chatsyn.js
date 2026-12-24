@@ -38,8 +38,15 @@ var SYN_S = [   // 문장 통째로 바꾸기 [알아볼 모양, 바꾼 문장 �
   [/위험성\s*평가\s*에\s*(.+?)\s*(넣어|추가|등록)\s*(해)?\s*(줘)?$/, function (q, m) { return '위험성평가 추가해줘 ' + m[1].replace(/튀는\s*(거|것)/, '비산'); }],
   [/^(방금|아까|조금\s*전)\s*(한\s*)?(거|것|일)?\s*(취소|원래대로|되돌려|돌려\s*놔|없던\s*걸로)|^(실수|잘못)\s*했(어|다|네).{0,4}(되돌려|취소|원래대로)/, function () { return '방금 한 거 되돌려줘'; }]
 ];
+var SYN_Q = [   // 묻는 말 고르기 (현장 말투 → 젬마봇이 아는 묻는 말)
+  [/누구\s*(안|아직\s*안)\s*(왔|나왔|출근)|안\s*(나온|온|나왔던)\s*사람|아직\s*안\s*(온|나온)\s*사람/, '출근 안 한 사람'],
+  [/^오늘\s*(뭐|머|무엇)\s*(해야|할까|하지|부터|해)|^오늘\s*할\s*(거|것)|^(오늘\s*)?(뭐|머)부터\s*(해|할까)/, '오늘 할 일'],
+  [/자재\s*요청.{0,8}(들어온\s*(거|것)?\s*(있어|뭐|있나|봐)|온\s*(거|것)|뭐\s*있어|있어|와\s*있어|쌓인)/, '자재 요청 목록', /처리|내\s*줘|지급|반려|올려/]
+];
 function cbSyn(q0) {
-  var q = String(q0 || '').trim(); if (!q || SYN_ASK.test(q)) return q;
+  var q = String(q0 || '').trim(); if (!q) return q;
+  for (var k = 0; k < SYN_Q.length; k++) if (SYN_Q[k][0].test(q) && !(SYN_Q[k][2] && SYN_Q[k][2].test(q))) return SYN_Q[k][1];
+  if (SYN_ASK.test(q)) return q;
   SYN_W.forEach(function (w) { q = q.replace(w[0], w[1]); });
   for (var i = 0; i < SYN_S.length; i++) { var m = q.match(SYN_S[i][0]); if (m) { var r = SYN_S[i][1](q, m); if (r) { q = r.replace(/\s+/g, ' ').trim(); break; } } }
   return q;
