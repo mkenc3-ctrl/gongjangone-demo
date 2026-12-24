@@ -67,7 +67,7 @@ function payCalc(s, m) {
   var itax = 0, itHow = '';
   if (ex.itax !== undefined && ex.itax !== '') { itax = +ex.itax; itHow = '이번 달 직접 입력'; }
   else if (sp.itax !== undefined && sp.itax !== '') { itax = +sp.itax; itHow = '매월 고정 (개인별 기준)'; }
-  else { var tb = taxLookup(taxable, sp.fam || 1); if (tb == null) { warn.push(L('taxtbl').length ? '간이세액표 범위 밖 — 소득세 직접 입력' : '간이세액표 없음 — 소득세 0원'); } else { itax = f10(tb * (+sp.taxRate || 100) / 100); itHow = '간이세액표 · 공제대상 가족 ' + (sp.fam || 1) + '명' + ((+sp.taxRate || 100) !== 100 ? ' · ' + sp.taxRate + '%' : ''); } }
+  else { var tb = taxLookup(taxable, sp.fam || 1); if (tb == null) { warn.push(L('taxtbl').length ? '간이세액표 범위 밖 — 소득세 직접 입력' : '간이세액표 없음 — 소득세 0원'); } else { var kd = taxKidDed(sp.kids); itax = f10(Math.max(0, tb - kd) * (+sp.taxRate || 100) / 100); itHow = '간이세액표 · 공제대상 가족 ' + (sp.fam || 1) + '명' + (kd ? ' · 8~20세 자녀 ' + sp.kids + '명 −' + num(kd) + '원' : '') + ((+sp.taxRate || 100) !== 100 ? ' · ' + sp.taxRate + '%' : ''); } }
   var ltax = f10(itax * (+c.localTax || 0) / 100);
   var fd = L('fdeduct').filter(function (x) { return x.staff === s.id && x.month === m && x.consent; }), fdA = fd.reduce(function (q, x) { return q + (+x.amount || 0); }, 0);
   var D = [['국민연금', np, sp.npEx ? '적용 제외' : '기준 ' + num(Math.min(Math.max(insB, +c.npMin || 0), +c.npMax || insB)) + ' × ' + c.np + '%', 'natPension'], ['건강보험', hi, sp.hiEx ? '적용 제외' : num(insB) + ' × ' + c.hi + '%', 'healthIns'], ['장기요양보험', ltc, '건강보험료 × ' + c.ltc + '%', 'ltcIns'], ['고용보험', ei, sp.eiEx ? '적용 제외' : num(insB) + ' × ' + c.ei + '%', 'empIns'], ['소득세', itax, itHow, 'incomeTax'], ['지방소득세', ltax, '소득세 × ' + c.localTax + '%', 'localTax']];
@@ -84,6 +84,10 @@ function earnOf(c, k) { return c.earn.filter(function (x) { return x[3] === k; }
 function dedOf(c, k) { return c.ded.filter(function (x) { return x[3] === k; }).reduce(function (q, x) { return q + x[1]; }, 0); }
 
 /* ---------- 간이세액표 (국세청 표를 붙여 넣음: 월급여 이상·미만(천원), 가족 1~11명 세액(원)) ---------- */
+function taxKidDed(n) {   // 8세 이상 20세 이하 자녀 세액공제 (2026-03-01부터: 1명 20,830 · 2명 45,830 · 3명부터 1명당 33,330 더함). 요율 화면에서 고칠 수 있음
+  n = Math.max(0, Math.floor(+n || 0)); if (!n) return 0; var c = payCfg(), k1 = c.kid1 != null ? +c.kid1 : 20830, k2 = c.kid2 != null ? +c.kid2 : 45830, kn = c.kidN != null ? +c.kidN : 33330;
+  return n === 1 ? k1 : k2 + (n - 2) * kn;
+}
 function taxLookup(taxable, fam) {
   var t2 = byId('taxtbl', 'taxtbl'); if (!t2 || !t2.rows || !t2.rows.length) return null;
   var k = Math.floor(taxable / 1000), f = Math.min(11, Math.max(1, fam || 1));
@@ -173,7 +177,7 @@ function payBase() {
 function payBaseEdit(sid) {
   var s = staffOf(sid), p = sPay(s), c = payCfg(), ck = function (id, on, lb) { return '<label class="chk"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + '> ' + lb + '</label> '; };
   modal('<h2>' + esc(s.name) + ' 급여 기준</h2><div class="fl">' +
-    fld('공제대상 가족 수 (본인 포함)', inp('pbF', p.fam || 1, { im: 'numeric' }), { hint: '간이세액표 칸을 고를 때 씀' }) + fld('원천징수 비율', '<select id="pbR">' + sel([['80', '80%'], ['100', '100%'], ['120', '120%']], String(p.taxRate || 100)) + '</select>', { hint: '근로자가 고른 비율' }) +
+    fld('공제대상 가족 수 (본인 포함)', inp('pbF', p.fam || 1, { im: 'numeric' }), { hint: '간이세액표 칸을 고를 때 씀' }) + fld('8세~20세 자녀 수', inp('pbK', p.kids || 0, { im: 'numeric' }), { hint: '소득세에서 자녀 공제를 뺌 (연 소득 100만 원 넘는 자녀는 빼고 셈)' }) + fld('원천징수 비율', '<select id="pbR">' + sel([['80', '80%'], ['100', '100%'], ['120', '120%']], String(p.taxRate || 100)) + '</select>', { hint: '근로자가 고른 비율' }) +
     (c.allow || []).map(function (a, i) { return fld(a.name + (a.taxFree ? ' (비과세 한도 ' + num(a.cap || 0) + ')' : ''), inp('pbA' + i, (p.allow || {})[a.name] || '', { inputmode: 'numeric', ph: '매월 금액' })); }).join('') +
     fld('4대보험', ck('pbNp', p.npEx, '국민연금 제외') + ck('pbHi', p.hiEx, '건강·장기요양 제외') + ck('pbEi', p.eiEx, '고용보험 제외') + (s.foreign ? ck('pbNpOk', p.npOk, '국민연금 적용 여부 확인함') : ''), { cls: 'wf', hint: s.foreign ? '외국인 국민연금은 국적(상호주의)·체류자격에 따라 다릅니다. 공단에 확인한 뒤 표시하세요.' : '' }) +
     fld('보수월액 (보험료 기준, 선택)', inp('pbIb', p.insBase || '', { inputmode: 'numeric', ph: '비우면 그 달 과세 급여' })) +
@@ -183,7 +187,7 @@ function payBaseEdit(sid) {
 }
 function payBaseSave(sid) {
   var s = staffOf(sid), c = payCfg(), p = Object.assign({}, sPay(s)), n = function (id) { var v = val(id).replace(/,/g, ''); return v === '' ? undefined : +v; }, cb = function (id) { var e = document.getElementById(id); return !!(e && e.checked); };
-  p.fam = Math.max(1, Math.min(11, n('pbF') || 1)); p.taxRate = +val('pbR'); p.allow = {}; (c.allow || []).forEach(function (a, i) { var v = n('pbA' + i); if (v) p.allow[a.name] = v; });
+  p.fam = Math.max(1, Math.min(11, n('pbF') || 1)); p.kids = Math.max(0, Math.min(10, n('pbK') || 0)); p.taxRate = +val('pbR'); p.allow = {}; (c.allow || []).forEach(function (a, i) { var v = n('pbA' + i); if (v) p.allow[a.name] = v; });
   p.npEx = cb('pbNp'); p.hiEx = cb('pbHi'); p.eiEx = cb('pbEi'); p.npOk = cb('pbNpOk'); p.insBase = n('pbIb'); p.prod = cb('pbProd'); p.itax = n('pbIt');
   s.pay = p; put('staff', s); chg('staff', sid, '급여 기준 고침'); closeModal(); render();
 }
@@ -194,7 +198,7 @@ function payRate() {
   var h = '<div class="note w">' + esc(c.note || '요율·상하한은 매년 바뀝니다. 국민연금공단·건강보험공단·근로복지공단·국세청 고시를 확인해 고치세요.') + '</div><div class="card"><h3>' + ic('gear') + '요율·한도</h3><div class="fl">' +
     fld('국민연금 근로자 (%)', inp('prNp', c.np)) + fld('국민연금 기준소득월액 하한', inp('prNpMin', c.npMin)) + fld('국민연금 기준소득월액 상한', inp('prNpMax', c.npMax)) +
     fld('건강보험 근로자 (%)', inp('prHi', c.hi)) + fld('장기요양 (건강보험료의 %)', inp('prLtc', c.ltc)) + fld('고용보험 근로자 (%)', inp('prEi', c.ei)) +
-    fld('지방소득세 (소득세의 %)', inp('prLt', c.localTax)) + fld('월 소정근로시간 (통상시급 나눔)', inp('prMh', c.monthHours), { hint: '주 40시간이면 보통 209' }) + fld('급여 지급일 (다음 달)', inp('prPd', c.payDay)) +
+    fld('지방소득세 (소득세의 %)', inp('prLt', c.localTax)) + fld('자녀 공제 (원): 1명 · 2명 · 3명부터 1명당', inp('prKd', [c.kid1 != null ? c.kid1 : 20830, c.kid2 != null ? c.kid2 : 45830, c.kidN != null ? c.kidN : 33330].join(', ')), { hint: '국세청 간이세액표 아래 「자녀 세액공제」 안내와 같게 (2026-03-01 기준 값이 들어 있음)' }) + fld('월 소정근로시간 (통상시급 나눔)', inp('prMh', c.monthHours), { hint: '주 40시간이면 보통 209' }) + fld('급여 지급일 (다음 달)', inp('prPd', c.payDay)) +
     fld('주휴수당 계산', '<select id="prJh">' + sel([['1', '시급제에 적용'], ['', '안 함']], c.juhyu !== false ? '1' : '') + '</select>') +
     fld('생산직 연장 등 비과세', '<select id="prOf">' + sel([['1', '적용'], ['', '안 함']], c.otFree ? '1' : '') + '</select>') + fld('비과세 월정액급여 상한', inp('prOfc', c.otFreeCap)) + fld('비과세 연간 한도', inp('prOfy', c.otFreeYear)) +
     fld('유급휴가 (분)', '<textarea id="prLv" style="min-height:70px">' + esc(Object.keys(c.paidLeave || {}).map(function (k) { return k + ', ' + c.paidLeave[k]; }).join('\n')) + '</textarea>', { cls: 'wf', hint: '한 줄에 「휴가 이름, 분」 — 시급제는 이 시간만큼 지급. 이름은 출퇴근 휴가 종류와 같게' }) +
@@ -206,11 +210,12 @@ function payRate() {
   return h;
 }
 function payRateSave() {
+  var kd = String(val('prKd') || '').split(/[,\s·]+/).filter(Boolean).map(function (x) { return +x; }), kdv = function (i, d) { return isNaN(kd[i]) || kd[i] == null ? d : kd[i]; };
   var c = payCfg(), n = function (id) { return +val(id).replace(/,/g, '') || 0; }, lv = {}, al = [], bad = 0;
   val('prLv').split('\n').forEach(function (r) { var x = r.split(','); if (!r.trim()) return; if (x.length < 2 || isNaN(+x[1])) { bad++; return; } lv[x[0].trim()] = +x[1]; });
   val('prAl').split('\n').forEach(function (r) { var x = r.split(',').map(function (y) { return y.trim(); }); if (!x[0]) return; al.push(x[1] === '비과세' ? { name: x[0], taxFree: true, cap: +String(x[2] || 0).replace(/,/g, '') || 0 } : { name: x[0] }); });
   if (bad) { toast('유급휴가 줄을 「이름, 분」 모양으로 적어 주세요'); return; }
-  S.cfg.pay = Object.assign({}, c, { np: n('prNp'), npMin: n('prNpMin'), npMax: n('prNpMax'), hi: n('prHi'), ltc: n('prLtc'), ei: n('prEi'), localTax: n('prLt'), monthHours: n('prMh') || 209, payDay: n('prPd') || 10, juhyu: !!val('prJh'), otFree: !!val('prOf'), otFreeCap: n('prOfc'), otFreeYear: n('prOfy'), paidLeave: lv, allow: al });
+  S.cfg.pay = Object.assign({}, c, { np: n('prNp'), npMin: n('prNpMin'), npMax: n('prNpMax'), hi: n('prHi'), ltc: n('prLtc'), ei: n('prEi'), localTax: n('prLt'), kid1: kdv(0, 20830), kid2: kdv(1, 45830), kidN: kdv(2, 33330), monthHours: n('prMh') || 209, payDay: n('prPd') || 10, juhyu: !!val('prJh'), otFree: !!val('prOf'), otFreeCap: n('prOfc'), otFreeYear: n('prOfy'), paidLeave: lv, allow: al });
   chg('cfg', 'pay', '급여 요율 고침'); save(); toast('저장했습니다'); render();
 }
 function taxSave() {

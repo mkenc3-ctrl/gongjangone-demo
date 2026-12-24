@@ -96,6 +96,24 @@ function wkHome() {
 }
 /* ---------- 관리자·공장장·대표 첫 화면 (2026-12-20): 알림 바로 밑에 「오늘 숫자 · 자세히 보기」 한 줄을 접어 두고, 역할에 맞게 6칸 순서를 바꿈 ---------- */
 var HOME_ORDER = { ceo: ['01', '02', '04', '03', '05', '06'], fm: ['02', '04', '03', '01', '05', '06'], adm: ['01', '02', '03', '04', '05', '06'] };
+function homeFirst() {   // 실제 회사로 처음 시작했을 때 「처음 할 일」 (다 하면 사라짐, 체험 자료에서는 안 보임)
+  if (S.demo || ['adm', 'ceo'].indexOf(ME.role) < 0 || localStorage.getItem('fo-first-hide') === '1') return '';
+  var bk = typeof NAS !== 'undefined' && NAS.info && NAS.info.backup;
+  var st = [
+    ['회사 정보 넣기 (상호·대표·사업자번호·주소)', !!(S.co.bizNo && S.co.ceo), "go('setup/co')"],
+    [LW() + '·설비 이름 우리 회사에 맞추기', !!S.co.lineOk, "S.co.lineOk = 1; save(); go('setup/line')"],
+    ['국세청 간이세액표 넣기 (안 넣으면 소득세 0원)', !!byId('taxtbl', 'taxtbl'), "go('pay/rate')"],
+    ['직원 넣기 (엑셀 붙여 넣기)', L('staff').length > 1, "IMP.kind = 'staff'; go('import')"],
+    ['거래처·품목 넣기', L('cust').length > 0 && L('item').length > 0, "IMP.kind = L('cust').length ? 'item' : 'cust'; go('import')"],
+    ['기초재고 넣기', L('stockio').length > 0, "IMP.kind = 'base'; go('import')"],
+    ['NAS 백업이 한 번 되었는지 보기', !!bk, "go('setup/net')"]
+  ], n = st.filter(function (x) { return x[1]; }).length;
+  if (n === st.length) return '';
+  return '<div class="card" data-nofold style="border:2px solid var(--pri,#1E2A38)"><h3>처음 할 일 <span class="sub">' + n + ' / ' + st.length + ' 끝남</span></h3>' +
+    '<div class="sub" style="margin-bottom:6px">위에서부터 차례로 하세요. 끝낸 것은 저절로 체크됩니다. 기존 장부·급여는 시범 기간 동안 그대로 같이 씁니다.</div>' +
+    st.map(function (x, i) { return '<div class="row" style="padding:4px 0;border-top:1px solid #e5e7eb"><b style="width:22px">' + (x[1] ? '✓' : (i + 1)) + '</b><span style="flex:1' + (x[1] ? ';color:#6b7280;text-decoration:line-through' : '') + '">' + esc(x[0]) + '</span>' + (x[1] ? '' : '<button class="btn sm" onclick="' + x[2] + '">하러 가기</button>') + '</div>'; }).join('') +
+    '<div style="text-align:right;margin-top:6px"><button class="btn sm" onclick="localStorage.setItem(\'fo-first-hide\', \'1\'); render()">이 목록 숨기기</button></div></div>';
+}
 function homeTop() {
   var keep = M6.CATS, ord = HOME_ORDER[ME.role] || HOME_ORDER.adm, m;
   M6.CATS = ord.map(function (k) { return keep.find(function (c) { return c[0] === k; }); }).filter(Boolean);
@@ -103,7 +121,7 @@ function homeTop() {
   var i = m.indexOf('<div class="m6g">'), open = localStorage.getItem('fo-low-open') === '1';
   var low = '<div class="m6bar calm m6lowbar" onclick="homeLowTog()"><b>오늘 공장 현황</b><span>작업지시 · 작업 기록 · 불량률 · 출근 · 챙길 일</span><em id="m6lowtog">' + (open ? '접기 ▲' : '펴기 ▼') + '</em></div>' +
     '<div id="m6lowbox" class="m6low"' + (open ? '' : ' hidden') + '>' + mgrHome() + '</div>';
-  return m.slice(0, i) + low + m.slice(i);
+  return homeFirst() + m.slice(0, i) + low + m.slice(i);
 }
 function homeLowTog() { var b = document.getElementById('m6lowbox'); if (!b) return; b.hidden = !b.hidden; localStorage.setItem('fo-low-open', b.hidden ? '0' : '1'); document.getElementById('m6lowtog').textContent = b.hidden ? '펴기 ▼' : '접기 ▲'; }
 function lineClosed(d, ln) { return L('dclose').find(function (x) { return x.date === d && x.ln === ln; }) || null; }

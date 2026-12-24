@@ -58,3 +58,16 @@ cbAnswer = function (q0) {
   var q = cbSyn(q0);
   return cbAnswerSyn0(q);
 };
+
+// 못 답한 질문을 프로그램 고치는 사람에게 보낼 때: 사람·거래처·품목 이름과 번호를 가린 글로 복사 (실제 자료가 밖으로 나가지 않게)
+function cbMissMask(q) {
+  var t = String(q || ''), rep = function (list, w) { list.filter(function (x) { return x && x.length >= 2; }).sort(function (a, b) { return b.length - a.length; }).forEach(function (n) { t = t.split(n).join(w); }); };
+  rep(R('staff').map(function (x) { return x.name; }), '(직원)'); rep(R('cust').map(function (x) { return x.name; }), '(거래처)');
+  rep(R('item').map(function (x) { return x.name; }), '(품목)'); rep(R('item').map(function (x) { return x.code; }), '(품번)'); rep(R('equip').map(function (x) { return x.name; }), '(설비)');
+  return t.replace(/\b(?!(W|PO|SO|AP|SH|NCR)-?[0-9])[A-Za-z]{1,4}-?[0-9]{2,}/gi, '(번호)').replace(/(W|PO|SO|AP|SH|NCR)-?[0-9][0-9-]*/gi, '$1-000').replace(/[0-9]{3,}/g, '000');
+}
+function cbMissCopy() {
+  var m = (S.cfg.cbMiss || []).slice(-50), txt = '젬마봇이 못 알아들은 말 ' + m.length + '개 (이름·번호는 가림)\n' + m.map(function (x, i) { return (i + 1) + '. ' + cbMissMask(x.q); }).join('\n');
+  var done = function () { toast('복사했습니다. 붙여 넣기 전에 가려지지 않은 이름·숫자가 없는지 한 번 보세요'); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { prompt('아래 글을 복사하세요', txt); }); else prompt('아래 글을 복사하세요', txt);
+}
