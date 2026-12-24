@@ -55,7 +55,7 @@ var cbAnswerSyn0 = cbAnswer;
 cbAnswer = function (q0) {
   var busy = CB.dlg || (typeof AW !== 'undefined' && AW.in) || CB.slot;
   if (busy) return cbAnswerSyn0(q0);
-  var q = cbSyn(q0);
+  var q = cbSyn(q0), rt = cbRetire(q); if (rt) return rt;
   return cbAnswerSyn0(q);
 };
 
@@ -70,4 +70,13 @@ function cbMissCopy() {
   var m = (S.cfg.cbMiss || []).slice(-50), txt = '젬마봇이 못 알아들은 말 ' + m.length + '개 (이름·번호는 가림)\n' + m.map(function (x, i) { return (i + 1) + '. ' + cbMissMask(x.q); }).join('\n');
   var done = function () { toast('복사했습니다. 붙여 넣기 전에 가려지지 않은 이름·숫자가 없는지 한 번 보세요'); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function () { prompt('아래 글을 복사하세요', txt); }); else prompt('아래 글을 복사하세요', txt);
+}
+
+// 「○○ 퇴직금 얼마야」 → 퇴직금 미리 보기 숫자 (참고용), 「퇴직금 어떻게 계산해」 → 계산 방법
+function cbRetire(q) {
+  if (!/퇴직금/.test(q) || typeof retCalc !== 'function' || !roleIn('adm ceo')) return null;
+  var who = L('staff').filter(function (x) { return x.name && q.indexOf(x.name) >= 0; }).sort(function (a, b) { return b.name.length - a.name.length; })[0];
+  if (!who) { if (!/어떻게|계산\s*(법|방법)|공식/.test(q)) return null; return { h: '<b>퇴직금 계산 (참고용)</b><div style="margin-top:4px">1일 평균임금 × 30일 × 재직일수 ÷ 365<br>1일 평균임금 = 퇴직 전 3개월 급여 합계(+ 1년 상여·연차수당의 3/12) ÷ 그 기간 날수. 통상임금(시급 × 8시간)보다 적으면 통상임금으로 셉니다.<br>1년 이상 일한 사람만 받습니다. 직원 이름을 넣어 「○○ 퇴직금 얼마야」라고 물으면 계산해 드립니다.</div>', say: '1일 평균임금 곱하기 30일 곱하기 재직일수 나누기 365입니다.' }; }
+  var r = retCalc(who, { end: who.leftAt || today() });
+  return { h: '<b>' + esc(who.name) + ' 퇴직금 약 ' + num(r.amt) + '원</b> <span class="sub">참고용 · ' + esc(r.end) + ' 기준</span><div style="margin-top:4px">' + (r.ok ? '재직 ' + num(r.days) + '일 · 1일 ' + (r.useOrd ? '통상' : '평균') + '임금 ' + num(Math.round(r.daily)) + '원 × 30 × ' + num(r.days) + ' ÷ 365' : '재직 ' + num(r.days) + '일 — 1년이 안 되어 퇴직금이 없습니다') + '<br>상여·연차수당·퇴직소득세는 화면에서 넣어 다시 계산하세요.</div>' + cbLink('pay/ret/' + who.id), say: who.name + ' 퇴직금은 약 ' + num(r.amt) + '원입니다.' };
 }
